@@ -39,7 +39,7 @@
 
     <div class="login-shell">
       <div class="login-showcase">
-        <div class="showcase-badge">✨ v0.2-development</div>
+        <div class="showcase-badge">✨ v0.5.0-development</div>
         <h1 class="showcase-title" data-i18n-html="showcase_title"></h1>
         <p class="showcase-text" data-i18n="showcase_text"></p>
         <div class="showcase-stats">
@@ -153,7 +153,7 @@
     </svg>
   </span>
 
-  <small>Utilitare</small>
+ <small data-i18n="utilities_title">Utilitare</small>
 </button>
       </nav>
       <div class="sidebar-footer">
@@ -475,11 +475,15 @@
 <section id="tab-utilities" class="tab">
   <div class="utilities-page-header">
     <div>
-      <span class="utilities-kicker">STUDY TOOLKIT</span>
-      <h2>Utilitare</h2>
-      <p class="muted">
-        Instrumente rapide pentru documentele și fluxul tău de studiu.
-      </p>
+      <span class="utilities-kicker" data-i18n="utilities_kicker">
+  STUDY TOOLKIT
+</span>
+
+<h2 data-i18n="utilities_title">Utilitare</h2>
+
+<p class="muted" data-i18n="utilities_subtitle">
+  Instrumente rapide pentru documentele și fluxul tău de studiu.
+</p>
     </div>
 
     <div class="utilities-header-mark" aria-hidden="true">
@@ -523,13 +527,16 @@
     <div class="utility-scanner-glow" aria-hidden="true"></div>
 
     <div class="utility-scanner-copy">
-      <span class="utilities-kicker">FĂRĂ RECLAME</span>
-      <h3>Scanner PDF</h3>
+      <span class="utilities-kicker" data-i18n="scanner_no_ads">
+  FĂRĂ RECLAME
+</span>
 
-      <p>
-        Fotografiază pagini, aranjează-le și exportă un PDF gata de încărcat
-        în Moodle.
-      </p>
+<h3 data-i18n="scanner_title">Scanner PDF</h3>
+
+<p data-i18n="scanner_card_description">
+  Fotografiază pagini, aranjează-le și exportă un PDF gata de încărcat
+  în Moodle.
+</p>
 
       <button
         id="open-document-scanner-btn"
@@ -565,7 +572,7 @@
           </svg>
         </span>
 
-        <span>Scanează document</span>
+        <span data-i18n="scanner_open">Scanează document</span>
       </button>
     </div>
 
@@ -596,11 +603,18 @@
   <section class="utilities-recent-section">
     <div class="utilities-section-heading">
       <div>
-        <span class="utilities-kicker">ÎN CURÂND</span>
-        <h3>Documente recente</h3>
+        <span class="utilities-kicker" data-i18n="utilities_coming_soon">
+  ÎN CURÂND
+</span>
+
+<h3 data-i18n="utilities_recent_documents">
+  Documente recente
+</h3>
       </div>
 
-      <span class="utilities-soon-badge">Scanner PDF</span>
+      <span class="utilities-soon-badge" data-i18n="scanner_title">
+  Scanner PDF
+</span>
     </div>
 
     <div class="utilities-empty-state">
@@ -689,6 +703,438 @@
   </div>
   <!-- ===== MODALS ===== -->
   <div id="modal-overlay" class="modal-overlay hidden">
+    <!-- ===== DOCUMENT SCANNER MODAL ===== -->
+<div id="modal-document-scanner" class="modal modal-wide document-scanner-modal hidden">
+    <div class="document-scanner-modal-head">
+  <div>
+  <span
+    class="document-scanner-kicker"
+    data-i18n="scanner_modal_kicker"
+  >
+    STUDYAPP UTILITARE
+  </span>
+
+  <h3 data-i18n="scanner_title">Scanner PDF</h3>
+
+  <p class="muted" data-i18n="scanner_modal_description">
+    Fotografiază documente, aranjează paginile și exportă un PDF fără reclame.
+  </p>
+</div>
+    <div class="document-scanner-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle
+          cx="15.4"
+          cy="15.4"
+          r="2.4"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="m17.1 17.1 2 2"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <section class="document-scanner-start-card">
+    <div class="document-scanner-start-glow" aria-hidden="true"></div>
+
+    <div class="document-scanner-start-visual" aria-hidden="true">
+      <div class="document-scanner-sheet document-scanner-sheet-back"></div>
+      <div class="document-scanner-sheet document-scanner-sheet-middle"></div>
+
+      <div class="document-scanner-sheet document-scanner-sheet-front">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+
+        <i class="document-scanner-corner document-scanner-corner-tl"></i>
+        <i class="document-scanner-corner document-scanner-corner-tr"></i>
+        <i class="document-scanner-corner document-scanner-corner-bl"></i>
+        <i class="document-scanner-corner document-scanner-corner-br"></i>
+      </div>
+    </div>
+
+    <div class="document-scanner-start-copy">
+      <span
+  class="document-scanner-kicker"
+  data-i18n="scanner_new_document"
+>
+  DOCUMENT NOU
+</span>
+
+<h4 data-i18n="scanner_start_title">Începe o scanare</h4>
+
+<p data-i18n="scanner_start_description">
+  Adaugă mai multe pagini, verifică ordinea lor și creează un singur PDF
+  gata de descărcat sau salvat la o materie.
+</p>
+
+      <div class="document-scanner-choice-list">
+        <button
+          id="document-scanner-camera-btn"
+          type="button"
+          class="document-scanner-choice document-scanner-choice-primary"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4.5 8.2h3l1.3-2h6.4l1.3 2h3a2.5 2.5 0 0 1 2.5 2.5v7.1a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.8v-7.1a2.5 2.5 0 0 1 2.5-2.5Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <circle
+                cx="12"
+                cy="14.1"
+                r="3.1"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+            </svg>
+          </span>
+
+          <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_camera">
+    Scanează cu camera
+  </strong>
+
+  <small data-i18n="scanner_camera_description">
+    Fotografiază o pagină cu camera telefonului
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button
+          id="document-scanner-images-btn"
+          type="button"
+          class="document-scanner-choice"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="3"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <circle cx="8.2" cy="9.1" r="1.4" fill="currentColor" />
+              <path
+                d="m5.5 17 4.2-4.2 3 2.8 2.2-2.2 3.6 3.6"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+
+          <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_choose_images">
+    Alege imagini
+  </strong>
+
+  <small data-i18n="scanner_choose_images_description">
+    Selectează una sau mai multe fotografii existente
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button
+          id="document-scanner-import-pdf-btn"
+          type="button"
+          class="document-scanner-choice"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M7 3.5h6.5l3.5 3.5v10A3 3 0 0 1 14 20H7a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.5 3.8V7H16.7"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M8 15.5h8M8 12.5h5"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+
+         <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_import_pdf">
+    Importă un PDF existent
+  </strong>
+
+  <small data-i18n="scanner_import_pdf_description">
+    Adaugă sau păstrează un PDF pe care îl ai deja
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <!-- Editor pagini — devine vizibil după alegerea imaginilor -->
+<section
+  id="document-scanner-editor"
+  class="document-scanner-editor hidden"
+>
+  <div class="document-scanner-editor-head">
+    <div>
+      <span
+  class="document-scanner-kicker"
+  data-i18n="scanner_new_document"
+>
+  DOCUMENT NOU
+</span>
+
+<h4 data-i18n="scanner_editor_title">Pagini scanate</h4>
+      <p id="document-scanner-page-count" class="muted">
+        0 pagini selectate
+      </p>
+    </div>
+
+    <button
+      id="document-scanner-reset-btn"
+      type="button"
+      class="btn btn-ghost document-scanner-reset-btn"
+      data-i18n="scanner_reset"
+    >
+      Începe din nou
+    </button>
+  </div>
+
+  <div class="document-scanner-editor-layout">
+    <aside class="document-scanner-pages-panel">
+      <div class="document-scanner-pages-panel-head">
+        <strong data-i18n="scanner_pages">Pagini</strong>
+        <span id="document-scanner-pages-badge">0</span>
+      </div>
+
+      <div
+        id="document-scanner-pages-list"
+        class="document-scanner-pages-list"
+      >
+        <!-- Miniaturile paginilor sunt adăugate din JavaScript -->
+      </div>
+
+      <button
+        id="document-scanner-add-page-btn"
+        type="button"
+        class="document-scanner-add-page-btn"
+      >
+        <span aria-hidden="true">+</span>
+        <span data-i18n="scanner_add_page">Adaugă pagină</span>
+      </button>
+    </aside>
+
+    <section class="document-scanner-preview-panel">
+      <div
+        id="document-scanner-preview-empty"
+        class="document-scanner-preview-empty"
+      >
+        <div class="document-scanner-preview-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="16"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+            <circle cx="8.2" cy="9.1" r="1.4" fill="currentColor" />
+            <path
+              d="m5.5 17 4.2-4.2 3 2.8 2.2-2.2 3.6 3.6"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <strong data-i18n="scanner_select_page">
+  Selectează o pagină
+</strong>
+
+<span data-i18n="scanner_preview_empty">
+  Previzualizarea documentului va apărea aici.
+</span>
+      </div>
+
+      <img
+        id="document-scanner-preview-image"
+        class="document-scanner-preview-image hidden"
+        alt="Previzualizare pagină scanată"
+      >
+
+      <div
+        id="document-scanner-preview-actions"
+        class="document-scanner-preview-actions hidden"
+      >
+      <button
+  id="document-scanner-auto-crop-btn"
+  type="button"
+  class="btn btn-secondary"
+  data-i18n="scanner_auto_crop"
+>
+  Auto-crop
+</button>
+
+<button
+  id="document-scanner-original-btn"
+  type="button"
+  class="btn btn-secondary"
+  data-i18n="scanner_original"
+>
+  Original
+</button>
+<button
+  id="document-scanner-move-earlier-btn"
+  type="button"
+  class="btn btn-secondary"
+  title="Mută pagina spre începutul documentului"
+  disabled
+  data-i18n-title="scanner_move_earlier_title"
+  data-i18n="scanner_move_earlier"
+>
+  ← Mută înainte
+</button>
+
+<button
+  id="document-scanner-move-later-btn"
+  type="button"
+  class="btn btn-secondary"
+  title="Mută pagina spre finalul documentului"
+  disabled
+  data-i18n-title="scanner_move_later_title"
+  data-i18n="scanner_move_later"
+>
+  Mută după →
+</button>
+        <button
+          id="document-scanner-rotate-left-btn"
+          type="button"
+          class="btn btn-secondary"
+          data-i18n="scanner_rotate_left"
+        >
+          ↺ Rotește stânga
+        </button>
+
+        <button
+          id="document-scanner-rotate-right-btn"
+          type="button"
+          class="btn btn-secondary"
+          	data-i18n="scanner_rotate_right"
+        >
+          Rotește dreapta ↻
+        </button>
+
+        <button
+          id="document-scanner-delete-page-btn"
+          type="button"
+          class="btn btn-ghost document-scanner-delete-page-btn"
+          data-i18n="scanner_delete_page"
+
+        >
+          Șterge pagina
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="document-scanner-editor-footer">
+   <p class="muted" data-i18n="scanner_editor_hint">
+  Verifică paginile înainte de a crea PDF-ul.
+</p>
+
+    <button
+      id="document-scanner-continue-btn"
+      type="button"
+      class="btn btn-primary"
+       data-i18n="scanner_continue"
+      disabled
+     
+    >
+      Continuă
+    </button>
+  </div>
+</section>
+ <p
+  class="document-scanner-privacy-note"
+  data-i18n="scanner_privacy"
+>
+  Documentele rămân private. Vei alege când și unde le salvezi.
+</p>
+
+  <div class="modal-actions document-scanner-actions">
+   <button
+  class="btn btn-ghost"
+  data-close-modal
+  data-i18n="modal_close"
+>
+  Închide
+</button>
+  </div>
+  <!-- Input real: fotografie cu camera din spate -->
+<input
+  id="document-scanner-camera-input"
+  type="file"
+  accept="image/*"
+  capture="environment"
+  class="hidden"
+>
+
+<!-- Input real: una sau mai multe imagini existente -->
+<input
+  id="document-scanner-images-input"
+  type="file"
+  accept="image/*"
+  multiple
+  class="hidden"
+>
+
+<!-- Input real: PDF existent -->
+<input
+  id="document-scanner-pdf-input"
+  type="file"
+  accept="application/pdf,.pdf"
+  class="hidden"
+>
+</div>
 
     <!-- ===== FIRST GOOGLE ACCOUNT SETUP ===== -->
     <div id="modal-onboarding" class="modal hidden">
@@ -1189,6 +1635,17 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="i18n.js"></script>
+  <script
+  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+  referrerpolicy="no-referrer"
+></script>
+<!-- OpenCV — procesare imagini pentru auto-crop -->
+<script
+  async
+  src="https://docs.opencv.org/4.x/opencv.js"
+  onload="console.log('[OpenCV] Script încărcat; cv:', typeof window.cv)"
+  onerror="console.error('[OpenCV] Încărcarea scriptului a eșuat.')"
+></script>
   <script src="app.js"></script>
   <script src="ui-rebuild.js"></script>
 </body>

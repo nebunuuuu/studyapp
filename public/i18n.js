@@ -614,6 +614,241 @@ shop_packages_hub_text: "Use the available packages to explore Shop options.",
 shop_history_kicker: "ACTIVITY"
   }
 };
+/* =====================================================
+   UTILITARE + SCANNER PDF — RO / EN
+   ===================================================== */
+
+Object.assign(I18N.ro, {
+  utilities_title: "Utilitare",
+  utilities_kicker: "INSTRUMENTE DE STUDIU",
+  utilities_subtitle:
+    "Instrumente rapide pentru documentele și fluxul tău de studiu.",
+
+  scanner_no_ads: "FĂRĂ RECLAME",
+  scanner_title: "Scanner PDF",
+  scanner_card_description:
+    "Fotografiază pagini, aranjează-le și exportă un PDF gata de încărcat în Moodle.",
+  scanner_open: "Scanează document",
+
+  utilities_coming_soon: "ÎN CURÂND",
+  utilities_recent_documents: "Documente recente",
+  utilities_recent_empty_title:
+    "Aici vor apărea documentele scanate.",
+  utilities_recent_empty_text:
+    "Vei putea să le salvezi la o materie, să le descarci și să le pregătești pentru Moodle.",
+
+  scanner_modal_kicker: "STUDYAPP — UTILITARE",
+  scanner_modal_description:
+    "Fotografiază documente, aranjează paginile și exportă un PDF fără reclame.",
+
+  scanner_new_document: "DOCUMENT NOU",
+  scanner_start_title: "Începe o scanare",
+  scanner_start_description:
+    "Adaugă mai multe pagini, verifică ordinea lor și creează un singur PDF gata de descărcat sau salvat la o materie.",
+
+  scanner_camera: "Scanează cu camera",
+  scanner_camera_description:
+    "Fotografiază o pagină cu camera telefonului",
+  scanner_choose_images: "Alege imagini",
+  scanner_choose_images_description:
+    "Selectează una sau mai multe fotografii existente",
+  scanner_import_pdf: "Importă un PDF existent",
+  scanner_import_pdf_description:
+    "Adaugă sau păstrează un PDF pe care îl ai deja",
+
+  scanner_editor_title: "Pagini scanate",
+  scanner_reset: "Începe din nou",
+  scanner_pages: "Pagini",
+  scanner_add_page: "Adaugă pagină",
+
+  scanner_selected_one: "{n} pagină selectată",
+  scanner_selected_many: "{n} pagini selectate",
+  scanner_page_number: "Pagina {n}",
+  scanner_thumbnail_hint: "Atinge pentru previzualizare",
+
+  scanner_select_page: "Selectează o pagină",
+  scanner_preview_empty: "Previzualizarea documentului va apărea aici.",
+  scanner_preview_alt: "Previzualizare pagină scanată",
+
+  scanner_auto_crop: "Auto-crop",
+  scanner_original: "Original",
+  scanner_detecting: "Se detectează…",
+
+  scanner_move_earlier: "← Mută înainte",
+  scanner_move_later: "Mută după →",
+  scanner_move_earlier_title:
+    "Mută pagina spre începutul documentului",
+  scanner_move_later_title:
+    "Mută pagina spre finalul documentului",
+
+  scanner_rotate_left: "↺ Rotește stânga",
+  scanner_rotate_right: "Rotește dreapta ↻",
+  scanner_delete_page: "Șterge pagina",
+
+  scanner_editor_hint:
+    "Verifică paginile înainte de a crea PDF-ul.",
+  scanner_continue: "Continuă",
+  scanner_creating_pdf: "Se creează PDF-ul…",
+  scanner_privacy:
+    "Documentele rămân private. Vei alege când și unde le salvezi.",
+
+  scanner_toast_choose_image:
+    "Alege cel puțin o imagine pentru scanare.",
+  scanner_toast_pdf_import_soon:
+    "Importul PDF va fi disponibil într-o etapă următoare.",
+  scanner_toast_pdf_ready:
+    "PDF-ul a fost creat. Verifică descărcarea sau previzualizarea.",
+  scanner_toast_pdf_failed:
+    "PDF-ul nu a putut fi creat. Încearcă din nou cu imagini mai mici.",
+  scanner_toast_crop_applied:
+    "Decupare aplicată. Verifică marginile înainte de export.",
+  scanner_toast_crop_failed:
+    "Decuparea nu a putut fi realizată.",
+  scanner_toast_original_restored:
+    "Fotografia originală a fost restaurată.",
+  scanner_toast_wait_crop:
+    "Așteaptă finalizarea decupării.",
+  scanner_toast_page_moved:
+    "Pagina a fost mutată pe poziția {n}.",
+
+  scanner_error_image_load:
+    "Imaginea nu a putut fi încărcată.",
+  scanner_error_pdf_canvas:
+    "Browserul nu poate pregăti imaginea pentru PDF.",
+  scanner_error_pdf_library:
+    "Biblioteca PDF nu este încărcată.",
+  scanner_error_cv_init:
+    "Inițializarea OpenCV a eșuat.",
+  scanner_error_cv_timeout:
+    "OpenCV nu a devenit disponibil în timpul permis. Verifică conexiunea și reîncarcă pagina.",
+  scanner_error_image_prepare:
+    "Nu se poate pregăti fotografia.",
+  scanner_error_contour:
+    "Nu am găsit un contur potrivit. Încearcă o fotografie cu toate colțurile vizibile și fundal contrastant.",
+  scanner_error_high_resolution:
+    "Nu se poate pregăti imaginea de înaltă rezoluție.",
+  scanner_error_document_small:
+    "Documentul detectat este prea mic.",
+
+  scanner_pdf_title: "StudyApp — Document scanat",
+  scanner_pdf_subject: "Document scanat"
+});
+
+Object.assign(I18N.en, {
+  utilities_title: "Utilities",
+  utilities_kicker: "STUDY TOOLKIT",
+  utilities_subtitle:
+    "Quick tools for your documents and study workflow.",
+
+  scanner_no_ads: "AD-FREE",
+  scanner_title: "PDF Scanner",
+  scanner_card_description:
+    "Photograph pages, arrange them and export a PDF ready to upload to Moodle.",
+  scanner_open: "Scan document",
+
+  utilities_coming_soon: "COMING SOON",
+  utilities_recent_documents: "Recent documents",
+  utilities_recent_empty_title:
+    "Your scanned documents will appear here.",
+  utilities_recent_empty_text:
+    "You will be able to save them to a course, download them and prepare them for Moodle.",
+
+  scanner_modal_kicker: "STUDYAPP — UTILITIES",
+  scanner_modal_description:
+    "Photograph documents, arrange pages and export an ad-free PDF.",
+
+  scanner_new_document: "NEW DOCUMENT",
+  scanner_start_title: "Start a scan",
+  scanner_start_description:
+    "Add multiple pages, check their order and create a single PDF ready to download or save to a course.",
+
+  scanner_camera: "Scan with camera",
+  scanner_camera_description:
+    "Photograph a page using your phone's camera",
+  scanner_choose_images: "Choose images",
+  scanner_choose_images_description:
+    "Select one or more existing photos",
+  scanner_import_pdf: "Import an existing PDF",
+  scanner_import_pdf_description:
+    "Add or keep a PDF you already have",
+
+  scanner_editor_title: "Scanned pages",
+  scanner_reset: "Start over",
+  scanner_pages: "Pages",
+  scanner_add_page: "Add page",
+
+  scanner_selected_one: "{n} page selected",
+  scanner_selected_many: "{n} pages selected",
+  scanner_page_number: "Page {n}",
+  scanner_thumbnail_hint: "Tap to preview",
+
+  scanner_select_page: "Select a page",
+  scanner_preview_empty: "Your document preview will appear here.",
+  scanner_preview_alt: "Scanned page preview",
+
+  scanner_auto_crop: "Auto-crop",
+  scanner_original: "Original",
+  scanner_detecting: "Detecting…",
+
+  scanner_move_earlier: "← Move earlier",
+  scanner_move_later: "Move later →",
+  scanner_move_earlier_title:
+    "Move the page towards the beginning of the document",
+  scanner_move_later_title:
+    "Move the page towards the end of the document",
+
+  scanner_rotate_left: "↺ Rotate left",
+  scanner_rotate_right: "Rotate right ↻",
+  scanner_delete_page: "Delete page",
+
+  scanner_editor_hint:
+    "Check your pages before creating the PDF.",
+  scanner_continue: "Continue",
+  scanner_creating_pdf: "Creating PDF…",
+  scanner_privacy:
+    "Your documents remain private. You choose when and where to save them.",
+
+  scanner_toast_choose_image:
+    "Choose at least one image to scan.",
+  scanner_toast_pdf_import_soon:
+    "PDF import will be available in a future step.",
+  scanner_toast_pdf_ready:
+    "Your PDF has been created. Check the download or preview.",
+  scanner_toast_pdf_failed:
+    "The PDF could not be created. Try again with smaller images.",
+  scanner_toast_crop_applied:
+    "Crop applied. Check the edges before exporting.",
+  scanner_toast_crop_failed:
+    "The image could not be cropped.",
+  scanner_toast_original_restored:
+    "The original photo has been restored.",
+  scanner_toast_wait_crop:
+    "Wait for cropping to finish.",
+  scanner_toast_page_moved:
+    "The page has been moved to position {n}.",
+
+  scanner_error_image_load:
+    "The image could not be loaded.",
+  scanner_error_pdf_canvas:
+    "The browser cannot prepare the image for the PDF.",
+  scanner_error_pdf_library:
+    "The PDF library is not loaded.",
+  scanner_error_cv_init:
+    "OpenCV initialization failed.",
+  scanner_error_cv_timeout:
+    "OpenCV did not become available in time. Check your connection and reload the page.",
+  scanner_error_image_prepare:
+    "The photo could not be prepared.",
+  scanner_error_contour:
+    "No suitable outline was found. Try a photo with all corners visible and a contrasting background.",
+  scanner_error_high_resolution:
+    "The high-resolution image could not be prepared.",
+  scanner_error_document_small:
+    "The detected document is too small.",
+
+  scanner_pdf_title: "StudyApp — Scanned document",
+  scanner_pdf_subject: "Scanned document"
+});
 
 function t(key, vars) {
   const lang = (window.currentLang || "ro");

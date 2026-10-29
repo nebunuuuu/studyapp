@@ -103,6 +103,7 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
   });
+  refreshDocumentScannerPageTranslations();
   const langLabel = window.currentLang === "en" ? "🌐 RO" : "🌐 EN";
   const loginToggle = document.getElementById("lang-toggle-login");
   if (loginToggle) loginToggle.textContent = langLabel;
@@ -775,7 +776,1096 @@ overlay.addEventListener("click", e => {
 
   closeModal();
 });
+/* =====================================================
+   UTILITARE — Scanner PDF
+   Etapa 2.3: deschidere modal
+   ===================================================== */
 
+const openDocumentScannerButton = document.getElementById(
+  "open-document-scanner-btn"
+);
+
+openDocumentScannerButton?.addEventListener("click", () => {
+  openModal("modal-document-scanner");
+});
+const documentScannerCameraButton = document.getElementById(
+  "document-scanner-camera-btn"
+);
+
+const documentScannerImagesButton = document.getElementById(
+  "document-scanner-images-btn"
+);
+
+const documentScannerImportPdfButton = document.getElementById(
+  "document-scanner-import-pdf-btn"
+);
+
+const documentScannerCameraInput = document.getElementById(
+  "document-scanner-camera-input"
+);
+
+const documentScannerImagesInput = document.getElementById(
+  "document-scanner-images-input"
+);
+
+const documentScannerPdfInput = document.getElementById(
+  "document-scanner-pdf-input"
+);
+
+function resetAndOpenDocumentInput(input) {
+  if (!input) return;
+
+  /*
+    Permite utilizatorului să aleagă din nou exact același fișier
+    după ce îl va șterge sau va relua scanarea.
+  */
+  input.value = "";
+  input.click();
+}
+
+documentScannerCameraButton?.addEventListener("click", () => {
+  resetAndOpenDocumentInput(documentScannerCameraInput);
+});
+
+documentScannerImagesButton?.addEventListener("click", () => {
+  resetAndOpenDocumentInput(documentScannerImagesInput);
+});
+
+documentScannerImportPdfButton?.addEventListener("click", () => {
+  resetAndOpenDocumentInput(documentScannerPdfInput);
+});
+/* =====================================================
+   UTILITARE — Scanner PDF
+   Etapa 3.5: imagini, miniaturi și preview
+   ===================================================== */
+
+let documentScannerPages = [];
+let activeDocumentScannerPageIndex = -1;
+
+const documentScannerStartCard = document.querySelector(
+  ".document-scanner-start-card"
+);
+
+const documentScannerEditor = document.getElementById(
+  "document-scanner-editor"
+);
+
+const documentScannerPageCount = document.getElementById(
+  "document-scanner-page-count"
+);
+
+const documentScannerPagesBadge = document.getElementById(
+  "document-scanner-pages-badge"
+);
+
+const documentScannerPagesList = document.getElementById(
+  "document-scanner-pages-list"
+);
+
+const documentScannerPreviewEmpty = document.getElementById(
+  "document-scanner-preview-empty"
+);
+
+const documentScannerPreviewImage = document.getElementById(
+  "document-scanner-preview-image"
+);
+
+const documentScannerPreviewActions = document.getElementById(
+  "document-scanner-preview-actions"
+);
+
+const documentScannerAddPageButton = document.getElementById(
+  "document-scanner-add-page-btn"
+);
+
+const documentScannerResetButton = document.getElementById(
+  "document-scanner-reset-btn"
+);
+
+const documentScannerRotateLeftButton = document.getElementById(
+  "document-scanner-rotate-left-btn"
+);
+
+const documentScannerRotateRightButton = document.getElementById(
+  "document-scanner-rotate-right-btn"
+);
+
+const documentScannerDeletePageButton = document.getElementById(
+  "document-scanner-delete-page-btn"
+);
+
+const documentScannerContinueButton = document.getElementById(
+  "document-scanner-continue-btn"
+);
+
+function documentScannerPageLabel(count) {
+  return t(
+    count === 1
+      ? "scanner_selected_one"
+      : "scanner_selected_many",
+    { n: count }
+  );
+}
+
+function showDocumentScannerEditor() {
+  documentScannerStartCard?.classList.add("hidden");
+  documentScannerEditor?.classList.remove("hidden");
+}
+
+function showDocumentScannerStart() {
+  documentScannerEditor?.classList.add("hidden");
+  documentScannerStartCard?.classList.remove("hidden");
+}
+
+function clearDocumentScannerPages() {
+  documentScannerPages.forEach((page) => {
+    if (page.url) {
+      URL.revokeObjectURL(page.url);
+    }
+  });
+
+  documentScannerPages = [];
+  activeDocumentScannerPageIndex = -1;
+}
+
+function resetDocumentScanner() {
+  clearDocumentScannerPages();
+
+  documentScannerCameraInput.value = "";
+  documentScannerImagesInput.value = "";
+  documentScannerPdfInput.value = "";
+
+  showDocumentScannerStart();
+  renderDocumentScannerEditor();
+}
+
+function addDocumentScannerImages(files) {
+  const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+
+  if (imageFiles.length === 0) {
+    showToast(t("scanner_toast_choose_image"));
+    return;
+  }
+
+  imageFiles.forEach((file) => {
+    documentScannerPages.push({
+      file,
+      url: URL.createObjectURL(file),
+      rotation: 0
+    });
+  });
+
+  activeDocumentScannerPageIndex = documentScannerPages.length - imageFiles.length;
+
+  showDocumentScannerEditor();
+  renderDocumentScannerEditor();
+}
+
+function renderDocumentScannerEditor() {
+  const pageCount = documentScannerPages.length;
+  updateDocumentScannerReorderButtons();
+
+  if (documentScannerPageCount) {
+    documentScannerPageCount.textContent = documentScannerPageLabel(pageCount);
+  }
+
+  if (documentScannerPagesBadge) {
+    documentScannerPagesBadge.textContent = pageCount;
+  }
+
+  if (documentScannerContinueButton) {
+    documentScannerContinueButton.disabled = pageCount === 0;
+  }
+
+  if (!documentScannerPagesList) return;
+
+  documentScannerPagesList.innerHTML = "";
+
+  documentScannerPages.forEach((page, index) => {
+    const thumbButton = document.createElement("button");
+    thumbButton.type = "button";
+    thumbButton.className = "document-scanner-page-thumb";
+
+    if (index === activeDocumentScannerPageIndex) {
+      thumbButton.classList.add("active");
+    }
+
+    const image = document.createElement("img");
+    image.className = "document-scanner-page-thumb-image";
+    image.src = page.croppedDataUrl || page.url;
+    image.alt = t("scanner_page_number", {
+  n: index + 1
+});
+    image.style.transform = `rotate(${page.rotation}deg)`;
+
+    const copy = document.createElement("span");
+    copy.className = "document-scanner-page-thumb-copy";
+
+    const title = document.createElement("strong");
+    title.textContent = t("scanner_page_number", {
+  n: index + 1
+});
+
+    const subtitle = document.createElement("span");
+    subtitle.textContent = t("scanner_thumbnail_hint");
+
+    copy.append(title, subtitle);
+    thumbButton.append(image, copy);
+
+    thumbButton.addEventListener("click", () => {
+      activeDocumentScannerPageIndex = index;
+      renderDocumentScannerEditor();
+    });
+
+    documentScannerPagesList.appendChild(thumbButton);
+  });
+
+  const activePage = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!activePage) {
+    documentScannerPreviewEmpty?.classList.remove("hidden");
+    documentScannerPreviewImage?.classList.add("hidden");
+    documentScannerPreviewActions?.classList.add("hidden");
+
+    if (documentScannerPreviewImage) {
+      documentScannerPreviewImage.removeAttribute("src");
+      documentScannerPreviewImage.style.transform = "";
+    }
+
+    return;
+  }
+
+  documentScannerPreviewEmpty?.classList.add("hidden");
+  documentScannerPreviewImage?.classList.remove("hidden");
+  documentScannerPreviewActions?.classList.remove("hidden");
+
+  if (documentScannerPreviewImage) {
+    documentScannerPreviewImage.src =
+  activePage.croppedDataUrl || activePage.url;
+    documentScannerPreviewImage.style.transform = `rotate(${activePage.rotation}deg)`;
+  }
+}
+
+/* Camera: fotografia aleasă intră ca prima sau următoarea pagină */
+documentScannerCameraInput?.addEventListener("change", (event) => {
+  addDocumentScannerImages(Array.from(event.target.files || []));
+});
+
+/* Galerie: pot fi selectate una sau mai multe imagini */
+documentScannerImagesInput?.addEventListener("change", (event) => {
+  addDocumentScannerImages(Array.from(event.target.files || []));
+});
+
+/*
+  PDF existent nu este încă importat în editor.
+  În etapa următoare vom trata separat PDF-urile deja create.
+*/
+documentScannerPdfInput?.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  showToast(t("scanner_toast_pdf_import_soon"));
+  event.target.value = "";
+});
+
+/* Adaugă încă o pagină: deschide galeria pentru selecție multiplă */
+documentScannerAddPageButton?.addEventListener("click", () => {
+  resetAndOpenDocumentInput(documentScannerImagesInput);
+});
+
+/* Revine la ecranul inițial și șterge paginile din sesiunea curentă */
+documentScannerResetButton?.addEventListener("click", () => {
+  resetDocumentScanner();
+});
+
+/* Rotație pagină activă */
+documentScannerRotateLeftButton?.addEventListener("click", () => {
+  const activePage = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!activePage) return;
+
+  activePage.rotation = (activePage.rotation - 90 + 360) % 360;
+  renderDocumentScannerEditor();
+});
+
+documentScannerRotateRightButton?.addEventListener("click", () => {
+  const activePage = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!activePage) return;
+
+  activePage.rotation = (activePage.rotation + 90) % 360;
+  renderDocumentScannerEditor();
+});
+
+/* Șterge pagina selectată */
+documentScannerDeletePageButton?.addEventListener("click", () => {
+  const activePage = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!activePage) return;
+
+  if (activePage.url) {
+    URL.revokeObjectURL(activePage.url);
+  }
+
+  documentScannerPages.splice(activeDocumentScannerPageIndex, 1);
+
+  if (documentScannerPages.length === 0) {
+    activeDocumentScannerPageIndex = -1;
+    resetDocumentScanner();
+    return;
+  }
+
+  activeDocumentScannerPageIndex = Math.min(
+    activeDocumentScannerPageIndex,
+    documentScannerPages.length - 1
+  );
+
+  renderDocumentScannerEditor();
+});
+
+/*
+  În acest moment nu generăm PDF-ul.
+  Butonul este activ doar ca să confirmăm că fluxul ajunge corect aici.
+*/
+/* =====================================================
+   EXPORT PDF — Scanner PDF
+   Etapa 3.7: imagini → pagini A4 → descărcare PDF
+   ===================================================== */
+
+/*
+  Încarcă fotografia din sesiunea curentă.
+  Folosim URL-ul temporar creat deja cu URL.createObjectURL().
+*/
+function loadDocumentScannerImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(	t("scanner_error_image_load")));
+
+    image.src = url;
+  });
+}
+
+/*
+  Aplică rotația selectată în editor și micșorează imaginile foarte mari.
+  Rezultatul este JPEG, potrivit pentru PDF-uri mai mici și mai rapide.
+*/
+async function prepareDocumentScannerPageForPdf(page) {
+  const image = await loadDocumentScannerImage(
+  page.croppedDataUrl || page.url
+);
+
+  const sourceWidth = image.naturalWidth || image.width;
+  const sourceHeight = image.naturalHeight || image.height;
+  const isSideways = page.rotation % 180 !== 0;
+
+  const rotatedWidth = isSideways ? sourceHeight : sourceWidth;
+  const rotatedHeight = isSideways ? sourceWidth : sourceHeight;
+
+  /*
+    Limităm latura mare la 2200px.
+    Este suficient pentru o scanare A4 clară, dar evită PDF-uri exagerat de mari.
+  */
+  const maximumSide = 3200;
+  const scale = Math.min(
+    1,
+    maximumSide / Math.max(rotatedWidth, rotatedHeight)
+  );
+
+  const canvas = document.createElement("canvas");
+
+  canvas.width = Math.max(1, Math.round(rotatedWidth * scale));
+  canvas.height = Math.max(1, Math.round(rotatedHeight * scale));
+
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    throw new Error(	t("scanner_error_pdf_canvas"));
+  }
+
+  /*
+    Fundal alb: o fotografie PNG cu transparență nu devine neagră în PDF.
+  */
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.save();
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate((page.rotation * Math.PI) / 180);
+
+  const drawWidth = sourceWidth * scale;
+  const drawHeight = sourceHeight * scale;
+
+  context.drawImage(
+    image,
+    -drawWidth / 2,
+    -drawHeight / 2,
+    drawWidth,
+    drawHeight
+  );
+
+  context.restore();
+
+  return {
+    dataUrl: canvas.toDataURL("image/jpeg", 0.95),
+    width: canvas.width,
+    height: canvas.height
+  };
+}
+
+/*
+  Creează câte o pagină A4 portret pentru fiecare fotografie.
+  Imaginea păstrează proporțiile și este încadrată cu margini de 10 mm.
+*/
+async function createDocumentScannerPdf() {
+  if (!window.jspdf?.jsPDF) {
+    throw new Error(t("scanner_error_pdf_library"));
+  }
+
+  const { jsPDF } = window.jspdf;
+
+  const pdf = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+    compress: true
+  });
+
+ pdf.setProperties({
+  title: t("scanner_pdf_title"),
+  subject: t("scanner_pdf_subject"),
+  author: "StudyApp",
+  creator: "StudyApp"
+});
+
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 0;
+
+  const maximumImageWidth = pageWidth - margin * 2;
+  const maximumImageHeight = pageHeight - margin * 2;
+
+  for (let index = 0; index < documentScannerPages.length; index += 1) {
+    const page = documentScannerPages[index];
+    const preparedPage = await prepareDocumentScannerPageForPdf(page);
+
+    if (index > 0) {
+      pdf.addPage("a4", "portrait");
+    }
+
+    const imageRatio = preparedPage.width / preparedPage.height;
+    const availableRatio = maximumImageWidth / maximumImageHeight;
+
+    let pdfImageWidth;
+    let pdfImageHeight;
+
+    if (imageRatio > availableRatio) {
+      pdfImageWidth = maximumImageWidth;
+      pdfImageHeight = pdfImageWidth / imageRatio;
+    } else {
+      pdfImageHeight = maximumImageHeight;
+      pdfImageWidth = pdfImageHeight * imageRatio;
+    }
+
+    const x = (pageWidth - pdfImageWidth) / 2;
+    const y = (pageHeight - pdfImageHeight) / 2;
+
+    pdf.addImage(
+      preparedPage.dataUrl,
+      "JPEG",
+      x,
+      y,
+      pdfImageWidth,
+      pdfImageHeight,
+      `studyapp-page-${index + 1}`,
+      "FAST"
+    );
+  }
+
+  const date = new Date().toISOString().slice(0, 10);
+
+  return {
+    pdf,
+    filename: `studyapp-scan-${date}.pdf`
+  };
+}
+documentScannerContinueButton?.addEventListener("click", async () => {
+  if (documentScannerPages.length === 0) return;
+
+  try {
+    documentScannerContinueButton.disabled = true;
+    setDocumentScannerButtonLabel(
+  documentScannerContinueButton,
+  "scanner_creating_pdf"
+);
+
+    const { pdf, filename } = await createDocumentScannerPdf();
+
+    pdf.save(filename);
+
+    showToast(t("scanner_toast_pdf_ready"));
+  } catch (error) {
+    console.error("Eroare la generarea PDF-ului:", error);
+
+    showToast(t("scanner_toast_pdf_failed"));
+  } finally {
+    documentScannerContinueButton.disabled = false;
+   setDocumentScannerButtonLabel(
+  documentScannerContinueButton,
+  "scanner_continue"
+);
+  }
+});
+/* =====================================================
+   SCANNER — OpenCV pentru auto-crop
+   Etapa 3.8: verificare inițializare
+   ===================================================== */
+
+   function waitForDocumentScannerOpenCv(timeoutMs = 30000) {
+  return new Promise((resolve, reject) => {
+    let finished = false;
+    let resolvedLibrary = null;
+
+    const observed = new Set();
+
+    let intervalId;
+    let timeoutId;
+
+    function finish(error, library) {
+      if (finished) return;
+
+      finished = true;
+      clearInterval(intervalId);
+      clearTimeout(timeoutId);
+
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      // Returnăm un înveliș simplu, nu obiectul OpenCV direct.
+      resolve({ cv: library });
+    }
+
+    function check() {
+      if (finished) return;
+
+      try {
+        const candidate = resolvedLibrary || window.cv;
+
+        if (!candidate) return;
+
+        // Verificăm întâi API-ul, chiar dacă obiectul are și .then().
+        if (
+          typeof candidate.Mat === "function" &&
+          typeof candidate.imread === "function" &&
+          typeof candidate.warpPerspective === "function"
+        ) {
+          finish(null, candidate);
+          return;
+        }
+
+        if (
+          typeof candidate.then === "function" &&
+          !observed.has(candidate)
+        ) {
+          observed.add(candidate);
+
+          candidate.then(
+            (library) => {
+              resolvedLibrary = library;
+              check();
+            },
+            (error) => {
+              finish(
+                error instanceof Error
+                  ? error
+                  : new Error(	t("scanner_error_cv_init"))
+              );
+            }
+          );
+        }
+      } catch (error) {
+        finish(error);
+      }
+    }
+
+    intervalId = setInterval(check, 100);
+
+    timeoutId = setTimeout(() => {
+      finish(
+        new Error(
+          t("scanner_error_cv_timeout")
+        )
+      );
+    }, timeoutMs);
+
+    check();
+  });
+}
+/* =====================================================
+   SCANNER — Auto-crop document
+   Detectare contur + corecție de perspectivă
+   ===================================================== */
+
+const documentScannerAutoCropButton = document.getElementById(
+  "document-scanner-auto-crop-btn"
+);
+
+const documentScannerOriginalButton = document.getElementById(
+  "document-scanner-original-btn"
+);
+
+let documentScannerCropBusy = false;
+
+function orderDocumentScannerCorners(points) {
+  const center = points.reduce(
+    (result, point) => ({
+      x: result.x + point.x / 4,
+      y: result.y + point.y / 4
+    }),
+    { x: 0, y: 0 }
+  );
+
+  const ordered = [...points].sort(
+    (a, b) =>
+      Math.atan2(a.y - center.y, a.x - center.x) -
+      Math.atan2(b.y - center.y, b.x - center.x)
+  );
+
+  let start = 0;
+
+  for (let index = 1; index < 4; index += 1) {
+    if (
+      ordered[index].x + ordered[index].y <
+      ordered[start].x + ordered[start].y
+    ) {
+      start = index;
+    }
+  }
+
+  return [...ordered.slice(start), ...ordered.slice(0, start)];
+}
+
+async function autoCropDocumentScannerPage(page) {
+  console.log("[AutoCrop] 1. Aștept OpenCV");
+
+const { cv } = await waitForDocumentScannerOpenCv();
+
+console.log("[AutoCrop] 2. OpenCV disponibil; încarc fotografia");
+
+const image = await loadDocumentScannerImage(page.url);
+
+console.log("[AutoCrop] 3. Fotografie încărcată", {
+  width: image.naturalWidth,
+  height: image.naturalHeight
+});
+
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(
+    1,
+    900 / Math.max(image.naturalWidth, image.naturalHeight)
+  );
+
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    throw new Error(t("scanner_error_image_prepare"));
+  }
+
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const resources = [];
+  const keep = (resource) => {
+    resources.push(resource);
+    return resource;
+  };
+
+  try {
+    console.log("[AutoCrop] 4. Încep procesarea", {
+  width: canvas.width,
+  height: canvas.height
+});
+    const source = keep(cv.imread(canvas));
+    const gray = keep(new cv.Mat());
+    const blurred = keep(new cv.Mat());
+    const edges = keep(new cv.Mat());
+    const closed = keep(new cv.Mat());
+    const contours = keep(new cv.MatVector());
+    const hierarchy = keep(new cv.Mat());
+    const kernel = keep(
+      cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5))
+    );
+
+    cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+    cv.Canny(blurred, edges, 40, 120);
+    cv.morphologyEx(edges, closed, cv.MORPH_CLOSE, kernel);
+    console.log("[AutoCrop] 5. Încep detectarea contururilor");
+    cv.findContours(
+      closed,
+      contours,
+      hierarchy,
+      cv.RETR_LIST,
+      cv.CHAIN_APPROX_SIMPLE
+    );
+    console.log("[AutoCrop] 6. Contururi găsite:", contours.size());
+
+    const imageArea = source.cols * source.rows;
+    let bestCorners = null;
+    let bestArea = 0;
+
+    for (let index = 0; index < contours.size(); index += 1) {
+      const contour = contours.get(index);
+      const polygon = new cv.Mat();
+
+      try {
+        const perimeter = cv.arcLength(contour, true);
+
+        cv.approxPolyDP(contour, polygon, perimeter * 0.02, true);
+
+        if (polygon.rows !== 4 || !cv.isContourConvex(polygon)) {
+          continue;
+        }
+
+        const area = Math.abs(cv.contourArea(polygon));
+
+        if (
+          area < imageArea * 0.2 ||
+          area > imageArea * 0.98 ||
+          area <= bestArea
+        ) {
+          continue;
+        }
+
+        const points = [];
+
+        for (let pointIndex = 0; pointIndex < 4; pointIndex += 1) {
+          points.push({
+            x: polygon.data32S[pointIndex * 2],
+            y: polygon.data32S[pointIndex * 2 + 1]
+          });
+        }
+
+        // Evităm contururi lipite de marginea fotografiei.
+        const touchesBorder = points.some(
+          (point) =>
+            point.x <= 2 ||
+            point.y <= 2 ||
+            point.x >= source.cols - 3 ||
+            point.y >= source.rows - 3
+        );
+
+        if (touchesBorder) continue;
+
+        bestArea = area;
+        bestCorners = orderDocumentScannerCorners(points);
+      } finally {
+        polygon.delete();
+        contour.delete();
+      }
+    }
+    console.log("[AutoCrop] 7. Analiza contururilor terminată", bestCorners);
+    if (!bestCorners) {
+      throw new Error(
+        t("scanner_error_contour")
+      );
+    }
+
+   // Detectarea este terminată. Pregătim sursa pentru decupare.
+const renderCanvas = document.createElement("canvas");
+
+const maximumRenderSide = 3200;
+
+const renderScale = Math.min(
+  1,
+  maximumRenderSide / Math.max(
+    image.naturalWidth,
+    image.naturalHeight
+  )
+);
+
+renderCanvas.width = Math.max(
+  1,
+  Math.round(image.naturalWidth * renderScale)
+);
+
+renderCanvas.height = Math.max(
+  1,
+  Math.round(image.naturalHeight * renderScale)
+);
+
+const renderContext = renderCanvas.getContext("2d");
+
+if (!renderContext) {
+  throw new Error(t("scanner_error_high_resolution"));
+}
+
+renderContext.fillStyle = "#ffffff";
+renderContext.fillRect(
+  0,
+  0,
+  renderCanvas.width,
+  renderCanvas.height
+);
+
+renderContext.drawImage(
+  image,
+  0,
+  0,
+  renderCanvas.width,
+  renderCanvas.height
+);
+
+// Convertim colțurile din imaginea de analiză în imaginea mare.
+// Folosim rapoarte separate pentru a ține cont de rotunjiri.
+const ratioX = renderCanvas.width / canvas.width;
+const ratioY = renderCanvas.height / canvas.height;
+
+const renderCorners = bestCorners.map((point) => ({
+  x: point.x * ratioX,
+  y: point.y * ratioY
+}));
+
+const [topLeft, topRight, bottomRight, bottomLeft] = renderCorners;
+
+const distance = (a, b) => Math.hypot(
+  a.x - b.x,
+  a.y - b.y
+);
+
+const width = Math.round(
+  Math.max(
+    distance(topLeft, topRight),
+    distance(bottomLeft, bottomRight)
+  )
+);
+
+const height = Math.round(
+  Math.max(
+    distance(topLeft, bottomLeft),
+    distance(topRight, bottomRight)
+  )
+);
+
+if (width < 100 || height < 100) {
+  throw new Error(t("scanner_error_document_small"));
+}
+
+console.log("[AutoCrop] Decupare la rezoluție mare", {
+  analysis: `${canvas.width} × ${canvas.height}`,
+  source: `${renderCanvas.width} × ${renderCanvas.height}`,
+  output: `${width} × ${height}`
+});
+
+const renderSource = keep(cv.imread(renderCanvas));
+
+const sourcePoints = keep(
+  cv.matFromArray(
+    4,
+    1,
+    cv.CV_32FC2,
+    renderCorners.flatMap((point) => [point.x, point.y])
+  )
+);
+
+const destinationPoints = keep(
+  cv.matFromArray(4, 1, cv.CV_32FC2, [
+    0, 0,
+    width - 1, 0,
+    width - 1, height - 1,
+    0, height - 1
+  ])
+);
+
+const transform = keep(
+  cv.getPerspectiveTransform(sourcePoints, destinationPoints)
+);
+
+const result = keep(new cv.Mat());
+
+cv.warpPerspective(
+  renderSource,
+  result,
+  transform,
+  new cv.Size(width, height),
+  cv.INTER_LINEAR,
+  cv.BORDER_REPLICATE
+);
+
+const output = document.createElement("canvas");
+cv.imshow(output, result);
+
+// Evităm compresia JPEG în această etapă intermediară.
+// Compresia finală rămâne în funcția de pregătire pentru PDF.
+return output.toDataURL("image/png");
+  } finally {
+    resources.reverse().forEach((resource) => resource.delete());
+  }
+}
+
+documentScannerAutoCropButton?.addEventListener("click", async () => {
+  if (documentScannerCropBusy) return;
+
+  const page = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!page) return;
+
+  documentScannerCropBusy = true;
+  documentScannerAutoCropButton.disabled = true;
+  setDocumentScannerButtonLabel(
+  documentScannerAutoCropButton,
+  "scanner_detecting"
+);
+
+  if (documentScannerOriginalButton) {
+    documentScannerOriginalButton.disabled = true;
+  }
+
+  try {
+    // Permite afișarea stării butonului înainte de procesare.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const croppedDataUrl = await autoCropDocumentScannerPage(page);
+
+    // Pagina poate fi ștearsă în timpul încărcării bibliotecii.
+    if (!documentScannerPages.includes(page)) return;
+
+    page.croppedDataUrl = croppedDataUrl;
+    renderDocumentScannerEditor();
+
+    showToast(t("scanner_toast_crop_applied"));
+  } catch (error) {
+    console.error("Auto-crop:", error);
+    showToast(error.message || t("scanner_toast_crop_failed"));
+  } finally {
+    documentScannerCropBusy = false;
+    documentScannerAutoCropButton.disabled = false;
+    setDocumentScannerButtonLabel(
+  documentScannerAutoCropButton,
+  "scanner_auto_crop"
+);
+
+    if (documentScannerOriginalButton) {
+      documentScannerOriginalButton.disabled = false;
+    }
+  }
+});
+
+documentScannerOriginalButton?.addEventListener("click", () => {
+  if (documentScannerCropBusy) return;
+
+  const page = documentScannerPages[activeDocumentScannerPageIndex];
+
+  if (!page) return;
+
+  delete page.croppedDataUrl;
+  renderDocumentScannerEditor();
+
+  showToast(t("scanner_toast_original_restored"));
+});
+/* =====================================================
+   SCANNER — Reordonarea paginilor
+   ===================================================== */
+
+function updateDocumentScannerReorderButtons() {
+  const earlierButton = document.getElementById(
+    "document-scanner-move-earlier-btn"
+  );
+
+  const laterButton = document.getElementById(
+    "document-scanner-move-later-btn"
+  );
+
+  const index = activeDocumentScannerPageIndex;
+  const count = documentScannerPages.length;
+  const hasActivePage = index >= 0 && index < count;
+
+  if (earlierButton) {
+    earlierButton.disabled = !hasActivePage || index === 0;
+  }
+
+  if (laterButton) {
+    laterButton.disabled = !hasActivePage || index === count - 1;
+  }
+}
+
+function moveActiveDocumentScannerPage(direction) {
+  if (direction !== -1 && direction !== 1) return;
+
+  // Nu schimbăm ordinea în timpul generării PDF-ului.
+  if (
+    documentScannerPages.length > 0 &&
+    documentScannerContinueButton?.disabled
+  ) {
+    return;
+  }
+
+  if (documentScannerCropBusy) {
+    showToast(t("scanner_toast_wait_crop"));
+    return;
+  }
+
+  const currentIndex = activeDocumentScannerPageIndex;
+  const targetIndex = currentIndex + direction;
+
+  if (
+    currentIndex < 0 ||
+    currentIndex >= documentScannerPages.length ||
+    targetIndex < 0 ||
+    targetIndex >= documentScannerPages.length
+  ) {
+    return;
+  }
+
+  [
+    documentScannerPages[currentIndex],
+    documentScannerPages[targetIndex]
+  ] = [
+    documentScannerPages[targetIndex],
+    documentScannerPages[currentIndex]
+  ];
+
+  // Păstrăm selectată aceeași fotografie după mutare.
+  activeDocumentScannerPageIndex = targetIndex;
+
+  renderDocumentScannerEditor();
+
+  const thumbnails = documentScannerPagesList?.querySelectorAll(
+    ".document-scanner-page-thumb"
+  );
+
+  thumbnails?.[targetIndex]?.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+    behavior: "smooth"
+  });
+
+  showToast(
+  t("scanner_toast_page_moved", {
+    n: targetIndex + 1
+  })
+);
+}
+
+document.getElementById(
+  "document-scanner-move-earlier-btn"
+)?.addEventListener("click", () => {
+  moveActiveDocumentScannerPage(-1);
+});
+
+document.getElementById(
+  "document-scanner-move-later-btn"
+)?.addEventListener("click", () => {
+  moveActiveDocumentScannerPage(1);
+});
 /* ================= SETTINGS ================= */
 function openSettingsModal() {
   document.getElementById("settings-moodle-url").value =
@@ -3118,3 +4208,71 @@ function escapeHtml(str) {
       tools.open = false;
     });
 })();
+/* =====================================================
+   SCANNER — Actualizare etichete la schimbarea limbii
+   Nu modifică imaginile sau starea editorului.
+   ===================================================== */
+
+function refreshDocumentScannerPageTranslations() {
+  const pagesList = document.getElementById(
+    "document-scanner-pages-list"
+  );
+
+  const thumbnails = pagesList
+    ? pagesList.querySelectorAll(".document-scanner-page-thumb")
+    : [];
+
+  const countElement = document.getElementById(
+    "document-scanner-page-count"
+  );
+
+  if (countElement) {
+    countElement.textContent = documentScannerPageLabel(
+      thumbnails.length
+    );
+  }
+
+  thumbnails.forEach((thumbnail, index) => {
+    const label = t("scanner_page_number", {
+      n: index + 1
+    });
+
+    const image = thumbnail.querySelector(
+      ".document-scanner-page-thumb-image"
+    );
+
+    const title = thumbnail.querySelector(
+      ".document-scanner-page-thumb-copy strong"
+    );
+
+    const subtitle = thumbnail.querySelector(
+      ".document-scanner-page-thumb-copy span"
+    );
+
+    if (image) {
+      image.alt = label;
+    }
+
+    if (title) {
+      title.textContent = label;
+    }
+
+    if (subtitle) {
+      subtitle.textContent = t("scanner_thumbnail_hint");
+    }
+  });
+
+  const previewImage = document.getElementById(
+    "document-scanner-preview-image"
+  );
+
+  if (previewImage) {
+    previewImage.alt = t("scanner_preview_alt");
+  }
+}
+function setDocumentScannerButtonLabel(button, key) {
+  if (!button) return;
+
+  button.dataset.i18n = key;
+  button.textContent = t(key);
+}
