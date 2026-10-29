@@ -116,6 +116,45 @@
         <button class="tab-btn" data-tab="grades"><span>🎓</span><small data-i18n="nav_grades"></small></button>
         <button class="tab-btn" data-tab="summary"><span>📊</span><small data-i18n="nav_summary"></small></button>
         <button class="tab-btn" data-tab="schedule"><span>🗓️</span><small data-i18n="nav_schedule"></small></button>
+        <button class="tab-btn" data-tab="utilities">
+  <span class="nav-utility-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path
+        d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M14.5 3.8v3.3h3.2"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M8 13.5h8M8 16.5h5"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+      <circle
+        cx="15.8"
+        cy="15.8"
+        r="2.4"
+        stroke="currentColor"
+        stroke-width="1.8"
+      />
+      <path
+        d="m17.2 17.2 1.9 1.9"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+    </svg>
+  </span>
+
+  <small>Utilitare</small>
+</button>
       </nav>
       <div class="sidebar-footer">
         <button id="lang-toggle-sb" class="btn-icon" title="Language">🌐</button>
@@ -432,6 +471,171 @@
 
           <div id="schedule-grid" class="schedule-grid"></div>
         </section>
+        <!-- ---- UTILITIES ---- -->
+<section id="tab-utilities" class="tab">
+  <div class="utilities-page-header">
+    <div>
+      <span class="utilities-kicker">STUDY TOOLKIT</span>
+      <h2>Utilitare</h2>
+      <p class="muted">
+        Instrumente rapide pentru documentele și fluxul tău de studiu.
+      </p>
+    </div>
+
+    <div class="utilities-header-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M14.5 3.8v3.3h3.2"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M8 13.5h8M8 16.5h5"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle
+          cx="15.8"
+          cy="15.8"
+          r="2.4"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="m17.2 17.2 1.9 1.9"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <section class="utility-scanner-card">
+    <div class="utility-scanner-glow" aria-hidden="true"></div>
+
+    <div class="utility-scanner-copy">
+      <span class="utilities-kicker">FĂRĂ RECLAME</span>
+      <h3>Scanner PDF</h3>
+
+      <p>
+        Fotografiază pagini, aranjează-le și exportă un PDF gata de încărcat
+        în Moodle.
+      </p>
+
+      <button
+        id="open-document-scanner-btn"
+        type="button"
+        class="btn btn-primary utility-scanner-btn"
+      >
+        <span class="utility-scanner-btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+            <path
+              d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+            <path
+              d="m16.7 16.7 2 2"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+            <circle
+              cx="15.2"
+              cy="15.2"
+              r="2.5"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+          </svg>
+        </span>
+
+        <span>Scanează document</span>
+      </button>
+    </div>
+
+    <div class="utility-scanner-visual" aria-hidden="true">
+      <div class="scanner-sheet scanner-sheet-back"></div>
+      <div class="scanner-sheet scanner-sheet-middle"></div>
+
+      <div class="scanner-sheet scanner-sheet-front">
+        <div class="scanner-sheet-lines">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div class="scanner-sheet-corner scanner-sheet-corner-tl"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-tr"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-bl"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-br"></div>
+      </div>
+
+      <div class="scanner-orbit-dot scanner-orbit-dot-one"></div>
+      <div class="scanner-orbit-dot scanner-orbit-dot-two"></div>
+    </div>
+  </section>
+
+  <section class="utilities-recent-section">
+    <div class="utilities-section-heading">
+      <div>
+        <span class="utilities-kicker">ÎN CURÂND</span>
+        <h3>Documente recente</h3>
+      </div>
+
+      <span class="utilities-soon-badge">Scanner PDF</span>
+    </div>
+
+    <div class="utilities-empty-state">
+      <div class="utilities-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M14.5 3.8v3.3h3.2"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M8 13.5h8M8 16.5h5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
+      <strong>Aici vor apărea documentele scanate.</strong>
+
+      <span>
+        Vei putea să le salvezi la o materie, să le descarci și să le pregătești
+        pentru Moodle.
+      </span>
+    </div>
+  </section>
+</section>
 
         <!-- Inputul real pentru uploadul imaginii/PDF-ului de orar -->
         <input type="file" id="schedule-file-input" accept="image/*,.pdf" class="hidden">
@@ -480,6 +684,7 @@
         <span>🗓️</span>
         <small data-i18n="nav_schedule"></small>
       </button>
+     
     </nav>
   </div>
   <!-- ===== MODALS ===== -->
