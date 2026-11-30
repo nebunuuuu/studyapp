@@ -459,7 +459,7 @@ if (walletIcon) {
     const title = tab === "home"
       ? t.home
       : (originalTitle || sourceLabel?.textContent?.trim());
-    $(".workspace-title", heading).textContent = title || "StudyApp";
+    $(".workspace-title", heading).textContent = title || "Orbivyx";
     if (caption) caption.textContent = t.menu;
     actions.setAttribute("aria-label", t.controls);
     for (const button of actions.children) {

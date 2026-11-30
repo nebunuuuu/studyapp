@@ -1283,8 +1283,8 @@ async function createDocumentScannerPdf() {
  pdf.setProperties({
   title: t("scanner_pdf_title"),
   subject: t("scanner_pdf_subject"),
-  author: "StudyApp",
-  creator: "StudyApp"
+  author: "Orbivyx",
+  creator: "Orbivyx"
 });
 
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -5829,3 +5829,48 @@ document.addEventListener("click", event => {
     if (confirm(question)) setCurrentWeekParity(next);
   }
 });
+// iOS: previne decalajul paginii dupa tastatura
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    const active = document.activeElement;
+
+    if (!active || !/INPUT|TEXTAREA|SELECT/.test(active.tagName)) {
+      window.scrollTo(0, 0);
+    }
+  }, 120);
+});
+
+// iOS: mentine butoanele din modale deasupra tastaturii
+(function setupKeyboardAwareModals() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+
+  const root = document.documentElement;
+
+  function updateKeyboard() {
+    const keyboardHeight = Math.max(
+      0,
+      window.innerHeight - viewport.height - viewport.offsetTop
+    );
+
+    root.style.setProperty("--kb-height", `${Math.round(keyboardHeight)}px`);
+    root.classList.toggle("keyboard-open", keyboardHeight > 80);
+  }
+
+  viewport.addEventListener("resize", updateKeyboard);
+  viewport.addEventListener("scroll", updateKeyboard);
+  updateKeyboard();
+
+  document.addEventListener("focusin", (event) => {
+    const field = event.target;
+
+    if (!field.closest || !field.closest(".modal")) return;
+
+    setTimeout(() => {
+      field.scrollIntoView({
+        block: "center",
+        behavior: "smooth"
+      });
+    }, 320);
+  });
+})();

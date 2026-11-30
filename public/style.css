@@ -1,4 +1,4 @@
-/* StudyApp — Orbit UI / complete stylesheet replacement
+/* Orbivyx — Orbit UI / complete stylesheet replacement
    Mobile-first. Requires ui-rebuild.js for the new dashboard composition.
    Existing data, IDs, theme variables and navigation switch at 860px retained. */
 
@@ -1143,7 +1143,7 @@ button:disabled { opacity:.55; cursor:not-allowed; transform:none; }
   display: none;
 }
 /* ─────────────────────────────────────────────
-   StudyApp orbital identity
+   Orbivyx orbital identity
    Orbite decorative: hero, logo, login
    ───────────────────────────────────────────── */
 
@@ -1379,7 +1379,7 @@ button:disabled { opacity:.55; cursor:not-allowed; transform:none; }
   }
 }
 /* ─────────────────────────────────────────────
-   StudyApp — Orbit navigation + typography
+   Orbivyx — Orbit navigation + typography
    ───────────────────────────────────────────── */
 
 /* Tipografie: clară, tânără, dar matură */
@@ -5198,7 +5198,7 @@ button {
   padding-right: 56px;
 }
 
-/* Titlul scurt era dublură cu „Bine ai venit la StudyApp" */
+/* Titlul scurt era dublură cu „Bine ai venit la Orbivyx" */
 #onboarding-step-welcome .onboarding-short-title {
   display: none !important;
 }
@@ -6420,10 +6420,45 @@ body, p, input, select, textarea, button {
     animation: none;
   }
 }
-.tabbar .tab-btn,
-.tabbar .tab-btn span,
-.tabbar .tab-btn .study-nav-icon {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
+.topbar .app-name {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+
+.topbar .brand-accent {
+  color: #22d3ee;
+}html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.login-screen {
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.modal-overlay {
+  padding-bottom: var(--kb-height, 0px);
+  transition: padding-bottom 0.2s var(--ease);
+}
+
+.keyboard-open .modal {
+  max-height: calc(100dvh - var(--kb-height, 0px) - 16px);
+}
+
+.keyboard-open #modal-onboarding-flow .onboarding-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 8px 0 2px;
+  background: linear-gradient(to bottom, transparent, var(--surface) 30%);
 }
