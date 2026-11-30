@@ -31,6 +31,8 @@ function publicUser(user) {
     study_subgroup: user.study_subgroup,
     class_name: user.class_name,
     schedule_onboarding_dismissed: user.schedule_onboarding_dismissed,
+    week_parity_anchor_date: user.week_parity_anchor_date,
+    week_parity_anchor: user.week_parity_anchor,
     language: user.language,
     moodle_ics_url: user.moodle_ics_url,
     reminder_hours_before: user.reminder_hours_before,

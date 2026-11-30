@@ -39,7 +39,7 @@
 
     <div class="login-shell">
       <div class="login-showcase">
-        <div class="showcase-badge">✨ v0.5.0-development</div>
+        <div class="showcase-badge">✨ v0.5.5-development</div>
         <h1 class="showcase-title" data-i18n-html="showcase_title"></h1>
         <p class="showcase-text" data-i18n="showcase_text"></p>
         <div class="showcase-stats">
@@ -167,11 +167,19 @@
     <div class="main-column">
       <header class="topbar" id="topbar">
         <div class="topbar-left">
-          <button id="logo-home-topbar" class="logo-link mobile-only" title="Home">
-            <span class="logo-sm">📘</span>
-            <span class="app-name" data-i18n="app_name"></span>
-          </button>
-        </div>
+  <button id="menu-toggle-btn" class="btn-icon mobile-only" type="button"
+    title="Meniu" aria-label="Meniu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round"></path>
+    </svg>
+  </button>
+
+  <button id="logo-home-topbar" class="logo-link mobile-only" title="Home">
+    <span class="logo-sm">📘</span>
+    <span class="app-name" data-i18n="app_name"></span>
+  </button>
+</div>
         <div class="topbar-right">
           <button id="wallet-pill" class="wallet-pill" title="Shop">
             <span class="wallet-icon">🪙</span>
@@ -194,24 +202,21 @@
         <!-- ---- HOME ---- -->
         <section id="tab-home" class="tab active">
           <div class="hero-card">
-            <div class="hero-text">
-              <span class="hero-eyebrow" id="home-date"></span>
-              <h2 class="hero-title" id="hero-greeting"></h2>
-              <p class="hero-sub" id="hero-sub"></p>
-            </div>
-            <div class="hero-stats" id="hero-stats"></div>
-          </div>
+  <div class="hero-text">
+    <span class="hero-eyebrow" id="home-date"></span>
+    <h2 class="hero-title" id="hero-greeting"></h2>
+    <p class="hero-sub" id="hero-sub"></p>
+  </div>
+  <div class="hero-stats" id="hero-stats"></div>
 
-          <div id="daily-bonus-card" class="daily-bonus-card hidden">
-            <div class="daily-bonus-left">
-              <span class="daily-bonus-icon">🎁</span>
-              <div>
-                <strong data-i18n="daily_bonus_title"></strong>
-                <p class="muted" data-i18n="daily_bonus_text"></p>
-              </div>
-            </div>
-            <button id="claim-daily-bonus-btn" class="btn btn-primary" data-i18n="daily_bonus_claim"></button>
-          </div>
+  <div id="daily-bonus-card" class="daily-bonus-card hidden">
+    <button id="claim-daily-bonus-btn" class="daily-bonus-chip" type="button"
+      data-i18n-title="daily_bonus_claim" aria-label="Bonus zilnic">
+      <span aria-hidden="true">🎁</span>
+      <span>+20</span>
+    </button>
+  </div>
+</div>
 
           <div class="section-block">
             <div class="section-heading">
@@ -1172,6 +1177,282 @@
         <button id="complete-onboarding-btn" class="btn btn-primary" data-i18n="onboarding_continue"></button>
       </div>
     </div>
+    <!-- ONBOARDING FLOW -->
+<div id="modal-onboarding-flow" class="modal hidden">
+
+  <div class="onboarding-flow-head">
+    <span class="onboarding-flow-kicker" data-i18n="onboarding_flow_kicker">
+      Configurare
+    </span>
+
+    <h3 data-i18n="onboarding_flow_title">
+      Hai să-ți pregătim StudyApp
+    </h3>
+
+    <div class="onboarding-progress">
+      <div class="onboarding-progress-bar">
+        <div id="onboarding-progress-fill" class="onboarding-progress-fill"></div>
+      </div>
+
+      <span id="onboarding-progress-label" class="onboarding-progress-label">
+        Pasul 1 din 4
+      </span>
+    </div>
+  </div>
+
+  <div class="onboarding-flow-body">
+
+    <!-- STEP 1: WELCOME -->
+    <section id="onboarding-step-welcome" class="onboarding-step active">
+            <h3 class="onboarding-short-title" data-i18n="onboarding_short_title"></h3>
+      <h4 data-i18n="onboarding_welcome_title">
+        Bine ai venit la StudyApp
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_welcome_text">
+        În câțiva pași rapizi, îți pregătim materiile, orarul și prima activitate.
+      </p>
+            <div class="onboarding-language">
+        <span class="onboarding-language-label" data-i18n="onboarding_language_label"></span>
+        <div class="onboarding-language-options">
+          <button type="button" class="onboarding-lang-btn" data-onboarding-lang="ro">Română</button>
+          <button type="button" class="onboarding-lang-btn" data-onboarding-lang="en">English</button>
+        </div>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_profile">Profil completat</span>
+        <strong>+20 SP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 2: PROFILE -->
+    <section id="onboarding-step-profile" class="onboarding-step">
+      <h4 data-i18n="onboarding_profile_title">
+        Spune-ne despre tine
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_profile_text">
+        Astfel personalizăm aplicația pentru nivelul tău de studiu.
+      </p>
+
+      <input
+        type="text"
+        id="onboarding-flow-username"
+        data-i18n-ph=	"onboarding_username_ph"
+        autocomplete="username"
+        required
+      >
+
+      <input
+        type="password"
+        id="onboarding-flow-password"
+        data-i18n-ph=	"onboarding_password_ph"
+        autocomplete="new-password"
+        required
+      >
+
+      <select id="onboarding-flow-level">
+        <option value="facultate" data-i18n="level_university"></option>
+        <option value="liceu" data-i18n="level_highschool"></option>
+        <option value="scoala" data-i18n=	"level_school"></option>
+      </select>
+
+      <div id="onboarding-flow-group-field">
+        <input
+          type="text"
+          id="onboarding-flow-group"
+          data-i18n-ph="onboarding_group_ph"
+        >
+      </div>
+
+      <div id="onboarding-flow-subgroup-field">
+        <input
+          type="text"
+          id="onboarding-flow-subgroup"
+          data-i18n-ph="onboarding_subgroup_ph"
+        >
+      </div>
+
+      <div id="onboarding-flow-class-field" class="hidden">
+        <input
+          type="text"
+          id="onboarding-flow-class"
+          data-i18n-ph="onboarding_class_ph"
+        >
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_profile">Profil completat</span>
+        <strong>+20 SP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 3: SUBJECTS -->
+    <section id="onboarding-step-subjects" class="onboarding-step">
+      <h4 data-i18n="onboarding_subjects_title">
+        Adaugă materiile tale
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_subjects_text">
+        Poți începe cu 2–5 materii. Le poți adăuga și mai târziu.
+      </p>
+
+      <div id="onboarding-flow-subjects-list"></div>
+
+      <button
+        type="button"
+        id="onboarding-add-subject-btn"
+        class="btn btn-secondary btn-block"
+      >
+        + Adaugă materie
+      </button>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_first_subject">Prima materie</span>
+        <strong>+15 SP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 4: SCHEDULE -->
+    <section id="onboarding-step-schedule" class="onboarding-step">
+      <h4 data-i18n="onboarding_schedule_title">
+        Configurează-ți orarul
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_schedule_text">
+        Poți să-l introduci manual sau să-l scanezi, dacă este disponibil.
+      </p>
+
+      <div class="onboarding-choice-list">
+        <button
+          type="button"
+          id="onboarding-manual-schedule-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_manual_schedule">
+            Introdu manual
+          </strong>
+          <span data-i18n="onboarding_manual_schedule_hint">
+            Adaugă activitățile tale
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="onboarding-scan-schedule-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_scan_schedule">
+            Scanează orarul
+          </strong>
+          <span data-i18n="onboarding_scan_schedule_hint">
+            Folosește o imagine sau un PDF
+          </span>
+        </button>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_schedule">Orar configurat</span>
+        <strong>+30 SP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 5: FIRST ACTIVITY -->
+    <section id="onboarding-step-first-activity" class="onboarding-step">
+      <h4 data-i18n="onboarding_first_activity_title">
+        Creează prima notiță sau task
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_first_activity_text">
+        Opțional, dar util pentru a începe să organizezi munca.
+      </p>
+
+      <div class="onboarding-choice-list">
+        <button
+          type="button"
+          id="onboarding-create-note-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_create_note">
+            Creează o notiță
+          </strong>
+          <span data-i18n="onboarding_create_note_hint">
+            Salvează informații importante
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="onboarding-create-task-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_create_task">
+            Creează un task
+          </strong>
+          <span data-i18n="onboarding_create_task_hint">
+            Adaugă o temă, examen sau proiect
+          </span>
+        </button>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_first_activity">
+          Prima activitate
+        </span>
+        <strong>+10 SP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 6: DONE -->
+    <section id="onboarding-step-done" class="onboarding-step">
+      <h4 data-i18n="onboarding_done_title">
+        Gata, StudyApp e pregătită
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_done_text">
+        Ai câștigat StudyPoints pentru progresul tău.
+      </p>
+
+      <div class="onboarding-total">
+        <span data-i18n="onboarding_total_earned">
+          Total câștigat
+        </span>
+        <strong id="onboarding-total-sp">0 SP</strong>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="onboarding-flow-error" class="form-error hidden"></div>
+
+  <div class="modal-actions onboarding-flow-actions">
+    <button
+      type="button"
+      id="onboarding-back-btn"
+      class="btn btn-ghost"
+    >
+      Înapoi
+    </button>
+
+    <button
+      type="button"
+      id="onboarding-skip-btn"
+      class="btn btn-ghost"
+    >
+      Mai târziu
+    </button>
+
+    <button
+      type="button"
+      id="onboarding-next-btn"
+      class="btn btn-primary"
+    >
+      Continuă
+    </button>
+  </div>
+
+</div>
 
     <!-- ===== COURSE MODAL ===== -->
     <div id="modal-course" class="modal hidden">

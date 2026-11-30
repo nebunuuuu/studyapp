@@ -70,8 +70,10 @@ router.put("/settings", async (req, res) => {
     studyGroup,
     studySubgroup,
     className,
-    scheduleOnboardingDismissed,
-    language
+        scheduleOnboardingDismissed,
+    language,
+    weekParityAnchorDate,
+    weekParityAnchor
   } = req.body;
 
   const patch = {};
@@ -90,6 +92,21 @@ router.put("/settings", async (req, res) => {
   }
 
   if (language && ["ro", "en"].includes(language)) patch.language = language;
+
+    if (weekParityAnchorDate !== undefined || weekParityAnchor !== undefined) {
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(String(weekParityAnchorDate || ""));
+    const validParity = ["odd", "even"].includes(weekParityAnchor);
+
+    if (validDate && validParity) {
+      patch.week_parity_anchor_date = weekParityAnchorDate;
+      patch.week_parity_anchor = weekParityAnchor;
+    } else if (weekParityAnchorDate === null && weekParityAnchor === null) {
+      patch.week_parity_anchor_date = null;
+      patch.week_parity_anchor = null;
+    } else {
+      return res.status(400).json({ error: "Săptămâna de referință nu este validă." });
+    }
+  }
 
   const updated = await db.updateUserPg(req.userId, patch);
   res.json(publicUser(updated));
@@ -133,7 +150,29 @@ router.post("/wallet/watch-ad", async (req, res) => {
   if (result.error) return res.status(404).json({ error: result.error });
   res.json(result);
 });
+router.post("/wallet/onboarding-reward", async (req, res) => {
+  try {
+    const { step } = req.body;
+    const result = await db.claimOnboardingRewardPg(req.userId, step);
 
+    if (result.error === "already_claimed") {
+      return res.status(409).json({ error: "already_claimed", balance: result.balance });
+    }
+
+    if (result.error === "not_eligible") {
+      return res.status(400).json({ error: "not_eligible" });
+    }
+
+    if (result.error) {
+      return res.status(400).json({ error: result.error });
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error("POST /wallet/onboarding-reward error:", err);
+    res.status(500).json({ error: "Eroare la acordarea recompensei." });
+  }
+});
 router.post("/wallet/redeem-package", async (req, res) => {
   const { packageId } = req.body;
   const result = await db.redeemPackagePg(req.userId, packageId);

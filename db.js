@@ -7,7 +7,8 @@
    ============================================================ */
 
 const fs = require("fs");
-const { Pool } = require("pg");
+const { Pool, types } = require("pg");
+types.setTypeParser(1082, value => value);
 const path = require("path");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
@@ -793,7 +794,7 @@ const values = [
   newUser.username,
   newUser.password_hash || null,
   newUser.role,
-  newUser.education_level,
+  newUser.education_level || "facultate",
   newUser.language,
   newUser.moodle_ics_url,
   JSON.stringify(newUser.reminder_hours_before),
@@ -841,8 +842,10 @@ const query = `
     last_ad_watch_at = $18,
     study_group = $19,
     study_subgroup = $20,
-    class_name = $21,
-    schedule_onboarding_dismissed = $22
+      class_name = $21,
+    schedule_onboarding_dismissed = $22,
+    week_parity_anchor_date = $23,
+    week_parity_anchor = $24
   WHERE id = $1
   RETURNING *;
 `;
@@ -869,6 +872,8 @@ const values = [
   updated.study_subgroup || null,
   updated.class_name || null,
   Boolean(updated.schedule_onboarding_dismissed),
+  updated.week_parity_anchor_date || null,
+  updated.week_parity_anchor || null,
 ];
 
   const { rows } = await pool.query(query, values);
@@ -1771,12 +1776,10 @@ async function deleteNotePg(id, userId) {
 }
 function formatTaskDue(value) {
   if (!value) return null;
+  if (typeof value === "string") return value.slice(0, 10);
 
-  if (typeof value === "string") {
-    return value.slice(0, 10);
-  }
-
-  return new Date(value).toISOString().slice(0, 10);
+  const pad = n => String(n).padStart(2, "0");
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
 
@@ -1940,6 +1943,112 @@ async function awardTaskOnTimeIfEligiblePg(taskId, userId) {
     balance: updatedUser.sp_balance
   };
 }
+const ONBOARDING_REWARDS = {
+  profile: { amount: 20, description: "Configurare: profil completat" },
+  subjects_first: { amount: 15, description: "Configurare: prima materie" },
+  subjects_three: { amount: 10, description: "Configurare: trei materii" },
+  schedule: { amount: 30, description: "Configurare: orar" },
+  activity: { amount: 10, description: "Configurare: prima activitate" }
+};
+
+async function isOnboardingStepEligiblePg(userId, stepKey) {
+  if (stepKey === "profile") {
+    const user = await findUserByIdPg(userId);
+    if (!user || !user.education_level) return false;
+    return user.education_level !== "facultate" || Boolean(user.study_group);
+  }
+
+  if (stepKey === "subjects_first" || stepKey === "subjects_three") {
+    const { rows } = await pool.query(
+      "SELECT COUNT(*)::int AS total FROM courses WHERE user_id = $1",
+      [userId]
+    );
+    return rows[0].total >= (stepKey === "subjects_first" ? 1 : 3);
+  }
+
+  if (stepKey === "schedule") {
+    const { rows } = await pool.query(
+      "SELECT COUNT(*)::int AS total FROM schedule_entries WHERE user_id = $1",
+      [userId]
+    );
+    return rows[0].total >= 1;
+  }
+
+  if (stepKey === "activity") {
+    const { rows } = await pool.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM tasks WHERE user_id = $1) AS tasks,
+         (SELECT COUNT(*)::int FROM notes
+           WHERE user_id = $1
+             AND (COALESCE(title, '') <> '' OR COALESCE(content, '') <> '')) AS notes`,
+      [userId]
+    );
+    return rows[0].tasks > 0 || rows[0].notes > 0;
+  }
+
+  return false;
+}
+
+async function claimOnboardingRewardPg(userId, stepKey) {
+  const reward = ONBOARDING_REWARDS[stepKey];
+
+  if (!reward) {
+    return { error: "invalid_step" };
+  }
+
+  if (!(await isOnboardingStepEligiblePg(userId, stepKey))) {
+    return { error: "not_eligible" };
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const userResult = await client.query(
+      "SELECT sp_balance FROM users WHERE id = $1 FOR UPDATE",
+      [userId]
+    );
+
+    if (userResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return { error: "Utilizator inexistent." };
+    }
+
+    const balance = Number(userResult.rows[0].sp_balance || 0);
+    const newBalance = balance + reward.amount;
+
+    const inserted = await client.query(
+      `INSERT INTO study_points_transactions
+         (user_id, amount, balance_after, type, description, reference_id)
+       VALUES ($1, $2, $3, 'onboarding', $4, $5)
+       ON CONFLICT (user_id, reference_id)
+       WHERE reference_id IS NOT NULL
+       DO NOTHING
+       RETURNING id`,
+      [userId, reward.amount, newBalance, reward.description, `onboarding:${stepKey}`]
+    );
+
+    if (inserted.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return { error: "already_claimed", balance };
+    }
+
+    await client.query(
+      "UPDATE users SET sp_balance = $2 WHERE id = $1",
+      [userId, newBalance]
+    );
+
+    await client.query("COMMIT");
+
+    return { balance: newBalance, gained: reward.amount };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 module.exports = {
   uid, loadDB, saveDB, ensureAdmin, findUserByIdPg,
   findUserByIdentifierPg, insertUserPg, updateUserPg,
@@ -1953,7 +2062,7 @@ module.exports = {
   listTasks, findTask, insertTask, bulkInsertTasks, updateTaskStatus, deleteTask,
   insertResource, listResources, findResource, recordAttendance, undoLastAttendance, resetAttendance,
   addFlashcardDeck, deleteFlashcardDeck, addFlashcard, deleteFlashcard,
-  getWalletPg, claimDailyBonusPg, claimAdWatchPg, listStudyPointsTransactionsPg,
+  getWalletPg, claimDailyBonusPg, claimAdWatchPg, claimOnboardingRewardPg, listStudyPointsTransactionsPg,
   purchaseItemPg, equipItemPg, redeemPackagePg, activateProPg, listCoursesPg,
   findCoursePg,
   insertCoursePg,

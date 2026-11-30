@@ -74,7 +74,43 @@ function showToast(msg) {
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
 }
+function formatDisplayName(name) {
+  return String(name || "")
+    .trim()
+    .toLocaleLowerCase("ro")
+    .replace(/(^|[\s\-'’])(\p{L})/gu, (match, separator, letter) =>
+      separator + letter.toLocaleUpperCase("ro")
+    );
+}
+function getHomeGreeting(firstName) {
+  const hour = getHomeNow().getHours();
 
+  let key;
+  let icon;
+
+  if (hour >= 5 && hour < 12) {
+    key = "greeting_morning";
+    icon = "☀️";
+  } else if (hour >= 12 && hour < 18) {
+    key = "greeting_day";
+    icon = "👋";
+  } else {
+    key = "greeting_evening";
+    icon = "🌙";
+  }
+
+  return `${t(key)}, ${firstName}! ${icon}`;
+}
+
+function updateHomeGreeting() {
+  const title = document.getElementById("hero-greeting");
+  if (!title || !state.user) return;
+  title.textContent = getHomeGreeting(getFirstName());
+}
+function getFirstName() {
+  const fullName = String(state.user?.name || "").trim();
+  return formatDisplayName(fullName.split(/\s+/)[0]);
+}
 function getInitials(name) {
   if (!name) return "?";
   const parts = name.trim().split(/\s+/);
@@ -157,7 +193,13 @@ function toggleMobileMenu(event) {
   mobileSidebar.classList.toggle("mobile-open");
 }
 
-mobileLogo.addEventListener("click", toggleMobileMenu);
+mobileLogo.addEventListener("click", () => {
+  closeMobileMenu();
+  goHome();
+});
+
+const menuToggleBtn = document.getElementById("menu-toggle-btn");
+if (menuToggleBtn) menuToggleBtn.addEventListener("click", toggleMobileMenu);
 
 document.addEventListener("click", (event) => {
   if (!mobileSidebar || !mobileSidebar.classList.contains("mobile-open")) {
@@ -213,6 +255,10 @@ function applyTheme(theme) {
     if (el) el.textContent = icon;
   });
   if (gradesChartInstance) renderGradesChart();
+  if (state.user) {
+  renderSchedule();
+  renderHome();
+}
 }
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") || "light";
@@ -306,6 +352,7 @@ document.getElementById("register-form").addEventListener("submit", async (e) =>
     localStorage.setItem("studyapp_token", token);
     state.user = data.user;
     await bootstrapApp();
+    openOnboardingFlow();
   } catch (err) {
     errBox.textContent = t(err.message) || err.message;
     errBox.classList.remove("hidden");
@@ -438,12 +485,12 @@ async function bootstrapApp() {
       "";
     toggleOnboardingFields(document.getElementById("onboarding-level").value);
 
-    openModal("modal-onboarding");
+    openOnboardingFlow();
   }
 
   applyTranslations();
   populatePeriodOptions();
-  document.getElementById("greeting").textContent = `${t("greeting_hello")}, ${state.user.name.split(" ")[0]}!`;
+  document.getElementById("greeting").textContent = t("greeting_hello", getFirstName());
   document.getElementById("user-avatar").textContent = getInitials(state.user.name);
   const roleBadge = document.getElementById("role-badge");
   if (state.user.role === "admin") roleBadge.classList.remove("hidden");
@@ -1963,12 +2010,37 @@ document.getElementById("settings-education-level").addEventListener("change", (
   toggleSettingsFields(e.target.value);
 });
 /* ================= WALLET (StudyPoints) ================= */
-function updateWalletPill() {
-  document.getElementById("wallet-balance").textContent = state.wallet ? state.wallet.balance : "—";
-  const shopBalanceEl = document.getElementById("shop-balance-value");
-  if (shopBalanceEl && state.wallet) shopBalanceEl.textContent = state.wallet.balance;
+function formatSPCompact(value) {
+  const n = Math.max(0, Math.floor(Number(value) || 0));
+  const dot = window.currentLang === "en" ? "." : ",";
+  const trim = x => String(x).replace(".", dot);
+
+  if (n < 1000) return String(n);
+  if (n < 10000) return trim(Math.floor(n / 100) / 10) + "k";
+  if (n < 1000000) return Math.floor(n / 1000) + "k";
+  return trim(Math.floor(n / 100000) / 10) + "M";
 }
 
+function updateWalletPill() {
+  const balanceEl = document.getElementById("wallet-balance");
+  const pill = document.getElementById("wallet-pill");
+
+  if (balanceEl) {
+    balanceEl.textContent = state.wallet
+      ? formatSPCompact(state.wallet.balance)
+      : "—";
+  }
+
+  if (pill && state.wallet) {
+    pill.title = `${state.wallet.balance} SP`;
+  }
+
+  // În Shop afișăm numărul complet
+  const shopBalanceEl = document.getElementById("shop-balance-value");
+  if (shopBalanceEl && state.wallet) {
+    shopBalanceEl.textContent = state.wallet.balance;
+  }
+}
 document.getElementById("wallet-pill").addEventListener("click", () => openShop());
 
 function checkDailyBonusAvailable() {
@@ -2418,7 +2490,7 @@ function buildSingleDayCard(day, highlighted = false) {
       ? `<div class="schedule-empty-day">${t("schedule_empty_preview") || t("schedule_empty_day")}</div>`
       : entries.map((e) => {
         const course = state.courses.find((c) => c.id === e.course_id);
-        const bg = e.color || course?.color || "#5b5bf0";
+        const bg = scheduleSurface(e.color || course?.color);
         return `
                   <div class="schedule-entry" data-entry="${e.id}" style="background:${bg}">
                     <div class="schedule-entry-title">${e.title || course?.name || "—"}</div>
@@ -2482,11 +2554,9 @@ function renderSchedule() {
           (courseItem) => courseItem.id === entry.course_id
         );
 
-        const backgroundColor =
-          entry.color ||
-          course?.color ||
-          "#5b5bf0";
-
+       const backgroundColor = scheduleSurface(
+  entry.color || course?.color
+);
         return `
           <div
             class="schedule-entry"
@@ -2886,7 +2956,127 @@ document.getElementById("save-course-btn").addEventListener("click", async () =>
 });
 
 let activeCourseDetailId = null;
+function hexToHsl(hex) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
 
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+
+  return [h, s * 100, l * 100];
+}
+
+function hslToHex(h, s, l) {
+  s /= 100;
+  l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = x => Math.round(x * 255).toString(16).padStart(2, "0");
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+}
+
+function isDarkTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function parseHexColor(color) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(String(color || "").trim());
+  return match ? `#${match[1]}` : null;
+}
+
+function colorLuminance(hex) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const channel = value => {
+    const v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return (
+    0.2126 * channel((n >> 16) & 255) +
+    0.7152 * channel((n >> 8) & 255) +
+    0.0722 * channel(n & 255)
+  );
+}
+
+function contrastRatio(a, b) {
+  const la = colorLuminance(a);
+  const lb = colorLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function tuneSaturation(hex) {
+  const [h, s, l] = hexToHsl(hex);
+  return hslToHex(h, s < 10 ? s : Math.min(85, Math.max(35, s)), l);
+}
+
+function adjustForContrast(hex, against, direction, minimum = 4.5) {
+  const [h, s, startLightness] = hexToHsl(hex);
+  let lightness = startLightness;
+  let result = hex;
+
+  for (let i = 0; i < 40 && contrastRatio(result, against) < minimum; i++) {
+    lightness += direction === "lighten" ? 2 : -2;
+    lightness = Math.max(8, Math.min(92, lightness));
+    result = hslToHex(h, s, lightness);
+  }
+
+  return result;
+}
+
+// Pentru texte, puncte și borduri (Home)
+function courseAccent(color) {
+  const hex = parseHexColor(color);
+  if (!hex) return "var(--primary)";
+
+  const dark = isDarkTheme();
+  return adjustForContrast(
+    tuneSaturation(hex),
+    dark ? "#1a1725" : "#ffffff",
+    dark ? "lighten" : "darken"
+  );
+}
+
+// Pentru carduri colorate cu text alb deasupra
+function scheduleSurface(color) {
+  const hex = parseHexColor(color);
+  if (!hex) return "#4b3f9e";
+
+  const [h, s, l] = hexToHsl(hex);
+  const dark = isDarkTheme();
+
+  const saturation = s < 10
+    ? s
+    : Math.min(dark ? 52 : 68, Math.max(32, s));
+  const lightness = dark
+    ? Math.min(40, Math.max(26, l))
+    : Math.min(46, Math.max(30, l));
+
+  return adjustForContrast(hslToHex(h, saturation, lightness), "#ffffff", "darken");
+}
+function courseSurface(color) {
+  const hex = parseHexColor(color);
+  if (!hex) return "#6c5ce7";
+
+  let result = adjustForContrast(tuneSaturation(hex), "#ffffff", "darken");
+
+  const [h, s, l] = hexToHsl(result);
+  if (l < 28) result = hslToHex(h, s, 28);
+
+  return result;
+}
 const COURSE_GRADIENTS = [
   "linear-gradient(135deg, #5b5bf0, #8b5cf6)",
   "linear-gradient(135deg, #ec4899, #f97316)",
@@ -2896,9 +3086,13 @@ const COURSE_GRADIENTS = [
   "linear-gradient(135deg, #8b5cf6, #ec4899)"
 ];
 function courseGradient(course, index) {
-  if (course.color) return `linear-gradient(135deg, ${course.color}, ${course.color}cc)`;
+  if (course.color) {
+    const c = courseSurface(course.color);
+    return `linear-gradient(135deg, ${c}, ${c}cc)`;
+  }
   return COURSE_GRADIENTS[index % COURSE_GRADIENTS.length];
 }
+
 
 async function renderCourses() {
   const grid = document.getElementById("courses-grid");
@@ -3477,7 +3671,7 @@ function renderHome() {
     { weekday: "long", day: "numeric", month: "long" }
   );
 
-  const firstName = state.user ? state.user.name.split(" ")[0] : "";
+ const firstName = getFirstName();
   const activeTasks = state.tasks.filter((t2) => t2.status !== "done");
   const dueSoon = activeTasks.filter((t2) => daysUntil(t2.due) <= 2 && daysUntil(t2.due) >= 0).length;
 
@@ -3528,6 +3722,7 @@ function renderHome() {
         </div>`)
       .join("")
     : `<div class="empty-state">${t("empty_no_notes")}</div>`;
+    renderHomeContextual();
 }
 
 /* ================= GRADES (note ponderate + grafic evoluție) ================= */
@@ -4276,3 +4471,1361 @@ function setDocumentScannerButtonLabel(button, key) {
   button.dataset.i18n = key;
   button.textContent = t(key);
 }
+/* ================= ONBOARDING FLOW v4 ================= */
+
+const ONBOARDING_STEPS = ["welcome", "profile", "subjects", "schedule", "first-activity", "done"];
+const ONBOARDING_ACTION_STEPS = ["subjects", "schedule", "first-activity"];
+
+let onboardingCurrentStep = 0;
+let onboardingEarnedSP = 0;
+let onboardingBaseline = null;
+let onboardingDockTimer = null;
+
+function onboardingStorageKey() {
+  return `studyapp_onboarding_${state.user ? state.user.id : "guest"}`;
+}
+
+function readOnboardingState() {
+  try {
+    return JSON.parse(localStorage.getItem(onboardingStorageKey())) || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeOnboardingState(patch) {
+  const current = readOnboardingState() || { status: "in_progress", step: 0, earned: 0 };
+  localStorage.setItem(onboardingStorageKey(), JSON.stringify({ ...current, ...patch }));
+}
+
+async function claimOnboardingReward(stepKey) {
+  const saved = readOnboardingState() || {};
+  const claimed = saved.claimed || {};
+
+  if (claimed[stepKey]) return false;
+
+  try {
+    const result = await api("POST", "/wallet/onboarding-reward", { step: stepKey });
+
+    onboardingEarnedSP += result.gained;
+    state.wallet.balance = result.balance;
+    updateWalletPill();
+
+    writeOnboardingState({
+      earned: onboardingEarnedSP,
+      claimed: { ...claimed, [stepKey]: true }
+    });
+
+    renderOnboardingChrome();
+    return true;
+  } catch (error) {
+    if (error.data && error.data.error === "already_claimed") {
+      writeOnboardingState({ claimed: { ...claimed, [stepKey]: true } });
+    }
+    return false;
+  }
+}
+
+/* ---------- Verificarea pașilor finalizați ---------- */
+
+function countFilledNotes() {
+  return state.notes.filter((note) => (note.title || "").trim() || (note.content || "").trim()).length;
+}
+
+function getOnboardingCounts() {
+  return {
+    schedule: state.scheduleEntries.length,
+    notes: countFilledNotes(),
+    tasks: state.tasks.length
+  };
+}
+
+function hasTypedOnboardingSubject() {
+  return Array.from(document.querySelectorAll("#onboarding-flow-subjects-list .onboarding-subject-name"))
+    .some((input) => input.value.trim());
+}
+
+function isOnboardingStepComplete(stepName) {
+  const saved = readOnboardingState() || {};
+
+  if (stepName === "subjects") return state.courses.length > 0 || hasTypedOnboardingSubject();
+  const claimed = saved.claimed || {};
+
+  if (stepName === "schedule") return Boolean(claimed.schedule) || state.scheduleEntries.length > 0;
+  if (stepName === "first-activity") {
+    return Boolean(claimed.activity) || countFilledNotes() > 0 || state.tasks.length > 0;
+  }
+
+  return true;
+}
+
+function hasOnboardingActionProgress(stepName) {
+  const now = getOnboardingCounts();
+  const base = onboardingBaseline || now;
+
+  if (stepName === "schedule") return now.schedule > base.schedule;
+  if (stepName === "first-activity") return now.notes > base.notes || now.tasks > base.tasks;
+
+  return false;
+}
+
+async function awardOnboardingStepIfComplete(stepName) {
+  if (stepName === "schedule" && isOnboardingStepComplete("schedule")) {
+    await claimOnboardingReward("schedule");
+  }
+
+  if (stepName === "first-activity" && isOnboardingStepComplete("first-activity")) {
+    await claimOnboardingReward("activity");
+  }
+}
+
+/* ---------- Aspectul modalului ---------- */
+
+function renderOnboardingChrome() {
+  const total = ONBOARDING_STEPS.length;
+  const stepName = ONBOARDING_STEPS[onboardingCurrentStep];
+  const isFirst = onboardingCurrentStep === 0;
+  const isLast = onboardingCurrentStep === total - 1;
+  const isAction = ONBOARDING_ACTION_STEPS.includes(stepName);
+  const complete = isOnboardingStepComplete(stepName);
+
+  const fill = document.getElementById("onboarding-progress-fill");
+  const label = document.getElementById("onboarding-progress-label");
+  const backBtn = document.getElementById("onboarding-back-btn");
+  const skipBtn = document.getElementById("onboarding-skip-btn");
+  const nextBtn = document.getElementById("onboarding-next-btn");
+  const addSubjectBtn = document.getElementById("onboarding-add-subject-btn");
+  const totalLabel = document.getElementById("onboarding-total-sp");
+  const scanChoice = document.getElementById("onboarding-scan-schedule-btn");
+
+  if (fill) fill.style.width = `${Math.round(((onboardingCurrentStep + 1) / total) * 100)}%`;
+  if (label) label.textContent = t("onboarding_step_of", { current: onboardingCurrentStep + 1, total });
+
+  backBtn.textContent = t("onboarding_back");
+  skipBtn.textContent = t("onboarding_later");
+  nextBtn.textContent = isFirst ? t("onboarding_start") : isLast ? t("onboarding_finish") : t("onboarding_next");
+
+  const mustFillProfile = stepName === "profile" && state.user && state.user.needs_onboarding;
+  backBtn.classList.toggle("hidden", isFirst);
+  skipBtn.classList.toggle("hidden", isFirst || isLast || Boolean(mustFillProfile) || (isAction && complete));
+
+  nextBtn.classList.toggle("is-waiting", isAction && !complete);
+  nextBtn.classList.toggle("is-ready", isAction && complete);
+
+  if (addSubjectBtn) addSubjectBtn.textContent = t("onboarding_add_subject");
+  if (totalLabel) totalLabel.textContent = `${onboardingEarnedSP} SP`;
+
+  if (scanChoice) {
+    scanChoice.classList.toggle("hidden", !state.user || state.user.education_level === "facultate");
+  }
+
+  document.querySelectorAll(".onboarding-subject-name").forEach((input) => {
+    input.placeholder = t("onboarding_subject_name_ph");
+  });
+
+  document.querySelectorAll("[data-onboarding-lang]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.onboardingLang === window.currentLang);
+  });
+
+  ONBOARDING_ACTION_STEPS.forEach((name) => {
+    const step = document.getElementById(`onboarding-step-${name}`);
+    if (!step) return;
+
+    let note = step.querySelector(".onboarding-success");
+    if (!note) {
+      note = document.createElement("p");
+      note.className = "onboarding-success hidden";
+      step.appendChild(note);
+    }
+
+    const done = name === stepName && complete;
+    note.textContent = t("onboarding_step_done");
+    note.classList.toggle("hidden", !done);
+    step.classList.toggle("is-complete", done);
+  });
+}
+
+function showOnboardingStep(index) {
+  onboardingCurrentStep = Math.max(0, Math.min(index, ONBOARDING_STEPS.length - 1));
+
+  document.querySelectorAll(".onboarding-step").forEach((step) => step.classList.remove("active"));
+
+  const stepName = ONBOARDING_STEPS[onboardingCurrentStep];
+  const stepElement = document.getElementById(`onboarding-step-${stepName}`);
+  if (stepElement) stepElement.classList.add("active");
+
+  if (stepName === "subjects") ensureOnboardingSubjectRow();
+
+  awardOnboardingStepIfComplete(stepName);
+
+  const reachedEnd = onboardingCurrentStep === ONBOARDING_STEPS.length - 1;
+  writeOnboardingState({
+    step: onboardingCurrentStep,
+    earned: onboardingEarnedSP,
+    status: reachedEnd ? "done" : "in_progress"
+  });
+
+  renderOnboardingChrome();
+  renderOnboardingHomeCard();
+}
+
+function toggleOnboardingFlowFields(level) {
+  const isUniversity = level === "facultate";
+  document.getElementById("onboarding-flow-group-field").classList.toggle("hidden", !isUniversity);
+  document.getElementById("onboarding-flow-subgroup-field").classList.toggle("hidden", !isUniversity);
+  document.getElementById("onboarding-flow-class-field").classList.toggle("hidden", isUniversity);
+}
+
+function openOnboardingFlow() {
+  if (!state.user) return;
+
+  const saved = readOnboardingState();
+  if (saved && saved.status === "done") return;
+
+  hideOnboardingDock();
+
+  const needsPassword = Boolean(state.user.needs_onboarding);
+  document.getElementById("onboarding-flow-username").classList.toggle("hidden", !needsPassword);
+  document.getElementById("onboarding-flow-password").classList.toggle("hidden", !needsPassword);
+
+  const levelSelect = document.getElementById("onboarding-flow-level");
+  levelSelect.value = state.user.education_level || "facultate";
+  toggleOnboardingFlowFields(levelSelect.value);
+
+  document.getElementById("onboarding-flow-group").value = state.user.study_group || "";
+  document.getElementById("onboarding-flow-subgroup").value = state.user.study_subgroup || "";
+  document.getElementById("onboarding-flow-class").value = state.user.class_name || "";
+  document.getElementById("onboarding-flow-error").classList.add("hidden");
+
+  onboardingEarnedSP = saved && saved.earned ? saved.earned : 0;
+  const startStep = saved && saved.status === "in_progress" ? saved.step || 0 : 0;
+
+  openModal("modal-onboarding-flow");
+  showOnboardingStep(startStep);
+}
+
+function closeOnboardingFlow() {
+  closeModal();
+  renderOnboardingHomeCard();
+}
+
+/* ---------- Bara minimizată (dock) ---------- */
+
+function ensureOnboardingDock() {
+  let dock = document.getElementById("onboarding-dock");
+  if (dock) return dock;
+
+  dock = document.createElement("div");
+  dock.id = "onboarding-dock";
+  dock.className = "onboarding-dock hidden";
+  dock.setAttribute("role", "status");
+  dock.innerHTML = `
+    <div class="onboarding-dock-info">
+      <span id="onboarding-dock-step" class="onboarding-dock-step"></span>
+      <strong id="onboarding-dock-hint"></strong>
+      <div class="onboarding-progress-bar">
+        <div id="onboarding-dock-fill" class="onboarding-progress-fill"></div>
+      </div>
+    </div>
+    <div class="onboarding-dock-actions">
+      <button type="button" id="onboarding-dock-later" class="btn btn-ghost"></button>
+      <button type="button" id="onboarding-dock-expand" class="btn btn-primary"></button>
+    </div>
+  `;
+  document.body.appendChild(dock);
+
+  dock.querySelector("#onboarding-dock-expand").addEventListener("click", () => expandOnboardingFromDock());
+  dock.querySelector("#onboarding-dock-later").addEventListener("click", () => {
+    hideOnboardingDock();
+    openModal("modal-onboarding-flow");
+    showOnboardingStep(onboardingCurrentStep + 1);
+  });
+
+  return dock;
+}
+
+function showOnboardingDock() {
+  const dock = ensureOnboardingDock();
+  const total = ONBOARDING_STEPS.length;
+  const stepName = ONBOARDING_STEPS[onboardingCurrentStep];
+  const hintKey = stepName === "schedule" ? "onboarding_dock_hint_schedule" : "onboarding_dock_hint_activity";
+
+  dock.querySelector("#onboarding-dock-step").textContent = t("onboarding_step_of", {
+    current: onboardingCurrentStep + 1,
+    total
+  });
+  dock.querySelector("#onboarding-dock-hint").textContent = t(hintKey);
+  dock.querySelector("#onboarding-dock-fill").style.width = `${Math.round(((onboardingCurrentStep + 1) / total) * 100)}%`;
+  dock.querySelector("#onboarding-dock-later").textContent = t("onboarding_later");
+  dock.querySelector("#onboarding-dock-expand").textContent = t("onboarding_dock_expand");
+
+  dock.classList.remove("hidden");
+
+  clearInterval(onboardingDockTimer);
+  onboardingDockTimer = setInterval(checkOnboardingDock, 700);
+}
+
+function hideOnboardingDock() {
+  clearInterval(onboardingDockTimer);
+  onboardingDockTimer = null;
+
+  const dock = document.getElementById("onboarding-dock");
+  if (dock) dock.classList.add("hidden");
+}
+
+function isAnyModalOpen() {
+  const overlay = document.getElementById("modal-overlay");
+  const scanPreview = document.getElementById("schedule-scan-preview");
+
+  return Boolean(
+    (overlay && !overlay.classList.contains("hidden")) ||
+    (scanPreview && !scanPreview.classList.contains("hidden"))
+  );
+}
+
+function checkOnboardingDock() {
+  if (!state.user) {
+    hideOnboardingDock();
+    return;
+  }
+
+  const stepName = ONBOARDING_STEPS[onboardingCurrentStep];
+
+  if (!hasOnboardingActionProgress(stepName)) return;
+  if (isAnyModalOpen()) return;
+
+  expandOnboardingFromDock();
+}
+
+function expandOnboardingFromDock() {
+  hideOnboardingDock();
+  openModal("modal-onboarding-flow");
+  showOnboardingStep(onboardingCurrentStep);
+}
+
+function dockOnboardingTo(tabName, afterNavigate) {
+  onboardingBaseline = getOnboardingCounts();
+
+  closeModal();
+  showOnboardingDock();
+  switchTab(tabName);
+
+  if (typeof afterNavigate === "function") afterNavigate();
+}
+
+/* ---------- Materii ---------- */
+
+function createOnboardingSubjectRow() {
+  const list = document.getElementById("onboarding-flow-subjects-list");
+  const row = document.createElement("div");
+  row.className = "onboarding-subject-row";
+
+  const nameInput = document.createElement("input");
+  nameInput.type = "text";
+  nameInput.className = "onboarding-subject-name";
+  nameInput.placeholder = t("onboarding_subject_name_ph");
+
+  const colorInput = document.createElement("input");
+  colorInput.type = "color";
+  colorInput.className = "onboarding-subject-color";
+  colorInput.value = "#5b5bf0";
+
+  row.append(nameInput, colorInput);
+  list.appendChild(row);
+}
+
+function ensureOnboardingSubjectRow() {
+  const list = document.getElementById("onboarding-flow-subjects-list");
+  if (list && list.children.length === 0) createOnboardingSubjectRow();
+}
+
+async function saveOnboardingProfile() {
+  const needsPassword = Boolean(state.user && state.user.needs_onboarding);
+  const educationLevel = document.getElementById("onboarding-flow-level").value;
+  const studyGroup = document.getElementById("onboarding-flow-group").value.trim();
+  const studySubgroup = document.getElementById("onboarding-flow-subgroup").value.trim();
+  const className = document.getElementById("onboarding-flow-class").value.trim();
+  const errorBox = document.getElementById("onboarding-flow-error");
+
+  errorBox.classList.add("hidden");
+
+  const showError = (message) => {
+    errorBox.textContent = message;
+    errorBox.classList.remove("hidden");
+    return false;
+  };
+
+  const payload = { educationLevel };
+
+  if (needsPassword) {
+    const username = document.getElementById("onboarding-flow-username").value.trim();
+    const password = document.getElementById("onboarding-flow-password").value;
+
+    if (!username) return showError(t("onboarding_username_required"));
+    if (!password) return showError(t("onboarding_password_required"));
+    if (password.length < 8) return showError(t("onboarding_password_short"));
+
+    payload.username = username;
+    payload.password = password;
+  }
+
+  if (educationLevel === "facultate") {
+    if (!studyGroup) return showError(t("onboarding_group_required"));
+
+    payload.studyGroup = studyGroup;
+    payload.studySubgroup = studySubgroup || null;
+    payload.className = null;
+  } else {
+    payload.studyGroup = null;
+    payload.studySubgroup = null;
+    payload.className = className || null;
+  }
+
+  try {
+    const response = await fetch("/auth/onboarding", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || t("onboarding_save_error"));
+    }
+
+    state.user = data.user;
+    updateScheduleScanAvailability();
+    populatePeriodOptions();
+
+     await claimOnboardingReward("profile");
+
+    return true;
+  } catch (error) {
+    return showError(error.message);
+  }
+}
+
+async function saveOnboardingSubjects() {
+  const rows = Array.from(
+    document.querySelectorAll("#onboarding-flow-subjects-list .onboarding-subject-row")
+  ).filter((row) => row.dataset.saved !== "true");
+
+  let createdCount = 0;
+
+  for (const row of rows) {
+    const name = row.querySelector(".onboarding-subject-name").value.trim();
+    if (!name) continue;
+
+    const color = row.querySelector(".onboarding-subject-color").value;
+
+    try {
+      const course = await api("POST", "/courses", { name, professor: "", color, period: null });
+      state.courses.unshift(course);
+      row.dataset.saved = "true";
+      row.querySelectorAll("input").forEach((input) => {
+        input.disabled = true;
+      });
+      createdCount += 1;
+    } catch (error) {
+      showToast(error.message);
+      return false;
+    }
+  }
+
+   if (createdCount > 0) {
+    renderCourses();
+    renderHome();
+  }
+
+  if (state.courses.length >= 1) await claimOnboardingReward("subjects_first");
+  if (state.courses.length >= 3) await claimOnboardingReward("subjects_three");
+
+  return true;
+}
+
+/* ---------- Cardul din Home ---------- */
+
+function renderOnboardingHomeCard() {
+  const home = document.getElementById("tab-home");
+  if (!home) return;
+
+  let card = document.getElementById("onboarding-home-card");
+
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "onboarding-home-card";
+    card.className = "onboarding-home-card hidden";
+    card.innerHTML = `
+      <div class="onboarding-home-card-main">
+        <strong id="onboarding-home-card-title"></strong>
+        <span id="onboarding-home-card-text" class="muted"></span>
+        <div class="onboarding-progress-bar">
+          <div id="onboarding-home-card-fill" class="onboarding-progress-fill"></div>
+        </div>
+      </div>
+      <button type="button" id="onboarding-home-card-btn" class="btn btn-primary"></button>
+    `;
+    card.querySelector("#onboarding-home-card-btn").addEventListener("click", () => openOnboardingFlow());
+    home.prepend(card);
+  }
+
+  const saved = state.user ? readOnboardingState() : null;
+
+  if (!saved || saved.status !== "in_progress") {
+    card.classList.add("hidden");
+    return;
+  }
+
+  const total = ONBOARDING_STEPS.length;
+  const step = Math.min(saved.step || 0, total - 1);
+
+  document.getElementById("onboarding-home-card-title").textContent = t("onboarding_home_title");
+  document.getElementById("onboarding-home-card-text").textContent = t("onboarding_step_of", { current: step + 1, total });
+  document.getElementById("onboarding-home-card-fill").style.width = `${Math.round(((step + 1) / total) * 100)}%`;
+  document.getElementById("onboarding-home-card-btn").textContent = t("onboarding_home_continue");
+  card.classList.remove("hidden");
+}
+
+/* ---------- Evenimente ---------- */
+
+document.getElementById("onboarding-flow-level").addEventListener("change", (event) => {
+  toggleOnboardingFlowFields(event.target.value);
+  renderOnboardingChrome();
+});
+
+document.getElementById("onboarding-flow-subjects-list").addEventListener("input", () => {
+  renderOnboardingChrome();
+});
+
+document.querySelectorAll("[data-onboarding-lang]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const language = button.dataset.onboardingLang;
+
+    setLang(language);
+    renderOnboardingChrome();
+
+    if (state.user) state.user.language = language;
+
+    try {
+      await api("PUT", "/settings", { language });
+    } catch (error) {
+      console.warn("Limba nu a putut fi salvată pe server.", error);
+    }
+  });
+});
+
+document.getElementById("onboarding-back-btn").addEventListener("click", () => {
+  showOnboardingStep(onboardingCurrentStep - 1);
+});
+
+document.getElementById("onboarding-skip-btn").addEventListener("click", () => {
+  if (onboardingCurrentStep < ONBOARDING_STEPS.length - 1) {
+    showOnboardingStep(onboardingCurrentStep + 1);
+  }
+});
+
+document.getElementById("onboarding-next-btn").addEventListener("click", async () => {
+  const nextButton = document.getElementById("onboarding-next-btn");
+  const stepName = ONBOARDING_STEPS[onboardingCurrentStep];
+
+  if (nextButton.classList.contains("is-waiting")) return;
+
+  nextButton.disabled = true;
+
+  try {
+    if (stepName === "profile" && !(await saveOnboardingProfile())) return;
+    if (stepName === "subjects" && !(await saveOnboardingSubjects())) return;
+
+    if (onboardingCurrentStep === ONBOARDING_STEPS.length - 1) {
+      closeOnboardingFlow();
+      switchTab("home");
+      return;
+    }
+
+    showOnboardingStep(onboardingCurrentStep + 1);
+  } finally {
+    nextButton.disabled = false;
+  }
+});
+
+document.getElementById("onboarding-add-subject-btn").addEventListener("click", () => {
+  createOnboardingSubjectRow();
+  renderOnboardingChrome();
+});
+
+document.getElementById("onboarding-manual-schedule-btn").addEventListener("click", () => {
+  dockOnboardingTo("schedule", () => openScheduleModal());
+});
+
+document.getElementById("onboarding-scan-schedule-btn").addEventListener("click", () => {
+  dockOnboardingTo("schedule", () => {
+    const scanButton = document.getElementById("scan-schedule-btn");
+    if (scanButton) scanButton.click();
+  });
+});
+
+document.getElementById("onboarding-create-note-btn").addEventListener("click", () => {
+  dockOnboardingTo("notes");
+});
+
+document.getElementById("onboarding-create-task-btn").addEventListener("click", () => {
+  dockOnboardingTo("tasks", () => {
+    const newTaskButton = document.getElementById("new-task-btn");
+    if (newTaskButton) newTaskButton.click();
+  });
+});
+
+const originalRenderHome = renderHome;
+renderHome = function () {
+  originalRenderHome();
+  renderOnboardingHomeCard();
+};
+
+const originalRenderAll = renderAll;
+renderAll = function () {
+  originalRenderAll();
+  renderOnboardingHomeCard();
+};
+/* ================= ONBOARDING: profil obligatoriu pentru conturi fără parolă ================= */
+
+function isOnboardingProfileLocked() {
+  const overlay = document.getElementById("modal-overlay");
+  const modal = document.getElementById("modal-onboarding-flow");
+
+  return Boolean(
+    state.user &&
+    state.user.needs_onboarding &&
+    overlay && !overlay.classList.contains("hidden") &&
+    modal && !modal.classList.contains("hidden")
+  );
+}
+
+function showOnboardingProfileRequired() {
+  if (ONBOARDING_STEPS[onboardingCurrentStep] !== "profile") {
+    showOnboardingStep(ONBOARDING_STEPS.indexOf("profile"));
+  }
+
+  const errorBox = document.getElementById("onboarding-flow-error");
+  errorBox.textContent = t("onboarding_credentials_required");
+  errorBox.classList.remove("hidden");
+
+  const modal = document.getElementById("modal-onboarding-flow");
+  modal.classList.remove("onboarding-shake");
+  void modal.offsetWidth;
+  modal.classList.add("onboarding-shake");
+
+  const usernameInput = document.getElementById("onboarding-flow-username");
+  const passwordInput = document.getElementById("onboarding-flow-password");
+
+  if (!usernameInput.value.trim()) usernameInput.focus();
+  else passwordInput.focus();
+}
+
+document.addEventListener("click", (event) => {
+  if (!isOnboardingProfileLocked()) return;
+
+  const clickedClose = event.target.closest(
+    "#modal-onboarding-flow .modal-close-btn, #modal-onboarding-flow [data-close-modal]"
+  );
+  const clickedBackdrop = event.target.id === "modal-overlay";
+
+  if (!clickedClose && !clickedBackdrop) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  showOnboardingProfileRequired();
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !isOnboardingProfileLocked()) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  showOnboardingProfileRequired();
+}, true);
+
+["onboarding-flow-username", "onboarding-flow-password"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    document.getElementById("onboarding-flow-error").classList.add("hidden");
+  });
+});
+/* ===== CONTEXTUAL HOME — PASUL 2: LOGICA DE TIMP ===== */
+function normalizeScheduleParity(value) {
+  const v = String(value || "all").toLowerCase();
+
+  if (["all", "saptamanal", "săptămânal"].includes(v)) return "all";
+  if (["odd", "saptamana-impara", "săptămâna-impară"].includes(v)) return "odd";
+  if (["even", "saptamana-pare", "săptămâna-pară"].includes(v)) return "even";
+
+  return "all";
+}
+
+function getCurrentWeekParity() {
+  const anchorDate = state.user?.week_parity_anchor_date;
+  const anchorParity = state.user?.week_parity_anchor;
+
+  if (!anchorDate || !["odd", "even"].includes(anchorParity)) return null;
+
+  const anchor = new Date(`${anchorDate}T00:00:00`);
+    const today = window.__homeTestNow ? new Date(window.__homeTestNow) : new Date();
+
+  const startOfWeek = date => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = (day + 6) % 7;
+    d.setDate(d.getDate() - diff);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  const weeks = Math.round(
+    (startOfWeek(today).getTime() - startOfWeek(anchor).getTime()) / (7 * 24 * 60 * 60 * 1000)
+  );
+
+  const isOdd = anchorParity === "odd";
+  return (weeks % 2 === 0) === isOdd ? "odd" : "even";
+}
+
+function getHomeScheduleContext() {
+    const now = window.__homeTestNow ? new Date(window.__homeTestNow) : new Date();
+  const day = now.getDay();
+  const parity = getCurrentWeekParity();
+
+  const entries = state.scheduleEntries
+    .filter(entry => Number(entry.day) === day)
+    .filter(entry => {
+      const entryParity = normalizeScheduleParity(entry.parity);
+      return entryParity === "all" || !parity || entryParity === parity;
+    })
+    .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+
+  const toMinutes = time => {
+    const [h, m] = String(time).split(":").map(Number);
+    return h * 60 + m;
+  };
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const active = entries.find(entry =>
+    nowMinutes >= toMinutes(entry.startTime) &&
+    nowMinutes < toMinutes(entry.endTime)
+  );
+
+  const next = entries.find(entry => toMinutes(entry.startTime) > nowMinutes);
+
+  let mode = "free";
+
+  if (active) mode = "now";
+  else if (next) mode = nowMinutes < toMinutes(entries[0].startTime) ? "before" : "between";
+  else if (entries.length) mode = "after";
+  else mode = "free";
+
+  return {
+    mode,
+    parity,
+    active,
+    next,
+    entries,
+    minutesUntilNext: next ? toMinutes(next.startTime) - nowMinutes : null
+  };
+}
+
+window.getHomeScheduleContext = getHomeScheduleContext;
+window.getCurrentWeekParity = getCurrentWeekParity;
+
+/* ===== CONTEXTUAL HOME — PASUL 3: CARDUL PRINCIPAL ===== */
+function getCourseForEntry(entry) {
+  const id = entry.course_id ?? entry.courseId;
+  return state.courses.find(course => course.id === id) || null;
+}
+
+function formatHomeTime(time) {
+  return String(time || "").slice(0, 5);
+}
+
+function homeDaysUntil(iso, now) {
+  const target = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86400000);
+}
+
+function getHomeUrgentTasks(now, maxDays = 1) {
+  return state.tasks
+    .filter(task => task.status !== "done" && task.due && homeDaysUntil(task.due, now) <= maxDays)
+    .sort((a, b) => String(a.due).localeCompare(String(b.due)));
+}
+
+function formatHomeDuration(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+function getNextClassDay(now) {
+  for (let offset = 1; offset <= 7; offset += 1) {
+    const day = new Date(now);
+    day.setDate(day.getDate() + offset);
+    const entries = getEntriesForDate(day);
+    if (entries.length) return { offset, day, entries };
+  }
+  return null;
+}
+
+function homeDaysUntil(iso, now) {
+  const target = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86400000);
+}
+
+function getHomeUrgentTasks(now, maxDays = 1) {
+  return state.tasks
+    .filter(task => task.status !== "done" && task.due && homeDaysUntil(task.due, now) <= maxDays)
+    .sort((a, b) => String(a.due).localeCompare(String(b.due)));
+}
+
+function formatHomeDuration(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+function getHomeFocusCardHTML() {
+  const context = getHomeScheduleContext();
+  const en = window.currentLang === "en";
+  const now = getHomeNow();
+  const isEvening = now.getHours() >= 18 || now.getHours() < 5;
+  const entry = context.active || context.next;
+  const course = entry ? getCourseForEntry(entry) : null;
+  const color = courseAccent(entry?.color || course?.color);
+
+  let kicker = en ? "Up next" : "Urmează";
+  let title = "";
+  let subtitle = "";
+  let progress = 0;
+  let showAttendance = false;
+  let rows = "";
+
+  if (context.mode === "now" && context.active) {
+    kicker = en ? "Now" : "Acum";
+    title = context.active.title || course?.name || (en ? "Activity" : "Activitate");
+    subtitle = `${formatHomeTime(context.active.startTime)}–${formatHomeTime(context.active.endTime)}`;
+    if (context.active.room) subtitle += ` · ${context.active.room}`;
+
+    const startMinutes = homeToMinutes(context.active.startTime);
+    const endMinutes = homeToMinutes(context.active.endTime);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    progress = Math.min(100, Math.max(0,
+      ((nowMinutes - startMinutes) / (endMinutes - startMinutes)) * 100
+    ));
+    showAttendance = true;
+  } else if ((context.mode === "before" || context.mode === "between") && context.next) {
+    title = context.next.title || course?.name || (en ? "Next activity" : "Următoarea activitate");
+    subtitle = `${en ? "In" : "În"} ${formatHomeDuration(context.minutesUntilNext)} · ${formatHomeTime(context.next.startTime)}`;
+    if (context.next.room) subtitle += ` · ${context.next.room}`;
+  } else {
+    kicker = isEvening ? (en ? "Tonight" : "Diseară") : (en ? "Today" : "Azi");
+
+    title = isEvening
+      ? (en ? "Day summary" : "Rezumatul zilei")
+      : context.mode === "after"
+        ? (en ? "Classes are over for today" : "Orele de azi s-au terminat")
+        : (en ? "Free day" : "Zi liberă");
+
+    const nextDay = getNextClassDay(now);
+
+    if (nextDay && nextDay.offset === 1) {
+      const count = nextDay.entries.length;
+      const first = formatHomeTime(nextDay.entries[0].startTime);
+      subtitle = en
+        ? `Tomorrow: ${count} ${count === 1 ? "class" : "classes"}, first at ${first}.`
+        : `Mâine ai ${count} ${count === 1 ? "oră" : "ore"}, prima la ${first}.`;
+    } else if (nextDay) {
+      const weekday = nextDay.day.toLocaleDateString(en ? "en-GB" : "ro-RO", { weekday: "long" });
+      const first = formatHomeTime(nextDay.entries[0].startTime);
+      subtitle = en
+        ? `Next class: ${weekday}, ${first}.`
+        : `Următoarea oră: ${weekday}, ${first}.`;
+    } else {
+      subtitle = en
+        ? "No classes scheduled in the next days."
+        : "Nu ai ore programate în următoarele zile.";
+    }
+
+    const urgent = getHomeUrgentTasks(now, 1).slice(0, 3);
+    const label = en ? "To do" : "De rezolvat";
+
+    if (urgent.length) {
+      rows = `
+        <div class="home-focus-section-label">${label}</div>
+        <ul class="home-focus-rows">
+          ${urgent.map(task => {
+            const days = homeDaysUntil(task.due, now);
+            const when = days < 0
+              ? (en ? "overdue" : "întârziat")
+              : days === 0
+                ? (en ? "today" : "azi")
+                : (en ? "tomorrow" : "mâine");
+            return `<li><span>${homeEscape(task.title)}</span><em>${when}</em></li>`;
+          }).join("")}
+        </ul>`;
+    } else {
+      rows = `<p class="home-focus-note">${en ? "Nothing urgent for tomorrow." : "Nimic urgent pentru mâine."}</p>`;
+    }
+  }
+   const parityBadge = context.parity
+    ? `<button type="button" class="home-parity-badge" data-home-parity-fix
+         title="${en ? "Tap to correct the week" : "Atinge pentru a corecta săptămâna"}">${context.parity === "odd"
+        ? (en ? "Odd week" : "Săptămâna impară")
+        : (en ? "Even week" : "Săptămâna pară")}</button>`
+    : "";
+  return `
+    <div class="home-focus-card" style="--focus-color:${homeEscape(color)}">
+      <div class="home-focus-kicker">${homeEscape(kicker)} ${parityBadge}</div>
+      <h3 class="home-focus-title">${homeEscape(title)}</h3>
+      <p class="home-focus-subtitle">${homeEscape(subtitle)}</p>
+      ${context.mode === "now" ? `
+        <div class="home-focus-progress">
+          <div class="home-focus-progress-fill" style="width:${progress}%"></div>
+        </div>` : ""}
+      ${rows}
+      ${getHomeAttendanceHTML(context, now, en)}
+    </div>`;
+}
+
+function renderHomeFocusCard() {
+  const home = document.getElementById("tab-home");
+  if (!home) return;
+
+  const hero = home.querySelector(".hero-card");
+  const scheduleCard = home.querySelector(".schedule-preview-card");
+
+  let card = document.getElementById("home-focus-card");
+
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "home-focus-card";
+    card.className = "home-focus-card-wrap";
+  }
+
+  // Cardul stă direct sub hero, în afara lui.
+  if (card.parentElement !== home) {
+    if (hero) hero.after(card);
+    else if (scheduleCard) scheduleCard.before(card);
+    else home.prepend(card);
+  }
+
+  card.innerHTML = getHomeFocusCardHTML();
+}
+
+setInterval(renderHomeContextual, 60000);
+window.renderHomeFocusCard = renderHomeFocusCard;
+
+/* ===== CONTEXTUAL HOME — PASUL 4: URMEAZĂ, REZUMAT, ETICHETE ===== */
+const homeEscape = value =>
+  String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+
+function getHomeNow() {
+  return window.__homeTestNow ? new Date(window.__homeTestNow) : new Date();
+}
+
+function homeToMinutes(time) {
+  const [h, m] = String(time || "0:0").split(":").map(Number);
+  return h * 60 + m;
+}
+
+function getWeekParityForDate(date) {
+  const anchorDate = state.user?.week_parity_anchor_date;
+  const anchorParity = state.user?.week_parity_anchor;
+  if (!anchorDate || !["odd", "even"].includes(anchorParity)) return null;
+
+  const monday = value => {
+    const d = new Date(value);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  const weeks = Math.round(
+    (monday(date) - monday(`${anchorDate}T00:00:00`)) / (7 * 24 * 60 * 60 * 1000)
+  );
+
+  return (weeks % 2 === 0) === (anchorParity === "odd") ? "odd" : "even";
+}
+
+function getEntriesForDate(date) {
+  const parity = getWeekParityForDate(date);
+
+  return state.scheduleEntries
+    .filter(entry => Number(entry.day) === date.getDay())
+    .filter(entry => {
+      const entryParity = normalizeScheduleParity(entry.parity);
+      return entryParity === "all" || !parity || entryParity === parity;
+    })
+    .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+}
+
+function renderHomeUpNext() {
+  const box = document.getElementById("home-schedule-preview");
+  if (!box || !state.user) return;
+
+  const en = window.currentLang === "en";
+  const now = getHomeNow();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const context = getHomeScheduleContext();
+  const focus = context.active || context.next;
+
+  let label = en ? "Later today" : "Mai târziu azi";
+  let items = getEntriesForDate(now).filter(entry =>
+    homeToMinutes(entry.startTime) > nowMinutes && entry !== focus
+  );
+
+  if (!items.length) {
+    for (let offset = 1; offset <= 7 && !items.length; offset += 1) {
+      const day = new Date(now);
+      day.setDate(day.getDate() + offset);
+      items = getEntriesForDate(day);
+
+      if (items.length) {
+        label = offset === 1
+          ? (en ? "Tomorrow" : "Mâine")
+          : day.toLocaleDateString(en ? "en-GB" : "ro-RO", { weekday: "long" });
+      }
+    }
+  }
+
+  if (!items.length) {
+    box.innerHTML = `<div class="empty-state">${t("schedule_empty_preview")}</div>`;
+    return;
+  }
+
+  label = label.charAt(0).toUpperCase() + label.slice(1);
+
+  const school = typeof isSchoolSchedule === "function" && isSchoolSchedule();
+  const typeKeys = {
+    curs: "schedule_type_curs",
+    seminar: "schedule_type_seminar",
+    lab: "schedule_type_lab",
+    laborator: "schedule_type_lab",
+    ora: "schedule_type_ora"
+  };
+
+  box.innerHTML =
+    `<div class="home-up-next-label">${homeEscape(label)}</div>` +
+    items.slice(0, 3).map(entry => {
+      const course = getCourseForEntry(entry);
+      const color = entry.color || course?.color || "#5b5bf0";
+      const typeText = !school && entry.type
+        ? (typeKeys[entry.type] ? t(typeKeys[entry.type]) : entry.type)
+        : "";
+      const meta = [entry.room, typeText].filter(Boolean).join(" · ");
+
+      return `
+        <button type="button" class="home-up-next-item"
+          data-up-next-entry="${homeEscape(entry.id)}"
+          style="--item-color:${homeEscape(courseAccent(color))}">
+          <span class="home-up-next-time">${homeEscape(formatHomeTime(entry.startTime))}</span>
+          <span class="home-up-next-main">
+            <strong>${homeEscape(entry.title || course?.name || "")}</strong>
+            ${meta ? `<small>${homeEscape(meta)}</small>` : ""}
+          </span>
+        </button>`;
+    }).join("");
+
+  box.querySelectorAll("[data-up-next-entry]").forEach(button => {
+    button.addEventListener("click", () => openScheduleModal(button.dataset.upNextEntry));
+  });
+}
+
+function renderHomeSummaryLine() {
+  const sub = document.getElementById("hero-sub");
+  if (!sub || !state.user) return;
+
+  const en = window.currentLang === "en";
+  const classes = getEntriesForDate(getHomeNow()).length;
+  const urgent = state.tasks.filter(task =>
+    task.status !== "done" && task.due && daysUntil(task.due) <= 2
+  ).length;
+
+  if (!classes && !urgent) return;
+
+  const parts = [];
+
+  parts.push(classes
+    ? (en
+      ? `${classes} ${classes === 1 ? "class" : "classes"} today`
+      : `${classes} ${classes === 1 ? "oră" : "ore"} azi`)
+    : (en ? "No classes today" : "Fără ore azi"));
+
+  if (urgent) {
+    parts.push(en
+      ? `${urgent} urgent ${urgent === 1 ? "deadline" : "deadlines"}`
+      : `${urgent} ${urgent === 1 ? "termen urgent" : "termene urgente"}`);
+  }
+
+  sub.textContent = parts.join(" · ");
+}
+
+function renderHomeCourseChips() {
+  const box = document.getElementById("home-courses-carousel");
+  if (!box || !state.user) return;
+
+  if (!state.courses.length) {
+    box.innerHTML = `<div class="carousel-empty">${t("empty_no_courses")}</div>`;
+    return;
+  }
+
+  box.innerHTML = state.courses.map(course => `
+    <button type="button" class="home-course-chip"
+      data-course-chip="${homeEscape(course.id)}"
+      style="--chip-color:${homeEscape(courseAccent(course.color))}">
+      <span class="home-course-chip-dot"></span>
+      <span>${homeEscape(course.name)}</span>
+    </button>`).join("");
+
+  box.querySelectorAll("[data-course-chip]").forEach(button => {
+    button.addEventListener("click", () => openCourseDetail(button.dataset.courseChip));
+  });
+}
+
+function renderHomeContextual() {
+  if (!state.user) return;
+    updateHomeGreeting();
+  renderHomeFocusCard();
+  renderHomeParityPrompt();
+  renderHomeUpNext();
+  renderHomeSummaryLine();
+  renderHomeCourseChips();
+}
+
+window.renderHomeContextual = renderHomeContextual;
+
+/* ===== CONTEXTUAL HOME — PASUL 6: SĂPTĂMÂNA ȘI PREZENȚA ===== */
+const homeIsEn = () => window.currentLang === "en";
+
+function toLocalISO(date) {
+  const pad = n => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function getMondayISO(date = new Date()) {
+  const d = new Date(date);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return toLocalISO(d);
+}
+
+async function setCurrentWeekParity(parity) {
+  try {
+    const updated = await api("PUT", "/settings", {
+      weekParityAnchorDate: getMondayISO(),
+      weekParityAnchor: parity
+    });
+    state.user.week_parity_anchor_date = updated.week_parity_anchor_date;
+    state.user.week_parity_anchor = updated.week_parity_anchor;
+    renderHomeContextual();
+    showToast(homeIsEn() ? "Week saved." : "Săptămâna a fost salvată.");
+  } catch (error) {
+    showToast(error.message || (homeIsEn() ? "Could not save the week." : "Nu am putut salva săptămâna."));
+  }
+}
+
+function renderHomeParityPrompt() {
+  const wrap = document.getElementById("home-focus-card");
+  if (!wrap) return;
+
+  let prompt = document.getElementById("home-parity-prompt");
+  const needsPrompt = state.user && !state.user.week_parity_anchor &&
+    state.scheduleEntries.some(entry =>
+      ["odd", "even"].includes(normalizeScheduleParity(entry.parity))
+    );
+
+  if (!needsPrompt) {
+    prompt?.remove();
+    return;
+  }
+
+  if (!prompt) {
+    prompt = document.createElement("div");
+    prompt.id = "home-parity-prompt";
+    prompt.className = "home-parity-prompt";
+    wrap.before(prompt);
+  }
+
+  const en = homeIsEn();
+  prompt.innerHTML = `
+    <strong>${en ? "Which week is it now?" : "Ce săptămână este acum?"}</strong>
+    <p>${en
+      ? "Your timetable has odd/even weeks. Pick the current week so we show the right classes."
+      : "Orarul tău are ore pe săptămâni pare/impare. Alege săptămâna curentă ca să afișăm orele corecte."}</p>
+    <div class="home-parity-actions">
+      <button type="button" data-home-parity-set="odd">${en ? "Odd" : "Impară"}</button>
+      <button type="button" data-home-parity-set="even">${en ? "Even" : "Pară"}</button>
+    </div>`;
+}
+
+/* ---- prezență cu memorie locală, pe zi ---- */
+function homeAttendanceKey(now) {
+  return `studyapp_attendance_${state.user?.id}_${toLocalISO(now)}`;
+}
+
+function readHomeAttendance(now) {
+  try {
+    return JSON.parse(localStorage.getItem(homeAttendanceKey(now)) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function writeHomeAttendance(now, data) {
+  localStorage.setItem(homeAttendanceKey(now), JSON.stringify(data));
+}
+
+function updateCourseFromAttendance(updated) {
+  const index = state.courses.findIndex(item => item.id === updated.id);
+  if (index !== -1) state.courses[index] = updated;
+}
+
+async function recordHomeAttendance(entryId, type) {
+  const entry = state.scheduleEntries.find(item => item.id === entryId);
+  const course = entry ? getCourseForEntry(entry) : null;
+  const now = getHomeNow();
+  const answered = readHomeAttendance(now);
+
+   if (!course || ["present", "absent"].includes(answered[entryId])) return;
+
+  try {
+    const updated = await api("POST", `/courses/${course.id}/attendance/${type}`);
+    updateCourseFromAttendance(updated);
+    answered[entryId] = type;
+    writeHomeAttendance(now, answered);
+    renderHomeContextual();
+    showToast(type === "present"
+      ? (homeIsEn() ? "Attendance saved." : "Prezență înregistrată.")
+      : (homeIsEn() ? "Absence saved." : "Absență înregistrată."));
+  } catch (error) {
+    showToast(error.message || "Error");
+  }
+}
+
+async function undoHomeAttendance(entryId) {
+  const entry = state.scheduleEntries.find(item => item.id === entryId);
+  const course = entry ? getCourseForEntry(entry) : null;
+  const now = getHomeNow();
+  const answered = readHomeAttendance(now);
+  const type = answered[entryId];
+
+  if (!course || !["present", "absent"].includes(type)) return;
+
+  try {
+    const updated = await api("POST", `/courses/${course.id}/attendance/${type}/undo`);
+    updateCourseFromAttendance(updated);
+    delete answered[entryId];
+    writeHomeAttendance(now, answered);
+    renderHomeContextual();
+  } catch (error) {
+    showToast(error.message || "Error");
+  }
+}
+
+function skipHomeAttendance(entryId) {
+  const now = getHomeNow();
+  const answered = readHomeAttendance(now);
+  answered[entryId] = "skip";
+  writeHomeAttendance(now, answered);
+  renderHomeContextual();
+}
+
+function getHomeAttendanceHTML(context, now, en) {
+  const answered = readHomeAttendance(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  let entry = context.active;
+  let ended = false;
+
+  if (!entry) {
+    const finished = getEntriesForDate(now).filter(item =>
+      homeToMinutes(item.endTime) <= nowMinutes &&
+      !answered[item.id] &&
+      getCourseForEntry(item)
+    );
+    entry = finished[finished.length - 1];
+    ended = Boolean(entry);
+  }
+
+  const course = entry ? getCourseForEntry(entry) : null;
+  if (!entry || !course) return "";
+
+  const status = answered[entry.id];
+    if (status === "skip" && !context.active) return "";
+
+  const attendance = course.attendance || { present: 0, absent: 0 };
+  const total = attendance.present + attendance.absent;
+  const percent = total ? Math.round((attendance.present / total) * 100) : null;
+
+  if (status === "present" || status === "absent") {
+    const text = status === "present"
+      ? (en ? "✓ Present saved" : "✓ Prezent înregistrat")
+      : (en ? "Absence saved" : "Absență înregistrată");
+    const warn = percent !== null && percent < 75 ? " home-attendance-warn" : "";
+    const percentText = percent !== null
+      ? ` · <span class="${warn.trim()}">${percent}%</span>`
+      : "";
+
+    return `
+      <div class="home-attendance-bar is-done">
+        <span class="home-attendance-label">${text}${percentText}</span>
+        <button type="button" class="home-attendance-undo" data-att-undo data-entry="${homeEscape(entry.id)}">
+          ${en ? "Undo" : "Anulează"}
+        </button>
+      </div>`;
+  }
+
+  const courseName = course.name || entry.title || "";
+  const label = ended
+    ? (en ? `Were you at ${courseName}?` : `Ai fost la ${courseName}?`)
+    : (en ? "Attendance" : "Prezență");
+
+  return `
+    <div class="home-attendance-bar">
+      <span class="home-attendance-label">${homeEscape(label)}</span>
+      <div class="home-attendance-seg" role="group">
+        <button type="button" data-att-record="present" data-entry="${homeEscape(entry.id)}">${en ? "Present" : "Prezent"}</button>
+        <button type="button" data-att-record="absent" data-entry="${homeEscape(entry.id)}">${en ? "Absent" : "Absent"}</button>
+      </div>
+      ${ended ? `<button type="button" class="home-attendance-skip" data-att-skip data-entry="${homeEscape(entry.id)}" aria-label="${en ? "Dismiss" : "Ascunde"}">×</button>` : ""}
+    </div>`;
+}
+
+document.addEventListener("click", event => {
+  const record = event.target.closest("[data-att-record]");
+  if (record) return recordHomeAttendance(record.dataset.entry, record.dataset.attRecord);
+
+  const undo = event.target.closest("[data-att-undo]");
+  if (undo) return undoHomeAttendance(undo.dataset.entry);
+
+  const skip = event.target.closest("[data-att-skip]");
+  if (skip) return skipHomeAttendance(skip.dataset.entry);
+
+  const setParity = event.target.closest("[data-home-parity-set]");
+  if (setParity) return setCurrentWeekParity(setParity.dataset.homeParitySet);
+
+  if (event.target.closest("[data-home-parity-fix]")) {
+    const current = getWeekParityForDate(new Date());
+    const next = current === "odd" ? "even" : "odd";
+    const name = homeIsEn()
+      ? (next === "odd" ? "odd" : "even")
+      : (next === "odd" ? "impară" : "pară");
+    const question = homeIsEn()
+      ? `Set the current week as ${name}?`
+      : `Setezi săptămâna curentă ca ${name}?`;
+
+    if (confirm(question)) setCurrentWeekParity(next);
+  }
+});
