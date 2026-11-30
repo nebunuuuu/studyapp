@@ -5898,3 +5898,43 @@ body, p, input, select, textarea, button {
 .workspace-mark {
   display: none !important;
 }
+@media (max-width: 859px) {
+  .tabbar {
+    left: 18px;
+    right: 18px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) * 0.45 + 8px);
+    height: 60px;
+  }
+
+  .tabbar .tab-btn {
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .tabbar .tab-btn span {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tabbar .study-nav-svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .tabbar .tab-btn small {
+    font-size: 9px;
+  }
+
+  .tabbar.ui-dock-ready::before {
+    top: 5px;
+    bottom: 5px;
+  }
+
+  .tabbar.ui-dock-ready .tab-btn.active span {
+    transform: translateY(-1px) scale(1.05);
+  }
+
+  .content {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px) * 0.45);
+  }
+}
