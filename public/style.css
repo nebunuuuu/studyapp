@@ -6428,11 +6428,6 @@ body, p, input, select, textarea, button {
 
 .topbar .brand-accent {
   color: #22d3ee;
-}html,
-body {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
 }
 
 .login-screen {
