@@ -26,6 +26,12 @@ let activeCategoryIdForGrade = null;
 let activeScheduleView = "dynamic";
 let activeScheduleCarouselOffset = 0;
 let gradesChartInstance = null;
+let previewThemeId = null;
+let previewPurchaseBusy = false;
+const PREVIEW_DURATION = 30;
+
+let previewTimer = null;
+let previewDeadline = 0;
 
 function authHeaders(json = true) {
   const h = { Authorization: `Bearer ${token}` };
@@ -151,6 +157,10 @@ function setLang(lang) {
   applyTranslations();
   populatePeriodOptions();
   if (state.user) renderAll();
+  renderThemePreviewBar();
+  if (state.wallet) {
+  renderShopItems();
+}
 }
 
 document.getElementById("lang-toggle-login").addEventListener("click", () => {
@@ -274,19 +284,16 @@ document.getElementById("theme-toggle-sb").addEventListener("click", toggleTheme
 /* Aplică o temă de culoare cumpărată din shop (schimbă --primary/--accent).
    activeTheme=null → revine la culorile implicite ale aplicației. */
 function applyColorTheme(activeThemeId) {
-  const root = document.documentElement.style;
-  const item = state.shopCatalog.find((i) => i.id === activeThemeId && i.type === "theme");
-  if (item && item.colors) {
-    root.setProperty("--primary", item.colors.primary);
-    root.setProperty("--accent", item.colors.accent);
-    root.setProperty("--primary-light", item.colors.accent);
-    root.setProperty("--primary-dark", item.colors.primary);
-  } else {
-    root.removeProperty("--primary");
-    root.removeProperty("--accent");
-    root.removeProperty("--primary-light");
-    root.removeProperty("--primary-dark");
-  }
+  const effectiveThemeId =
+    previewThemeId || activeThemeId;
+
+  const item = state.shopCatalog.find(
+    (i) =>
+      i.id === effectiveThemeId &&
+      i.type === "theme"
+  );
+
+  window.OrbivyxThemes.apply(item || null);
 }
 
 function applyAvatarFrame(activeFrameId) {
@@ -395,10 +402,17 @@ document.getElementById("apple-login-btn").addEventListener("click", () => {
 });
 
 function logout() {
+  if (shopPurchaseBusy) return;
+
+closePurchaseDialog();
+  previewThemeId = null;
+previewPurchaseBusy = false;
+stopPreviewTimer();
   token = null;
   localStorage.removeItem("studyapp_token");
   state = { user: null, courses: [], notes: [], tasks: [], wallet: null, shopCatalog: [], spPackages: [], scheduleEntries: [] };
   applyColorTheme(null);
+  renderThemePreviewBar();
   loginScreen.classList.remove("hidden");
   appScreen.classList.add("hidden");
 }
@@ -669,8 +683,8 @@ async function loadStudyPointsHistory() {
         : "shop-history-negative";
 
       const amountText = amount >= 0
-        ? `+${amount} SP`
-        : `${amount} SP`;
+        ? `+${amount} OP`
+        : `${amount} OP`;
 
       const date = new Date(transaction.created_at);
 
@@ -2032,7 +2046,7 @@ function updateWalletPill() {
   }
 
   if (pill && state.wallet) {
-    pill.title = `${state.wallet.balance} SP`;
+    pill.title = `${state.wallet.balance} OP`;
   }
 
   // În Shop afișăm numărul complet
@@ -2122,6 +2136,216 @@ document.getElementById("claim-daily-bonus-btn").addEventListener("click", async
 });
 
 /* ================= SHOP ================= */
+/* ================= THEME PREVIEW ================= */
+/* ================= PREVIEW COUNTDOWN ================= */
+
+function stopPreviewTimer() {
+  if (previewTimer !== null) {
+    clearInterval(previewTimer);
+    previewTimer = null;
+  }
+
+  previewDeadline = 0;
+}
+
+
+function updatePreviewCountdown() {
+  if (!previewThemeId || !previewDeadline) {
+    stopPreviewTimer();
+    return;
+  }
+
+  const remainingMs = Math.max(
+    0,
+    previewDeadline - Date.now()
+  );
+
+  const remainingSeconds = Math.ceil(
+    remainingMs / 1000
+  );
+
+  const timer = document.getElementById(
+    "theme-preview-timer"
+  );
+
+  const progress = document.getElementById(
+    "theme-preview-progress"
+  );
+
+  const bar = document.getElementById(
+    "theme-preview-bar"
+  );
+
+  if (timer) {
+    timer.textContent =
+      `00:${String(remainingSeconds).padStart(2, "0")}`;
+  }
+
+  if (progress) {
+    progress.style.width =
+      `${remainingMs / (PREVIEW_DURATION * 1000) * 100}%`;
+  }
+
+  if (bar) {
+    bar.classList.toggle(
+      "preview-warning",
+      remainingSeconds <= 10
+    );
+
+    bar.classList.toggle(
+      "preview-critical",
+      remainingSeconds <= 5
+    );
+  }
+
+  if (remainingMs <= 0) {
+
+    stopPreviewTimer();
+
+    endThemePreview(true);
+
+    showToast(t("shop_preview_expired"));
+  }
+}
+
+
+function startPreviewTimer() {
+  stopPreviewTimer();
+
+  previewDeadline =
+    Date.now() + PREVIEW_DURATION * 1000;
+
+  previewTimer = setInterval(
+    updatePreviewCountdown,
+    100
+  );
+
+  updatePreviewCountdown();
+}
+
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && previewThemeId) {
+    updatePreviewCountdown();
+  }
+});
+function renderThemePreviewBar() {
+  const bar = document.getElementById("theme-preview-bar");
+  const name = document.getElementById("theme-preview-name");
+  const buy = document.getElementById("theme-preview-buy");
+  const close = document.getElementById("theme-preview-close");
+
+  if (!bar || !name || !buy || !close) return;
+
+  const item = state.shopCatalog.find(
+    (i) => i.id === previewThemeId
+  );
+
+  if (!item || !state.user || !state.wallet) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  const owned = (state.wallet.ownedItems || [])
+    .includes(item.id);
+
+  const price = Number(item.price).toLocaleString(
+    window.currentLang === "en" ? "en-GB" : "ro-RO"
+  );
+
+  name.textContent = getShopItemDisplayName(item);
+
+  buy.textContent = t("shop_preview_buy", {
+    n: price
+  });
+
+  buy.classList.toggle("hidden", owned);
+
+  buy.disabled = previewPurchaseBusy;
+  close.disabled = previewPurchaseBusy;
+
+  bar.classList.remove("hidden");
+}
+
+
+function startThemePreview(itemId) {
+  if (!state.user || !state.wallet) return;
+  if (previewPurchaseBusy) return;
+
+  const item = state.shopCatalog.find(
+    (i) => i.id === itemId && i.type === "theme"
+  );
+
+  if (!item) return;
+
+  previewThemeId = item.id;
+
+  applyColorTheme(state.wallet.activeTheme);
+
+  closeModal();
+  switchTab("home");
+
+  document.getElementById("swipe-area")
+    .scrollTo({ top: 0 });
+
+  renderThemePreviewBar();
+
+startPreviewTimer();
+
+if (gradesChartInstance) {
+  renderGradesChart();
+}
+}
+
+
+function endThemePreview(force = false) {
+  if (previewPurchaseBusy && force !== true) return;
+
+  stopPreviewTimer();
+
+  previewThemeId = null;
+
+  const bar = document.getElementById(
+    "theme-preview-bar"
+  );
+
+  if (bar) {
+    bar.classList.remove(
+      "preview-warning",
+      "preview-critical"
+    );
+  }
+
+  applyColorTheme(
+    state.wallet?.activeTheme || null
+  );
+
+  renderThemePreviewBar();
+
+  if (state.user && gradesChartInstance) {
+    renderGradesChart();
+  }
+}
+
+
+function buyPreviewTheme() {
+  if (!previewThemeId || !state.wallet) return;
+  if (previewPurchaseBusy) return;
+
+  if (Date.now() >= previewDeadline) {
+    updatePreviewCountdown();
+    return;
+  }
+
+  openPurchaseDialog(previewThemeId);
+}
+
+
+document.getElementById("theme-preview-close")
+  ?.addEventListener("click", endThemePreview);
+
+document.getElementById("theme-preview-buy")
+  ?.addEventListener("click", buyPreviewTheme);
 function openShop() {
   updateWalletPill();
   renderShopItems();
@@ -2131,13 +2355,31 @@ function openShop() {
   openModal("modal-shop");
 }
 
+function switchShopTab(target) {
+  const tabs = ["items", "collection", "packages"];
+
+  if (!tabs.includes(target)) return;
+
+  document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
+    const active = btn.dataset.shopTab === target;
+
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  tabs.forEach((tab) => {
+    document.getElementById(`shop-panel-${tab}`)
+      ?.classList.toggle("hidden", target !== tab);
+  });
+
+  if (target === "collection") {
+    renderMyCollection();
+  }
+}
+
 document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".shop-tab-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    const target = btn.dataset.shopTab;
-    document.getElementById("shop-panel-items").classList.toggle("hidden", target !== "items");
-    document.getElementById("shop-panel-packages").classList.toggle("hidden", target !== "packages");
+    switchShopTab(btn.dataset.shopTab);
   });
 });
 function getShopItemDisplayName(item) {
@@ -2163,61 +2405,1589 @@ function getProPlanDisplayName(plan) {
 
   return keys[plan.id] ? t(keys[plan.id]) : plan.name;
 }
-function renderShopItems() {
-  const grid = document.getElementById("shop-items-grid");
-  grid.innerHTML = state.shopCatalog
-    .map((item) => {
-      const owned = state.wallet.ownedItems.includes(item.id);
-      const isActiveTheme = item.type === "theme" && state.wallet.activeTheme === item.id;
-      const isActiveFrame = item.type === "frame" && state.wallet.activeFrame === item.id;
-      const isEquipped = isActiveTheme || isActiveFrame;
+function getShopArtwork(item) {
+  const artworks = {
+    "theme-original": `
+  <ellipse
+    cx="60" cy="40" rx="43" ry="15"
+    transform="rotate(-27 60 40)"
+    stroke="#ee83b8"
+    stroke-width="2"
+    fill="none"/>
 
-      const preview = item.type === "theme"
-        ? `<div class="shop-item-swatch" style="background:linear-gradient(135deg, ${item.colors.primary}, ${item.colors.accent})"></div>`
-        : `<div class="shop-item-frame-preview">👤</div>`;
+  <ellipse
+    cx="60" cy="40" rx="36" ry="19"
+    transform="rotate(38 60 40)"
+    stroke="#a49aff"
+    stroke-width="2"
+    fill="none"/>
 
-      let btnHtml;
-      if (!owned) {
-        btnHtml = `<button class="btn btn-secondary shop-item-btn" data-buy="${item.id}">${t("shop_buy_btn")} · ${item.price} SP</button>`;
-      } else if (isEquipped) {
-        btnHtml = item.type === "frame"
-          ? `<button class="btn shop-item-btn equipped" data-equip="${item.id}">${t("shop_unequip_btn")}</button>`
-          : `<button class="btn shop-item-btn equipped" disabled>${t("shop_equipped_btn")}</button>`;
-      } else {
-        btnHtml = `<button class="btn btn-secondary shop-item-btn" data-equip="${item.id}">${t("shop_equip_btn")}</button>`;
-      }
+  <circle cx="60" cy="40" r="11"
+    fill="#a49aff"/>
 
-      return `<div class="shop-item-card">
-        ${preview}
-       <div class="shop-item-name">${getShopItemDisplayName(item)}</div>
-        ${!owned ? `<div class="shop-item-price">${item.price} SP</div>` : ""}
-        ${btnHtml}
-      </div>`;
-    })
-    .join("");
+  <circle cx="95" cy="22" r="4"
+    fill="#ee83b8"/>
+`,
 
-  grid.querySelectorAll("[data-buy]").forEach((btn) => {
-    btn.addEventListener("click", () => purchaseShopItem(btn.dataset.buy));
-  });
-  grid.querySelectorAll("[data-equip]").forEach((btn) => {
-    btn.addEventListener("click", () => equipShopItem(btn.dataset.equip));
+    "theme-sunset": `
+      <circle cx="60" cy="33" r="22" fill="#ffdb91"/>
+      <path d="M12 48 H108 M23 56 H97 M35 64 H85"
+        stroke="#ffe2b5" stroke-width="2"
+        stroke-linecap="round"/>
+    `,
+
+    "theme-ocean": `
+      <path d="M7 32 Q25 15 43 32 T79 32 T115 32
+               M7 45 Q25 28 43 45 T79 45 T115 45
+               M7 58 Q25 41 43 58 T79 58 T115 58"
+        fill="none" stroke="#baf4ff"
+        stroke-width="3" stroke-linecap="round"/>
+    `,
+
+    "theme-forest": `
+      <path d="M60 6 L35 36 H45 L24 61 H96
+               L75 36 H85 Z"
+        fill="#b9f4b0"/>
+      <path d="M60 61 V73"
+        stroke="#d7f5ba" stroke-width="5"/>
+    `,
+
+    "theme-rosegold": `
+      <path d="M60 8 L89 29 L80 60 L60 74
+               L40 60 L31 29 Z"
+        fill="#ffe2cd" fill-opacity=".4"
+        stroke="#ffe6d8" stroke-width="2"/>
+      <path d="M31 29 H89 M60 8 V74
+               M31 29 L60 74 L89 29"
+        stroke="#ffe6d8" fill="none"/>
+    `,
+
+    "theme-neon": `
+      <path d="M66 5 L30 47 H57 L49 75
+               L92 31 H65 Z"
+        fill="#a855f7" stroke="#7cfaff"
+        stroke-width="2.5"/>
+      <circle cx="60" cy="40" r="36"
+        stroke="#bc83ff" fill="none"
+        stroke-dasharray="4 7"/>
+    `,
+
+    "theme-neptune": `
+      <circle cx="60" cy="40" r="30"
+        fill="#317dcc" stroke="#9bdcff"
+        stroke-width="1.5"/>
+      <path d="M34 28 Q60 44 86 28
+               M31 40 Q60 56 89 40
+               M36 53 Q60 67 84 53"
+        fill="none" stroke="#9bdcff"
+        stroke-width="3" opacity=".45"/>
+      <circle cx="60" cy="40" r="35"
+        stroke="#54bcff" fill="none" opacity=".3"/>
+    `,
+
+    "theme-sakura": `
+      <g fill="#ffc1db" stroke="#ffe0ef" stroke-width="1">
+        <ellipse cx="60" cy="22" rx="12" ry="19"/>
+        <ellipse cx="60" cy="22" rx="12" ry="19"
+          transform="rotate(72 60 40)"/>
+        <ellipse cx="60" cy="22" rx="12" ry="19"
+          transform="rotate(144 60 40)"/>
+        <ellipse cx="60" cy="22" rx="12" ry="19"
+          transform="rotate(216 60 40)"/>
+        <ellipse cx="60" cy="22" rx="12" ry="19"
+          transform="rotate(288 60 40)"/>
+      </g>
+      <circle cx="60" cy="40" r="8" fill="#a34e7c"/>
+    `,
+
+    "theme-crimson-orbit": `
+      <circle cx="60" cy="40" r="24"
+        fill="#af254e" stroke="#ff9aaf"
+        stroke-width="2"/>
+      <ellipse cx="60" cy="40" rx="45" ry="13"
+        transform="rotate(-27 60 40)"
+        stroke="#ffbccb" stroke-width="2"
+        fill="none"/>
+      <circle cx="48" cy="28" r="5"
+        fill="#ffbdcd" opacity=".5"/>
+    `,
+
+    "theme-aurora": `
+      <g class="shop-art-pulse" fill="none"
+        stroke-linecap="round">
+        <path d="M5 53 Q40 3 115 33"
+          stroke="#65ffbb" stroke-width="9"
+          opacity=".7"/>
+        <path d="M5 64 Q40 14 115 43"
+          stroke="#4acbff" stroke-width="5"
+          opacity=".7"/>
+        <path d="M5 43 Q40 -7 115 23"
+          stroke="#c1ffdb" stroke-width="2"/>
+      </g>
+    `,
+
+    "theme-solar-flare": `
+      <circle class="shop-art-spin"
+        cx="60" cy="40" r="35"
+        stroke="#ffc96a" stroke-width="2"
+        stroke-dasharray="4 5" fill="none"/>
+      <circle class="shop-art-pulse"
+        cx="60" cy="40" r="27"
+        fill="#ff9b27" stroke="#ffd88b"
+        stroke-width="3"/>
+      <circle cx="53" cy="32" r="12"
+        fill="#fff1b0" opacity=".4"/>
+    `,
+
+    "theme-quantum": `
+      <g class="shop-art-spin"
+        fill="none" stroke="#6bffa7"
+        stroke-width="1.8">
+        <ellipse cx="60" cy="40" rx="34" ry="12"/>
+        <ellipse cx="60" cy="40" rx="34" ry="12"
+          transform="rotate(60 60 40)"/>
+        <ellipse cx="60" cy="40" rx="34" ry="12"
+          transform="rotate(120 60 40)"/>
+      </g>
+      <circle cx="60" cy="40" r="6" fill="#d5ffe4"/>
+    `,
+
+    "theme-obsidian": `
+      <g class="shop-art-pulse">
+        <path d="M60 5 L91 23 L96 55
+                 L60 75 L24 55 L29 23 Z"
+          fill="#515965" stroke="#bec6d0"/>
+        <path d="M60 5 L60 40 L29 23 Z" fill="#b5bdc8"/>
+        <path d="M60 40 L91 23 L96 55 Z" fill="#242830"/>
+        <path d="M60 40 L60 75 L24 55 Z" fill="#30353f"/>
+        <path d="M60 40 L96 55 L60 75 Z" fill="#8d95a2"/>
+        <path d="M60 5 L60 40 L91 23 Z" fill="#777f8b"/>
+      </g>
+    `,
+
+    "theme-singularity": `
+      <circle class="shop-art-pulse"
+        cx="60" cy="40" r="29" fill="#e96b2533"/>
+      <circle cx="60" cy="40" r="23"
+        fill="#020204" stroke="#ffad5c"
+        stroke-width="4"/>
+      <ellipse cx="60" cy="40" rx="46" ry="13"
+        transform="rotate(-25 60 40)"
+        stroke="#ffcf91" stroke-width="2"
+        fill="none"/>
+      <ellipse cx="60" cy="40" rx="50" ry="16"
+        transform="rotate(-25 60 40)"
+        stroke="#ed792b" opacity=".4"
+        fill="none"/>
+    `,
+
+    "theme-genesis": `
+      <circle class="shop-art-pulse"
+        cx="60" cy="40" r="31" fill="#a992ff33"/>
+      <circle cx="60" cy="40" r="24"
+        fill="#8d7cdb" stroke="#bcefff"
+        stroke-width="2"/>
+      <g class="shop-art-spin">
+        <ellipse cx="60" cy="40" rx="42" ry="12"
+          transform="rotate(-30 60 40)"
+          stroke="#bcefff" fill="none"/>
+        <ellipse cx="60" cy="40" rx="41" ry="15"
+          transform="rotate(40 60 40)"
+          stroke="#c5a6ff" fill="none"/>
+        <circle cx="97" cy="20" r="4" fill="#dcffff"/>
+      </g>
+    `,
+
+    "theme-celestial-crown": `
+      <circle cx="60" cy="40" r="35"
+        stroke="#e5c67a" stroke-width="2"
+        fill="#142b20"/>
+      <circle class="shop-art-spin"
+        cx="60" cy="40" r="30"
+        stroke="#d9b872" stroke-dasharray="2 4"
+        fill="none"/>
+      <g class="shop-art-pulse">
+        <path d="M37 27 L48 39 L60 18
+                 L72 39 L83 27 L77 59 H43 Z"
+          fill="#e5c67a" stroke="#fff1bc"/>
+        <path d="M60 37 L65 45 L60 53 L55 45 Z"
+          fill="#185a3d" stroke="#fff1bc"/>
+        <path d="M43 63 H77"
+          stroke="#e5c67a" stroke-width="4"
+          stroke-linecap="round"/>
+      </g>
+    `,
+
+    "theme-cyber-protocol": `
+      <g stroke="#00e5ff" fill="none" opacity=".6">
+        <path d="M0 10 H22 L38 26
+                 M120 70 H98 L82 54
+                 M0 70 H22 L38 54
+                 M120 10 H98 L82 26"/>
+        <circle cx="22" cy="10" r="2" fill="#39ff88"/>
+        <circle cx="98" cy="70" r="2" fill="#39ff88"/>
+      </g>
+
+      <circle class="shop-art-spin"
+        cx="60" cy="40" r="34"
+        stroke="#00e5ff" stroke-width="1.6"
+        stroke-dasharray="5 4" fill="none"/>
+
+      <circle class="shop-art-spin shop-art-reverse"
+        cx="60" cy="40" r="26"
+        stroke="#39ff88" stroke-width="2.5"
+        stroke-dasharray="30 52" fill="none"/>
+
+      <g class="shop-art-pulse">
+        <path d="M60 24 L74 32 V48 L60 56
+                 L46 48 V32 Z"
+          fill="#00b8cf" stroke="#b6ffff"
+          stroke-width="2"/>
+        <circle cx="60" cy="40" r="7" fill="#e0ffff"/>
+      </g>
+    `,
+
+    "frame-gold": `
+      <circle cx="60" cy="40" r="33"
+        stroke="#e5c67a" stroke-width="5"
+        fill="#382b17"/>
+      <circle cx="60" cy="31" r="12"
+        fill="#e5c67a"/>
+      <path d="M37 65 Q37 44 60 44 Q83 44 83 65"
+        fill="#e5c67a"/>
+    `
+  };
+
+  const primary =
+    /^#[0-9a-f]{6}$/i.test(item.colors?.primary)
+      ? item.colors.primary
+      : "#8a8a9a";
+
+  const accent =
+    /^#[0-9a-f]{6}$/i.test(item.colors?.accent)
+      ? item.colors.accent
+      : "#d5d5df";
+
+  return `
+    <div class="shop-art"
+      data-item="${escapeHtml(item.id)}"
+      data-rarity="${escapeHtml(item.rarity || "common")}"
+      style="--item-primary:${primary};--item-accent:${accent}">
+
+      <svg class="shop-art-symbol"
+        viewBox="0 0 120 80"
+        aria-hidden="true">
+
+        ${artworks[item.id] || `
+          <circle cx="60" cy="40" r="25"
+            fill="currentColor"/>
+        `}
+
+      </svg>
+    </div>
+  `;
+}
+let restoringOriginalTheme = false;
+
+async function restoreOriginalTheme() {
+  if (!state.wallet || restoringOriginalTheme) return;
+  if (previewPurchaseBusy) return;
+
+  restoringOriginalTheme = true;
+
+  try {
+    const result = await api(
+      "POST",
+      "/shop/equip",
+      { itemId: null }
+    );
+
+    state.wallet.activeTheme = result.activeTheme;
+    state.wallet.activeFrame = result.activeFrame;
+
+    endThemePreview(true);
+
+    applyAvatarFrame(result.activeFrame);
+
+    renderShopItems();
+
+    showToast(t("shop_collection_restored"));
+
+  } catch (err) {
+    showToast(err.message);
+
+  } finally {
+    restoringOriginalTheme = false;
+  }
+}
+function renderOwnedCosmetic(item) {
+  const isOriginal = item.id === "theme-original";
+
+  const isEquipped = isOriginal
+    ? !state.wallet.activeTheme
+    : item.type === "theme"
+      ? state.wallet.activeTheme === item.id
+      : state.wallet.activeFrame === item.id;
+
+  const id = escapeHtml(item.id);
+  const rarity = escapeHtml(item.rarity || "common");
+
+  const name = isOriginal
+    ? t("shop_collection_original")
+    : getShopItemDisplayName(item);
+
+  const status = isEquipped
+    ? t("shop_equipped_btn")
+    : isOriginal
+      ? t("shop_collection_free")
+      : t("shop_owned_btn");
+
+  const canUnequip =
+    item.type === "frame" && isEquipped;
+
+  const buttonLabel = canUnequip
+    ? t("shop_unequip_btn")
+    : isEquipped
+      ? t("shop_equipped_btn")
+      : t("shop_equip_btn");
+
+  return `
+    <article
+      class="shop-item-card shop-collection-card my-cosmetic-card
+        ${isEquipped ? "is-equipped" : ""}"
+      data-rarity="${rarity}">
+
+      ${getShopArtwork(item)}
+
+      <div class="shop-collection-info">
+
+        <div class="shop-collection-rarity">
+          ${isOriginal
+            ? "ORIGINAL"
+            : rarity}
+        </div>
+
+        <div class="shop-item-name">
+          ${escapeHtml(name)}
+        </div>
+
+        <div class="my-cosmetic-status
+          ${isEquipped ? "active" : ""}">
+
+          ${escapeHtml(status)}
+
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary shop-item-btn"
+        data-collection-equip="${id}"
+        ${isEquipped && !canUnequip ? "disabled" : ""}>
+
+        ${escapeHtml(buttonLabel)}
+
+      </button>
+
+    </article>
+  `;
+}
+/* ============================================================
+   SHOP — ANIMATION PERFORMANCE
+   ============================================================ */
+
+let shopArtworkObserver = null;
+
+function observeShopArtwork() {
+  if (!("IntersectionObserver" in window)) return;
+
+  if (shopArtworkObserver) {
+    shopArtworkObserver.disconnect();
+  }
+
+  document.documentElement.classList.add(
+    "shop-animation-optimization"
+  );
+
+  shopArtworkObserver = new IntersectionObserver(
+    (entries) => {
+
+      entries.forEach(entry => {
+        entry.target.classList.toggle(
+          "artwork-visible",
+          entry.isIntersecting &&
+          entry.intersectionRatio >= 0.15
+        );
+      });
+
+    },
+    {
+      root: null,
+      threshold: [0, 0.15]
+    }
+  );
+
+  document.querySelectorAll(
+    "#modal-shop .shop-art"
+  ).forEach(artwork => {
+
+    artwork.classList.remove("artwork-visible");
+
+    shopArtworkObserver.observe(artwork);
+
   });
 }
+function renderMyCollection() {
+  const progress = document.getElementById(
+    "shop-collection-progress"
+  );
 
-async function purchaseShopItem(itemId) {
+  const themesGrid = document.getElementById(
+    "shop-collection-themes"
+  );
+
+  const framesGrid = document.getElementById(
+    "shop-collection-frames"
+  );
+
+  if (
+    !state.wallet ||
+    !progress ||
+    !themesGrid ||
+    !framesGrid
+  ) return;
+
+  const rarityOrder = [
+    "legendary",
+    "epic",
+    "rare",
+    "common"
+  ];
+
+  const ownedIds = new Set(
+    state.wallet.ownedItems || []
+  );
+
+  const allThemes = state.shopCatalog.filter(
+    item => item.type === "theme"
+  );
+
+  const ownedThemes = allThemes.filter(
+    item => ownedIds.has(item.id)
+  );
+
+  const ownedFrames = state.shopCatalog.filter(
+    item =>
+      item.type === "frame" &&
+      ownedIds.has(item.id)
+  );
+
+  const total = allThemes.length;
+  const unlocked = ownedThemes.length;
+
+  const percentage = total
+    ? Math.round(unlocked / total * 100)
+    : 0;
+
+  const originalTheme = {
+    id: "theme-original",
+    type: "theme",
+    name: "Orbivyx Original",
+    rarity: "common",
+    price: 0,
+    colors: {
+      primary: "#6c5ce7",
+      accent: "#ee83b8"
+    }
+  };
+
+  /* Progres general */
+
+  progress.innerHTML = `
+    <div class="collection-progress-card">
+
+      <div class="collection-progress-kicker">
+        ${t("shop_collection_progress")}
+      </div>
+
+      <div class="collection-progress-top">
+
+        <strong class="collection-progress-total">
+          ${unlocked}
+          <span>/ ${total}</span>
+        </strong>
+
+        <span class="collection-progress-percent">
+          ${percentage}%
+        </span>
+
+      </div>
+
+      <div class="collection-progress-track"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="${percentage}"
+        aria-label="${t("shop_collection_progress")}">
+
+        <div class="collection-progress-fill"
+          style="width:${percentage}%">
+        </div>
+
+      </div>
+
+      <p class="collection-progress-description">
+
+        ${t("shop_collection_unlocked", {
+          n: unlocked,
+          total: total
+        })}
+
+      </p>
+
+      <div class="collection-rarity-progress">
+
+        ${rarityOrder.map(rarity => {
+
+          const rarityThemes = allThemes.filter(
+            item => item.rarity === rarity
+          );
+
+          const rarityOwned = rarityThemes.filter(
+            item => ownedIds.has(item.id)
+          ).length;
+
+          const rarityTotal = rarityThemes.length;
+
+          const pct = rarityTotal
+            ? rarityOwned / rarityTotal * 100
+            : 0;
+
+          return `
+            <div class="collection-rarity-row"
+              data-rarity="${rarity}">
+
+              <span class="collection-rarity-name">
+                ${rarity}
+              </span>
+
+              <div class="collection-rarity-track">
+                <div class="collection-rarity-fill"
+                  style="width:${pct}%">
+                </div>
+              </div>
+
+              <span class="collection-rarity-value">
+                ${rarityOwned}/${rarityTotal}
+              </span>
+
+            </div>
+          `;
+
+        }).join("")}
+
+      </div>
+
+    </div>
+  `;
+
+  /* Temele deținute, cu cea activă prima */
+
+  const sortedThemes = [...ownedThemes].sort(
+    (a, b) => {
+
+      const aActive =
+        a.id === state.wallet.activeTheme;
+
+      const bActive =
+        b.id === state.wallet.activeTheme;
+
+      if (aActive !== bActive) {
+        return Number(bActive) - Number(aActive);
+      }
+
+      return rarityOrder.indexOf(a.rarity)
+        - rarityOrder.indexOf(b.rarity)
+        || b.price - a.price;
+    }
+  );
+
+  themesGrid.innerHTML = `
+    <div class="collection-section-heading">
+
+      <h4>${t("shop_collection_themes")}</h4>
+
+      <span>${unlocked}</span>
+
+    </div>
+
+    <div class="shop-rarity-grid my-collection-grid">
+
+      ${renderOwnedCosmetic(originalTheme)}
+
+      ${sortedThemes.map(renderOwnedCosmetic).join("")}
+
+    </div>
+
+    ${
+      unlocked === 0
+        ? `
+          <div class="collection-empty">
+
+            <p>${t("shop_collection_no_themes")}</p>
+
+            <button type="button"
+              class="btn btn-secondary"
+              data-collection-explore>
+
+              ${t("shop_collection_explore")}
+
+            </button>
+
+          </div>
+        `
+        : ""
+    }
+  `;
+
+  /* Cadrele de avatar */
+
+  framesGrid.innerHTML = `
+    <div class="collection-section-heading">
+
+      <h4>${t("shop_collection_frames")}</h4>
+
+      <span>${ownedFrames.length}</span>
+
+    </div>
+
+    ${
+      ownedFrames.length
+        ? `
+          <div class="shop-rarity-grid my-collection-grid">
+
+            ${ownedFrames.map(renderOwnedCosmetic).join("")}
+
+          </div>
+        `
+        : `
+          <div class="collection-empty">
+
+            ${t("shop_collection_no_frames")}
+
+          </div>
+        `
+    }
+  `;
+
+  /* Echiparea cosmeticelor */
+
+  document.querySelectorAll(
+    "#shop-panel-collection [data-collection-equip]"
+  ).forEach(btn => {
+
+    btn.addEventListener("click", () => {
+
+      const id = btn.dataset.collectionEquip;
+
+      if (id === "theme-original") {
+        restoreOriginalTheme();
+      } else {
+        equipShopItem(id);
+      }
+
+    });
+
+  });
+
+themesGrid.querySelector("[data-collection-explore]")
+  ?.addEventListener("click", () => {
+    switchShopTab("items");
+  });
+
+observeShopArtwork();
+}
+function renderShopItems() {
+  const grid = document.getElementById("shop-items-grid");
+
+  if (!grid || !state.wallet) return;
+
+  const rarityOrder = [
+    "legendary",
+    "epic",
+    "rare",
+    "common"
+  ];
+
+  const ownedItems = state.wallet.ownedItems || [];
+
+  function renderItem(item) {
+    const owned = ownedItems.includes(item.id);
+
+    const isActiveTheme =
+      item.type === "theme" &&
+      state.wallet.activeTheme === item.id;
+
+    const isActiveFrame =
+      item.type === "frame" &&
+      state.wallet.activeFrame === item.id;
+
+    const isEquipped = isActiveTheme || isActiveFrame;
+
+    const id = escapeHtml(item.id);
+    const rarity = escapeHtml(item.rarity || "common");
+
+    const price = Number(item.price).toLocaleString(
+      window.currentLang === "en" ? "en-GB" : "ro-RO"
+    );
+
+    let btnHtml;
+
+    if (!owned) {
+
+      btnHtml = `
+        <button
+          class="btn btn-secondary shop-item-btn"
+          data-buy="${id}">
+          ${t("shop_buy_btn")}
+        </button>
+      `;
+
+    } else if (isEquipped) {
+
+      btnHtml = item.type === "frame"
+        ? `
+          <button
+            class="btn shop-item-btn equipped"
+            data-equip="${id}">
+            ${t("shop_unequip_btn")}
+          </button>
+        `
+        : `
+          <button
+            class="btn shop-item-btn equipped"
+            disabled>
+            ${t("shop_equipped_btn")}
+          </button>
+        `;
+
+    } else {
+
+      btnHtml = `
+        <button
+          class="btn btn-secondary shop-item-btn"
+          data-equip="${id}">
+          ${t("shop_equip_btn")}
+        </button>
+      `;
+
+    }
+
+    return `
+      <article
+        class="shop-item-card shop-collection-card"
+        data-rarity="${rarity}">
+
+        ${getShopArtwork(item)}
+
+        <div class="shop-collection-info">
+
+          <div class="shop-collection-rarity">
+            ${rarity}
+          </div>
+
+          <div class="shop-item-name">
+            ${escapeHtml(getShopItemDisplayName(item))}
+          </div>
+
+          ${
+            owned
+              ? `
+                <div class="shop-owned-label">
+                  ${t("shop_owned_btn")}
+                </div>
+              `
+              : `
+                <div class="shop-item-price">
+                  ${price} OP
+                </div>
+              `
+          }
+
+        </div>
+
+      <div class="shop-collection-actions">
+
+  ${
+    item.type === "theme"
+      ? `
+        <button
+          type="button"
+          class="btn btn-secondary shop-preview-btn"
+          data-preview="${id}">
+
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+
+          </svg>
+
+          ${t("shop_preview_btn")}
+
+        </button>
+      `
+      : ""
+  }
+
+  ${btnHtml}
+
+</div>
+
+</article>
+    `;
+  }
+
+  grid.innerHTML = rarityOrder.map((rarity) => {
+
+    const items = state.shopCatalog
+      .filter(item => (item.rarity || "common") === rarity)
+      .sort((a, b) => a.price - b.price);
+
+    if (!items.length) return "";
+
+    return `
+      <section
+        class="shop-rarity-section"
+        data-rarity="${rarity}">
+
+        <div class="shop-rarity-header">
+
+          <span class="shop-rarity-dot"></span>
+
+          <span class="shop-rarity-title">
+            ${rarity}
+          </span>
+
+          <span class="shop-rarity-line"></span>
+
+          <span class="shop-rarity-count">
+            ${items.length}
+          </span>
+
+        </div>
+
+        <div class="shop-rarity-grid">
+          ${items.map(renderItem).join("")}
+        </div>
+
+      </section>
+    `;
+  }).join("");
+
+  grid.querySelectorAll("[data-buy]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      purchaseShopItem(btn.dataset.buy);
+    });
+  });
+
+  grid.querySelectorAll("[data-equip]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      equipShopItem(btn.dataset.equip);
+    });
+  });
+grid.querySelectorAll("[data-preview]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    startThemePreview(btn.dataset.preview);
+  });
+});
+
+renderMyCollection();
+}
+/* ============================================================
+   SHOP — COSMETIC DESCRIPTIONS
+   ============================================================ */
+
+function getShopItemDescription(item) {
+
+  const descriptions = {
+
+    "theme-sunset": [
+      "Culori calde, inspirate de ultimele raze ale apusului.",
+      "Warm colors inspired by the final rays of sunset."
+    ],
+
+    "theme-ocean": [
+      "Nuanțe de albastru și turcoaz pentru o experiență relaxantă.",
+      "Blue and turquoise tones for a relaxing experience."
+    ],
+
+    "theme-forest": [
+      "O atmosferă naturală, cu nuanțe proaspete de verde.",
+      "A natural atmosphere with fresh shades of green."
+    ],
+
+    "theme-rosegold": [
+      "Eleganță discretă, cu reflexii aurii și roz.",
+      "Subtle elegance with gold and rose tones."
+    ],
+
+    "theme-neon": [
+      "Contraste electrice, violet intens și accente neon.",
+      "Electric contrasts, intense purple and neon accents."
+    ],
+
+    "theme-neptune": [
+      "Explorează profunzimile albastre ale unei planete îndepărtate.",
+      "Explore the blue depths of a distant planet."
+    ],
+
+    "theme-sakura": [
+      "O atmosferă delicată, inspirată de florile de cireș.",
+      "A delicate atmosphere inspired by cherry blossoms."
+    ],
+
+    "theme-crimson-orbit": [
+      "O orbită cosmică în nuanțe intense de roșu.",
+      "A cosmic orbit in intense shades of red."
+    ],
+
+    "theme-aurora": [
+      "Lumini polare animate și nuanțe de smarald.",
+      "Animated northern lights and emerald tones."
+    ],
+
+    "theme-solar-flare": [
+      "Energia Soarelui, cu pulsații și efecte luminoase.",
+      "The energy of the Sun with pulses and glowing effects."
+    ],
+
+    "theme-quantum": [
+      "Geometrie digitală și orbite atomice animate.",
+      "Digital geometry and animated atomic orbits."
+    ],
+
+    "theme-obsidian": [
+      "Suprafețe metalice, cristale întunecate și reflexii argintii.",
+      "Metallic surfaces, dark crystals and silver reflections."
+    ],
+
+    "theme-singularity": [
+      "O gaură neagră animată, un disc de acreție și stele căzătoare.",
+      "An animated black hole, accretion disk and shooting stars."
+    ],
+
+    "theme-genesis": [
+      "Nebuloase, orbite planetare și un câmp de stele animate.",
+      "Nebulae, planetary orbits and an animated starfield."
+    ],
+
+    "theme-celestial-crown": [
+      "Prestigiu cosmic, ornamente aurii și particule regale.",
+      "Cosmic prestige, golden ornaments and royal particles."
+    ],
+
+    "theme-cyber-protocol": [
+      "Interfață holografică, circuite animate și un reactor digital.",
+      "A holographic interface, animated circuits and a digital reactor."
+    ],
+
+    "frame-gold": [
+      "Un cadru auriu elegant pentru avatarul tău.",
+      "An elegant golden frame for your avatar."
+    ]
+
+  };
+
+  const description = descriptions[item.id];
+
+  if (!description) return "";
+
+  return description[
+    window.currentLang === "en" ? 1 : 0
+  ];
+}
+/* ============================================================
+   SHOP — PURCHASE DIALOG
+   ============================================================ */
+
+let purchaseDialogItemId = null;
+let shopPurchaseBusy = false;
+let purchaseDialogPhase = "confirm";
+
+
+function formatShopPoints(value) {
+  return Number(value).toLocaleString(
+    window.currentLang === "en"
+      ? "en-GB"
+      : "ro-RO"
+  );
+}
+
+
+function getPurchaseDialog() {
+
+  let dialog = document.getElementById(
+    "shop-purchase-dialog"
+  );
+
+  if (dialog) return dialog;
+
+  dialog = document.createElement("dialog");
+
+  dialog.id = "shop-purchase-dialog";
+  dialog.className = "shop-purchase-dialog";
+
+  dialog.setAttribute(
+    "aria-labelledby",
+    "purchase-dialog-title"
+  );
+
+  document.body.appendChild(dialog);
+
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+
+    if (!shopPurchaseBusy) {
+      closePurchaseDialog();
+    }
+  });
+
+  dialog.addEventListener("click", (event) => {
+    if (
+      event.target === dialog &&
+      !shopPurchaseBusy
+    ) {
+      closePurchaseDialog();
+    }
+  });
+
+  return dialog;
+}
+
+
+function openPurchaseDialog(itemId) {
+
+  if (!state.user || !state.wallet) return;
+  if (shopPurchaseBusy) return;
+
+  const item = state.shopCatalog.find(
+    i => i.id === itemId
+  );
+
+  if (!item) return;
+
+  if ((state.wallet.ownedItems || []).includes(item.id)) {
+    showToast(t("shop_purchase_already_owned"));
+    return;
+  }
+
+  purchaseDialogItemId = item.id;
+  purchaseDialogPhase = "confirm";
+
+  renderPurchaseDialog();
+
+  const dialog = getPurchaseDialog();
+
+  if (!dialog.open) {
+    dialog.showModal();
+  }
+}
+
+
+function closePurchaseDialog() {
+
+  if (shopPurchaseBusy) return;
+
+  const dialog = document.getElementById(
+    "shop-purchase-dialog"
+  );
+
+  if (dialog?.open) {
+    dialog.close();
+  }
+
+  if (dialog) {
+    dialog.innerHTML = "";
+  }
+
+  purchaseDialogItemId = null;
+  purchaseDialogPhase = "confirm";
+}
+
+
+function renderPurchaseDialog() {
+
+  const dialog = getPurchaseDialog();
+
+  const item = state.shopCatalog.find(
+    i => i.id === purchaseDialogItemId
+  );
+
+  if (!item || !state.wallet) return;
+
+  const balance = Number(state.wallet.balance);
+  const price = Number(item.price);
+
+  const enough = balance >= price;
+  const remaining = balance - price;
+
+  const owned = (state.wallet.ownedItems || [])
+    .includes(item.id);
+
+  const rarity = [
+    "common",
+    "rare",
+    "epic",
+    "legendary"
+  ].includes(item.rarity)
+    ? item.rarity
+    : "common";
+
+  const name = escapeHtml(
+    getShopItemDisplayName(item)
+  );
+
+  dialog.dataset.rarity = rarity;
+  dialog.dataset.phase = purchaseDialogPhase;
+
+  /* ================= SUCCESS ================= */
+
+  if (purchaseDialogPhase === "success") {
+
+    const particleCount = {
+      common: 0,
+      rare: 6,
+      epic: 14,
+      legendary: 24
+    }[rarity];
+
+    const particles = Array.from(
+      { length: particleCount },
+
+      (_, i) => `
+        <span class="purchase-unlock-particle"
+
+          style="
+            --particle-x:${5 + Math.random() * 90}%;
+            --particle-y:${5 + Math.random() * 80}%;
+            --particle-delay:${-Math.random() * 4}s;
+            --particle-duration:${2 + Math.random() * 3}s;
+            --particle-size:${7 + Math.random() * 12}px;
+          ">
+
+          ${i % 3 === 0 ? "✦" : "✧"}
+
+        </span>
+      `
+    ).join("");
+
+    dialog.innerHTML = `
+      <div class="purchase-dialog-content purchase-success">
+
+        <div class="purchase-particles"
+          aria-hidden="true">
+
+          ${particles}
+
+        </div>
+
+        <div class="purchase-unlock-kicker">
+          ${rarity.toUpperCase()} UNLOCKED
+        </div>
+
+        <div class="purchase-unlock-art">
+
+          <div class="purchase-unlock-ring"></div>
+          <div class="purchase-unlock-ring second"></div>
+
+          ${getShopArtwork(item)}
+
+        </div>
+
+        <h2 id="purchase-dialog-title">
+          ${name}
+        </h2>
+
+        <p class="purchase-success-description">
+          ${t("shop_purchase_success")}
+        </p>
+
+        <div class="purchase-success-balance">
+
+          <span>
+            ${t("shop_purchase_current_balance")}
+          </span>
+
+          <strong>
+            ${formatShopPoints(balance)} OP
+          </strong>
+
+        </div>
+
+        <div class="purchase-dialog-actions">
+
+          <button type="button"
+            id="purchase-equip-now"
+            class="btn btn-primary">
+
+            ${t("shop_purchase_equip_now")}
+
+          </button>
+
+          <button type="button"
+            id="purchase-continue"
+            class="btn btn-secondary">
+
+            ${t("shop_purchase_continue")}
+
+          </button>
+
+        </div>
+
+      </div>
+    `;
+
+    dialog.querySelector("#purchase-continue")
+      .addEventListener("click", () => {
+        closePurchaseDialog();
+        openShop();
+      });
+
+    dialog.querySelector("#purchase-equip-now")
+      .addEventListener("click", async () => {
+
+        if (shopPurchaseBusy) return;
+
+        const equipButton = dialog.querySelector(
+          "#purchase-equip-now"
+        );
+
+        const continueButton = dialog.querySelector(
+          "#purchase-continue"
+        );
+
+        shopPurchaseBusy = true;
+
+        equipButton.disabled = true;
+        continueButton.disabled = true;
+
+        try {
+
+          await equipShopItem(item.id);
+
+          const equipped = item.type === "theme"
+            ? state.wallet?.activeTheme === item.id
+            : state.wallet?.activeFrame === item.id;
+
+          if (equipped) {
+
+            shopPurchaseBusy = false;
+
+            closePurchaseDialog();
+            closeModal();
+
+            switchTab("home");
+          }
+
+        } finally {
+
+          shopPurchaseBusy = false;
+
+          equipButton.disabled = false;
+          continueButton.disabled = false;
+
+        }
+
+      });
+
+    return;
+  }
+
+  /* ================= CONFIRMATION ================= */
+
+  dialog.innerHTML = `
+    <div class="purchase-dialog-content">
+
+      <div class="purchase-dialog-header">
+
+        <strong id="purchase-dialog-title">
+          ${t("shop_purchase_title")}
+        </strong>
+
+        <button type="button"
+          class="purchase-dialog-close"
+          id="purchase-dialog-close"
+          aria-label="${t("modal_close")}">
+
+          ×
+
+        </button>
+
+      </div>
+
+      <div class="purchase-dialog-art">
+        ${getShopArtwork(item)}
+      </div>
+
+      <div class="purchase-item-heading">
+
+        <span class="purchase-item-rarity">
+          ${rarity.toUpperCase()}
+        </span>
+
+        <h2>${name}</h2>
+
+        <p>
+          ${escapeHtml(getShopItemDescription(item))}
+        </p>
+
+      </div>
+
+      <div class="purchase-financial-summary">
+
+        <div class="purchase-summary-row">
+
+          <span>
+            ${t("shop_purchase_current_balance")}
+          </span>
+
+          <strong>
+            ${formatShopPoints(balance)} OP
+          </strong>
+
+        </div>
+
+        <div class="purchase-summary-row">
+
+          <span>
+            ${t("shop_purchase_price")}
+          </span>
+
+          <strong class="purchase-price">
+            −${formatShopPoints(price)} OP
+          </strong>
+
+        </div>
+
+        <div class="purchase-summary-row purchase-total">
+
+          <span>
+            ${t(
+              enough
+                ? "shop_purchase_remaining"
+                : "shop_purchase_missing"
+            )}
+          </span>
+
+          <strong class="${enough
+            ? "purchase-positive"
+            : "purchase-negative"}">
+
+            ${formatShopPoints(Math.abs(remaining))} OP
+
+          </strong>
+
+        </div>
+
+      </div>
+
+      <div class="purchase-info-note">
+
+        <span aria-hidden="true">
+          ${enough ? "✓" : "!"}
+        </span>
+
+        <span>
+          ${t(
+            enough
+              ? "shop_purchase_permanent"
+              : "shop_purchase_insufficient"
+          )}
+        </span>
+
+      </div>
+
+      <div id="purchase-dialog-error"
+        class="purchase-dialog-error hidden"
+        role="alert">
+      </div>
+
+      <div class="purchase-dialog-actions">
+
+        <button type="button"
+          id="purchase-confirm-btn"
+          class="btn btn-primary"
+          ${!enough || owned || shopPurchaseBusy
+            ? "disabled"
+            : ""}>
+
+          ${owned
+            ? t("shop_owned_btn")
+            : enough
+              ? t("shop_purchase_unlock", {
+                  n: formatShopPoints(price)
+                })
+              : t("shop_purchase_insufficient_short")
+          }
+
+        </button>
+
+        <button type="button"
+          id="purchase-cancel-btn"
+          class="btn btn-secondary">
+
+          ${t("modal_cancel")}
+
+        </button>
+
+      </div>
+
+    </div>
+  `;
+
+  dialog.querySelector("#purchase-dialog-close")
+    .addEventListener("click", closePurchaseDialog);
+
+  dialog.querySelector("#purchase-cancel-btn")
+    .addEventListener("click", closePurchaseDialog);
+
+  dialog.querySelector("#purchase-confirm-btn")
+    .addEventListener("click", confirmShopPurchase);
+}
+function purchaseShopItem(itemId) {
+  openPurchaseDialog(itemId);
+}
+
+
+async function confirmShopPurchase() {
+
+  if (shopPurchaseBusy) return;
+  if (!state.user || !state.wallet) return;
+  if (purchaseDialogPhase !== "confirm") return;
+
+  const item = state.shopCatalog.find(
+    i => i.id === purchaseDialogItemId
+  );
+
+  if (!item) return;
+
+  const dialog = getPurchaseDialog();
+
+  if (!dialog.open) return;
+
+  if ((state.wallet.ownedItems || []).includes(item.id)) {
+    renderPurchaseDialog();
+    return;
+  }
+
+  if (Number(state.wallet.balance) < Number(item.price)) {
+    renderPurchaseDialog();
+    return;
+  }
+
+  const confirmButton = dialog.querySelector(
+    "#purchase-confirm-btn"
+  );
+
+  const cancelButton = dialog.querySelector(
+    "#purchase-cancel-btn"
+  );
+
+  const closeButton = dialog.querySelector(
+    "#purchase-dialog-close"
+  );
+
+  const currentToken = token;
+
+  shopPurchaseBusy = true;
+
+  confirmButton.disabled = true;
+  cancelButton.disabled = true;
+  closeButton.disabled = true;
+
+  confirmButton.textContent =
+    t("shop_purchase_processing");
+
   try {
-    const result = await api("POST", "/shop/purchase", { itemId });
+
+    const result = await api(
+      "POST",
+      "/shop/purchase",
+      { itemId: item.id }
+    );
+
+    if (token !== currentToken || !state.wallet) {
+      return;
+    }
+
     state.wallet.balance = result.balance;
-    state.wallet.ownedItems.push(itemId);
+
+    if (!Array.isArray(state.wallet.ownedItems)) {
+      state.wallet.ownedItems = [];
+    }
+
+    if (!state.wallet.ownedItems.includes(item.id)) {
+      state.wallet.ownedItems.push(item.id);
+    }
+
+    /* Achiziția a fost confirmată de server */
+
+    if (previewThemeId) {
+      endThemePreview(true);
+    }
+
     updateWalletPill();
     renderShopItems();
-    showToast(t("toast_item_purchased", { name: result.item.name }));
+    renderThemePreviewBar();
+    loadStudyPointsHistory();
+
+    purchaseDialogPhase = "success";
+
+    renderPurchaseDialog();
+
   } catch (err) {
-    if (err.data && err.data.needed !== undefined) {
-      showToast(t("toast_insufficient_funds", { n: err.data.needed }));
-    } else {
-      showToast(err.message);
+
+    if (token !== currentToken || !state.wallet) {
+      return;
     }
+
+    const errorBox = dialog.querySelector(
+      "#purchase-dialog-error"
+    );
+
+    if (errorBox) {
+
+      errorBox.textContent =
+        err.data?.needed !== undefined
+          ? t("toast_insufficient_funds", {
+              n: err.data.needed
+            })
+          : err.message;
+
+      errorBox.classList.remove("hidden");
+    }
+
+    confirmButton.textContent = t(
+      "shop_purchase_unlock",
+      { n: formatShopPoints(item.price) }
+    );
+
+  } finally {
+
+    shopPurchaseBusy = false;
+
+    confirmButton.disabled = false;
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+
   }
 }
 
@@ -2225,8 +3995,19 @@ async function equipShopItem(itemId) {
   try {
     const result = await api("POST", "/shop/equip", { itemId });
     state.wallet.activeTheme = result.activeTheme;
-    state.wallet.activeFrame = result.activeFrame;
-    applyColorTheme(result.activeTheme);
+state.wallet.activeFrame = result.activeFrame;
+
+const equippedItem = state.shopCatalog.find(
+  (i) => i.id === itemId
+);
+
+if (equippedItem?.type === "theme") {
+  previewThemeId = null;
+  stopPreviewTimer();
+}
+
+applyColorTheme(result.activeTheme);
+renderThemePreviewBar();
     applyAvatarFrame(result.activeFrame);
     renderShopItems();
     const item = state.shopCatalog.find((i) => i.id === itemId);
@@ -2300,7 +4081,7 @@ function renderProPlans() {
           </div>
 
           <div class="shop-package-price">
-            ${plan.price} SP
+            ${plan.price} OP
           </div>
 
           <button
@@ -2341,7 +4122,7 @@ async function activateProPlan(planId) {
   } catch (err) {
     if (err.data && err.data.needed !== undefined) {
       showToast(
-        `Nu ai suficiente StudyPoints. Îți mai trebuie ${err.data.needed} SP.`
+        `Nu ai suficiente OrbitPoints. Îți mai trebuie ${err.data.needed} OP.`
       );
     } else {
       showToast(err.message || "Activarea Pro a eșuat.");
@@ -4613,7 +6394,7 @@ function renderOnboardingChrome() {
   nextBtn.classList.toggle("is-ready", isAction && complete);
 
   if (addSubjectBtn) addSubjectBtn.textContent = t("onboarding_add_subject");
-  if (totalLabel) totalLabel.textContent = `${onboardingEarnedSP} SP`;
+  if (totalLabel) totalLabel.textContent = `${onboardingEarnedSP} OP`;
 
   if (scanChoice) {
     scanChoice.classList.toggle("hidden", !state.user || state.user.education_level === "facultate");

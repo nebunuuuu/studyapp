@@ -4,13 +4,18 @@
    app.js, i18n.js modificate — portofel StudyPoints + shop).
    ============================================================ */
 
-const CACHE_NAME = "studyapp-shell-v11";;
+const CACHE_NAME = "orbivyx-shell-v12";
+
 const SHELL_FILES = [
   "/",
   "/index.html",
   "/style.css",
+  "/themes.css",
+  "/shop.css",
   "/i18n.js",
+  "/themes.js",
   "/app.js",
+  "/ui-rebuild.js",
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png"

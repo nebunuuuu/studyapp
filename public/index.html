@@ -24,6 +24,8 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="shop.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="/pwa-install.js" defer></script>
 </head>
@@ -199,7 +201,85 @@
           <button id="logout-btn" class="btn-icon" title="Logout">⎋</button>
         </div>
       </header>
+      <!-- COSMETIC THEME PREVIEW -->
 
+<div id="theme-preview-bar" class="theme-preview-bar hidden">
+
+  <div class="theme-preview-info">
+
+    <div class="theme-preview-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+        <circle cx="12" cy="12" r="3"/>
+
+      </svg>
+    </div>
+
+    <div class="theme-preview-text">
+
+      <span class="theme-preview-label"
+        data-i18n="shop_preview_label">
+      </span>
+
+      <strong id="theme-preview-name"></strong>
+
+    </div>
+
+  </div>
+  <div class="theme-preview-countdown">
+
+  <div class="theme-preview-clock">
+
+    <svg viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true">
+
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3 2"/>
+
+    </svg>
+
+    <span id="theme-preview-timer">00:30</span>
+
+  </div>
+
+  <div class="theme-preview-progress-track">
+
+    <div id="theme-preview-progress"
+      class="theme-preview-progress">
+    </div>
+
+  </div>
+
+</div>
+  <div class="theme-preview-actions">
+
+    <button
+      type="button"
+      id="theme-preview-close"
+      class="btn btn-secondary"
+      data-i18n="shop_preview_end">
+    </button>
+
+    <button
+      type="button"
+      id="theme-preview-buy"
+      class="btn btn-primary">
+    </button>
+
+  </div>
+
+</div>
       <main class="content" id="swipe-area">
 
         <!-- ---- HOME ---- -->
@@ -1268,7 +1348,7 @@
 
       <div class="onboarding-reward">
         <span data-i18n="onboarding_reward_profile">Profil completat</span>
-        <strong>+20 SP</strong>
+        <strong>+20 OP</strong>
       </div>
     </section>
 
@@ -1330,7 +1410,7 @@
 
       <div class="onboarding-reward">
         <span data-i18n="onboarding_reward_profile">Profil completat</span>
-        <strong>+20 SP</strong>
+        <strong>+20 OP</strong>
       </div>
     </section>
 
@@ -1356,7 +1436,7 @@
 
       <div class="onboarding-reward">
         <span data-i18n="onboarding_reward_first_subject">Prima materie</span>
-        <strong>+15 SP</strong>
+        <strong>+15 OP</strong>
       </div>
     </section>
 
@@ -1400,7 +1480,7 @@
 
       <div class="onboarding-reward">
         <span data-i18n="onboarding_reward_schedule">Orar configurat</span>
-        <strong>+30 SP</strong>
+        <strong>+30 OP</strong>
       </div>
     </section>
 
@@ -1446,7 +1526,7 @@
         <span data-i18n="onboarding_reward_first_activity">
           Prima activitate
         </span>
-        <strong>+10 SP</strong>
+        <strong>+10 OP</strong>
       </div>
     </section>
 
@@ -1457,14 +1537,14 @@
       </h4>
 
       <p class="muted" data-i18n="onboarding_done_text">
-        Ai câștigat StudyPoints pentru progresul tău.
+        Ai câștigat OrbitPoints pentru progresul tău.
       </p>
 
       <div class="onboarding-total">
         <span data-i18n="onboarding_total_earned">
           Total câștigat
         </span>
-        <strong id="onboarding-total-sp">0 SP</strong>
+        <strong id="onboarding-total-sp">0 OP</strong>
       </div>
     </section>
 
@@ -1821,7 +1901,7 @@
       </div>
     </div>
 
-    <!-- ===== SHOP MODAL (StudyPoints) ===== -->
+    <!-- ===== SHOP MODAL (OrbitPoints) ===== -->
     <div id="modal-shop" class="modal modal-wide modal-shop-hub hidden">
   <div class="shop-hub-heading">
     <div>
@@ -1839,7 +1919,7 @@
 
     <div class="shop-wallet-balance-block">
       <span class="shop-wallet-label" data-i18n="shop_balance_label">
-        BALANȚĂ DISPONIBILĂ
+        SOLD DISPONIBIL
       </span>
 
       <div class="shop-balance">
@@ -1848,11 +1928,11 @@
   <span class="shop-sp-orbit-ring"></span>
 </span>
         <span id="shop-balance-value">0</span>
-        <span class="shop-balance-unit">SP</span>
+        <span class="shop-balance-unit">OP</span>
       </div>
 
       <p class="shop-wallet-text" data-i18n="shop_wallet_text">
-        Completează taskuri și păstrează progresul pentru a câștiga StudyPoints.
+        Completează taskuri și păstrează progresul pentru a câștiga OrbitPoints.
       </p>
     </div>
 
@@ -1871,22 +1951,32 @@
 
   <!-- Taburi -->
   <div class="shop-tabs shop-hub-tabs" role="tablist">
-    <button
-      class="shop-tab-btn active"
-      data-shop-tab="items"
-      role="tab"
-      aria-selected="true"
-      data-i18n="shop_tab_items"
-    ></button>
 
-    <button
-      class="shop-tab-btn"
-      data-shop-tab="packages"
-      role="tab"
-      aria-selected="false"
-      data-i18n="shop_tab_packages"
-    ></button>
-  </div>
+  <button
+    class="shop-tab-btn active"
+    data-shop-tab="items"
+    role="tab"
+    aria-selected="true"
+    data-i18n="shop_tab_items">
+  </button>
+
+  <button
+    class="shop-tab-btn"
+    data-shop-tab="collection"
+    role="tab"
+    aria-selected="false"
+    data-i18n="shop_tab_collection">
+  </button>
+
+  <button
+    class="shop-tab-btn"
+    data-shop-tab="packages"
+    role="tab"
+    aria-selected="false"
+    data-i18n="shop_tab_packages">
+  </button>
+
+</div>
 
   <!-- Personalizare -->
   <section id="shop-panel-items" class="shop-panel">
@@ -1906,13 +1996,40 @@
 
     <div id="shop-items-grid" class="shop-items-grid"></div>
   </section>
+  <!-- MY COLLECTION -->
 
+<section id="shop-panel-collection"
+  class="shop-panel hidden">
+
+  <div class="shop-panel-heading">
+    <div>
+
+      <span class="shop-section-kicker"
+        data-i18n="shop_collection_kicker">
+      </span>
+
+      <h4 data-i18n="shop_collection_title"></h4>
+
+    </div>
+  </div>
+
+  <p class="shop-section-text"
+    data-i18n="shop_collection_subtitle">
+  </p>
+
+  <div id="shop-collection-progress"></div>
+
+  <div id="shop-collection-themes"></div>
+
+  <div id="shop-collection-frames"></div>
+
+</section>
   <!-- Pachete / Pro / Istoric -->
   <section id="shop-panel-packages" class="shop-panel hidden">
     <div class="shop-panel-heading">
       <div>
         <span class="shop-section-kicker" data-i18n="shop_packages_kicker">
-          STUDYPOINTS
+          ORBITPOINTS
         </span>
         <h4 data-i18n="shop_packages_title">Pachete de puncte</h4>
       </div>
@@ -1928,7 +2045,7 @@
     <div class="shop-pro-section">
       <div class="shop-panel-heading shop-pro-heading">
         <div>
-          <span class="shop-section-kicker">STUDY PRO</span>
+          <span class="shop-section-kicker">ORBIVYX PRO</span>
           <h4 class="shop-pro-title" data-i18n="shop_pro_title"></h4>
         </div>
         
@@ -1995,6 +2112,7 @@
   onload="console.log('[OpenCV] Script încărcat; cv:', typeof window.cv)"
   onerror="console.error('[OpenCV] Încărcarea scriptului a eșuat.')"
 ></script>
+  <script src="themes.js"></script>
   <script src="app.js"></script>
   <script src="ui-rebuild.js"></script>
   <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
