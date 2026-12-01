@@ -6457,3 +6457,147 @@ body, p, input, select, textarea, button {
   padding: 8px 0 2px;
   background: linear-gradient(to bottom, transparent, var(--surface) 30%);
 }
+/* ================= PWA INSTALL BANNER ================= */
+
+.pwa-install-banner {
+  padding: 18px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(
+    135deg,
+    rgba(108, 92, 231, .09),
+    transparent
+  ), var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.pwa-install-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pwa-install-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.pwa-install-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-install-copy h3 {
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+
+.pwa-install-copy p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pwa-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pwa-install-actions .btn {
+  flex: 1 1 120px;
+}
+
+.pwa-install-banner[hidden] {
+  display: none !important;
+}
+/* ================= PWA IOS DIALOG ================= */
+
+.pwa-ios-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+.pwa-ios-dialog::backdrop {
+  background: rgba(10, 6, 22, .65);
+  backdrop-filter: blur(5px);
+}
+
+.pwa-dialog-handle {
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 20px;
+  border-radius: 99px;
+  background: var(--border);
+}
+
+.pwa-ios-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.pwa-ios-steps {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.pwa-ios-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--bg-soft);
+}
+
+.pwa-step-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: var(--primary-light);
+  font-size: 26px;
+}
+
+.pwa-step-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pwa-ios-step strong {
+  font-size: 13px;
+}
+
+.pwa-ios-step p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+/* ================= TABLET DOCK FIX ================= */
+
+@media (min-width: 720px) and (max-width: 859px) {
+  .tabbar {
+    left: 0;
+    right: 0;
+    width: 440px;
+    max-width: calc(100% - 36px);
+    margin-inline: auto;
+    transform: none;
+  }
+}

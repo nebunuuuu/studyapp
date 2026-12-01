@@ -355,7 +355,20 @@ shop_history_kicker: "ACTIVITATE",
             onboarding_credentials_required: "Este necesar un username și o parolă.",
         greeting_morning: "Bună dimineața",
     greeting_day: "Salut",
-    greeting_evening: "Bună seara"
+    greeting_evening: "Bună seara",
+    pwa_install_title: "Instalează Orbivyx",
+pwa_install_description: "Universul tău academic, mereu la îndemână.",
+pwa_install_button: "Instalează",
+pwa_install_later: "Poate mai târziu",
+pwa_ios_description: "Adaugă aplicația pe iPhone sau iPad.",
+pwa_ios_step1: "Apasă Partajare",
+pwa_ios_step1_text: "Din meniul browserului Safari.",
+pwa_ios_step2: "Adaugă pe ecranul principal",
+pwa_ios_step2_text: "Selectează această opțiune din meniu.",
+pwa_ios_step3: "Apasă Adaugă",
+pwa_ios_step3_text: "Activează Deschide ca aplicație web, dacă apare.",
+pwa_ios_understood: "Am înțeles",
+pwa_settings_description: "Folosește Orbivyx ca aplicație, fără bara browserului.",
 
   },
 
@@ -945,7 +958,20 @@ Object.assign(I18N.en, {
     "The detected document is too small.",
 
   scanner_pdf_title: "Orbivyx — Scanned document",
-  scanner_pdf_subject: "Scanned document"
+  scanner_pdf_subject: "Scanned document",
+  pwa_install_title: "Install Orbivyx",
+pwa_install_description: "Your academic universe, always within reach.",
+pwa_install_button: "Install",
+pwa_install_later: "Maybe later",
+pwa_ios_description: "Add the app to your iPhone or iPad.",
+pwa_ios_step1: "Tap Share",
+pwa_ios_step1_text: "From the Safari browser menu.",
+pwa_ios_step2: "Add to Home Screen",
+pwa_ios_step2_text: "Select this option from the menu.",
+pwa_ios_step3: "Tap Add",
+pwa_ios_step3_text: "Enable Open as Web App, if available.",
+pwa_ios_understood: "Got it",
+pwa_settings_description: "Use Orbivyx as an app, without the browser bar.",
 });
 
 function t(key, vars) {
