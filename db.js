@@ -16,7 +16,7 @@ const bcrypt = require("bcryptjs");
 const DB_FILE = path.join(__dirname, "studyapp-data.json");
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: true } : false
 });
 
 function uid() {

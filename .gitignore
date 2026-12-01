@@ -4,3 +4,4 @@ studyapp-data.json
 uploads/
 *.log
 .DS_Store
+.env.*
