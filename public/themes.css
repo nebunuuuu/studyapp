@@ -1,0 +1,3731 @@
+/* ============================================================
+   Orbivyx — Cosmetic Themes
+   ============================================================ */
+
+/* COMMON */
+
+html[data-cosmetic-theme="theme-sunset"] #app .hero-card {
+  background: linear-gradient(135deg, #c2410c, #be185d);
+}
+
+html[data-cosmetic-theme="theme-ocean"] #app .hero-card {
+  background: linear-gradient(135deg, #0e7490, #1d4ed8);
+}
+
+html[data-cosmetic-theme="theme-forest"] #app .hero-card {
+  background: linear-gradient(135deg, #166534, #0f766e);
+}
+
+html[data-cosmetic-theme="theme-rosegold"] #app .hero-card {
+  background: linear-gradient(135deg, #9f655e, #a36a38);
+}
+
+/* RARE */
+
+html[data-cosmetic-theme="theme-neon"] #app .hero-card {
+  background: linear-gradient(
+    125deg,
+    #241052,
+    #581c87,
+    #155e75
+  );
+
+  border: 1px solid #a855f788;
+  box-shadow: 0 0 24px #a855f722;
+}
+/* ============================================================
+   LEGENDARY — SINGULARITY
+   Event Horizon Edition
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-singularity"] {
+  --bg: #f5eee7;
+  --bg-soft: #eae0d6;
+  --surface: #fffaf5;
+  --surface-glass: rgba(255, 250, 245, .94);
+  --border: #d7bc9f;
+  --text: #30221d;
+  --text-muted: #786456;
+
+  --radius: 17px;
+  --radius-sm: 11px;
+
+  --sing-gold: #e8ab65;
+  --sing-fire: #c6632c;
+  --sing-glow: rgba(232, 171, 101, .15);
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-singularity"] {
+  --bg: #09080c;
+  --bg-soft: #201719;
+  --surface: #161216;
+  --surface-glass: rgba(22, 18, 22, .94);
+  --border: #493328;
+  --text: #fff1e5;
+  --text-muted: #bda99b;
+
+  --shadow: 0 8px 26px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55);
+
+  --danger: #ff9a91;
+  --success: #8edbc0;
+}
+html[data-cosmetic-theme="theme-singularity"] .content {
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      rgba(198, 99, 44, .10),
+      transparent 55%
+    ),
+    var(--bg);
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-singularity"]
+.content {
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 218, 172, .24) .7px,
+      transparent 1px
+    ) 0 0 / 47px 61px,
+
+    radial-gradient(
+      circle,
+      rgba(255, 255, 255, .13) .6px,
+      transparent 1px
+    ) 17px 23px / 89px 93px,
+
+    radial-gradient(
+      ellipse at 90% 5%,
+      rgba(133, 53, 24, .20),
+      transparent 55%
+    ),
+
+    var(--bg);
+}
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 186px;
+  padding: 46px 20px 24px;
+
+  color: #fff4e7;
+  border: 1px solid #865333;
+  border-radius: 20px;
+
+  background:
+    radial-gradient(
+      ellipse at 85% 55%,
+      #693016 0%,
+      #281316 34%,
+      transparent 65%
+    ),
+    linear-gradient(125deg, #100c14, #1d1116);
+
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, .32),
+    inset 0 1px 0 rgba(255, 213, 163, .12);
+}
+
+/* Gaura neagră și discul luminos */
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+
+  width: 174px;
+  height: 174px;
+
+  top: 50%;
+  right: -15px;
+  z-index: -1;
+
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle,
+      #010103 0%,
+      #010103 29%,
+      #1a0804 30%,
+      #fff1c8 32%,
+      #ffc36c 35%,
+      #ed792b 39%,
+      rgba(186, 60, 16, .46) 47%,
+      transparent 70%
+    );
+
+  transform: translateY(-50%);
+  animation: singularity-pulse 9s ease-in-out infinite;
+}
+
+/* Discul de acreție */
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+
+  inset: auto;
+  width: 186px;
+  height: 54px;
+
+  top: 50%;
+  right: -21px;
+
+  z-index: -1;
+  opacity: .94;
+
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    repeating-radial-gradient(
+      ellipse,
+      transparent 0 8px,
+      rgba(255, 161, 67, .28) 9px 10px,
+      #ffd69a 11px,
+      transparent 13px 17px
+    );
+
+  border: 1px solid rgba(255, 188, 106, .55);
+
+  box-shadow:
+    0 0 15px rgba(255, 129, 40, .40),
+    inset 0 0 12px rgba(255, 176, 76, .25);
+
+  transform: translateY(-50%) rotate(-24deg);
+  animation: singularity-disk 12s ease-in-out infinite;
+}
+
+@keyframes singularity-pulse {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+  }
+  50% {
+    transform: translateY(-50%) scale(1.05);
+  }
+}
+
+@keyframes singularity-disk {
+  0%, 100% {
+    transform: translateY(-50%) rotate(-24deg);
+  }
+  50% {
+    transform: translateY(-50%) rotate(-19deg);
+  }
+}
+
+/* Identitatea exclusivă Legendary */
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding-right: 100px;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-text::before {
+  content: "SINGULARITY / LEGENDARY";
+
+  display: block;
+  position: absolute;
+
+  top: -27px;
+  left: 0;
+
+  color: #e8b47d;
+
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-title {
+  max-width: 100%;
+  color: #fff4e7;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .65);
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-eyebrow {
+  border-color: rgba(255, 205, 150, .32);
+  background: rgba(22, 12, 12, .70);
+  color: #ffdfb8;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-text::after {
+  content: "EVENT HORIZON EDITION";
+  display: block;
+  margin-top: 12px;
+  color: #d9b391;
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+html[data-cosmetic-theme="theme-singularity"]
+:is(.card, .category-card, .period-card, .quick-action) {
+  border-radius: 17px;
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgba(232, 171, 101, .06);
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-singularity"]
+:is(.card, .category-card, .period-card, .quick-action) {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(232, 171, 101, .035),
+      transparent 65%
+    ),
+    var(--surface);
+}
+
+html[data-cosmetic-theme="theme-singularity"] .btn-primary {
+  border-radius: 12px;
+  border: 1px solid rgba(232, 171, 101, .38);
+
+  background:
+    linear-gradient(
+      125deg,
+      #925020,
+      #63301d
+    );
+
+  color: #fff5e8;
+
+  box-shadow:
+    0 5px 16px rgba(99, 48, 29, .20),
+    inset 0 1px 0 rgba(255, 232, 197, .15);
+}
+
+html[data-cosmetic-theme="theme-singularity"] #wallet-pill {
+  border: 1px solid #95633b;
+  border-radius: 12px;
+
+  background:
+    radial-gradient(
+      ellipse at 20% 20%,
+      #56321c,
+      #201416 80%
+    );
+
+  color: #ffdbac;
+
+  box-shadow:
+    0 0 16px rgba(232, 171, 101, .12),
+    inset 0 1px 0 rgba(255, 213, 163, .14);
+
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+#wallet-balance {
+  color: #ffdbac;
+}
+html[data-cosmetic-theme="theme-singularity"] .tabbar {
+  border-radius: 19px;
+  border-color: #96633b;
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, .28),
+    inset 0 1px 0 rgba(232, 171, 101, .18);
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.tabbar.ui-dock-ready::before {
+  border-radius: 13px;
+
+  background:
+    linear-gradient(
+      145deg,
+      #935523,
+      #54291b
+    );
+
+  border: 1px solid #bd8a53;
+
+  box-shadow:
+    0 0 13px rgba(232, 171, 101, .18),
+    inset 0 1px 0 rgba(255, 230, 185, .20);
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.tabbar .tab-btn {
+  border-radius: 13px;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.tabbar.ui-dock-ready .tab-btn.active,
+html[data-cosmetic-theme="theme-singularity"]
+.tabbar.ui-dock-ready .tab-btn.active small {
+  color: #fff2df;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.tabbar .study-nav-svg {
+  width: 23px;
+  height: 23px;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.sidebar-nav .tab-btn.active {
+  background:
+    linear-gradient(125deg, #925020, #63301d);
+
+  color: #fff2df;
+  border-radius: 12px;
+}
+@media (min-width: 860px) {
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card {
+    min-height: 225px;
+    padding: 54px 32px 32px;
+  }
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::before {
+    width: 240px;
+    height: 240px;
+    right: 22px;
+  }
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::after {
+    width: 258px;
+    height: 74px;
+    right: 13px;
+  }
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-text {
+    padding-right: 230px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-text {
+    padding-right: 65px;
+  }
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::before {
+    right: -55px;
+  }
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::after {
+    right: -61px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::before,
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #tab-home .hero-card::after {
+    animation: none;
+  }
+}
+/* SINGULARITY — visual refinement */
+
+html[data-cosmetic-theme="theme-singularity"]
+#tab-home .hero-card::after {
+  background: transparent;
+
+  border: 2px solid rgba(255, 184, 96, .65);
+
+  box-shadow:
+    0 0 6px #ffc277,
+    0 0 16px #ed792b88,
+    inset 0 0 7px #ffc27788,
+    inset 0 0 18px #ed792b55;
+
+  height: 45px;
+}
+html[data-cosmetic-theme="theme-singularity"]
+.quick-action .quick-action-icon {
+  background: #39251d;
+  color: #ffc98f;
+  border: 1px solid #865333;
+  border-radius: 12px;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.quick-action:nth-child(2) .quick-action-icon {
+  background: #382d20;
+  color: #f5dfac;
+  border-color: #79603b;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.quick-action:nth-child(3) .quick-action-icon {
+  background: #33201c;
+  color: #eaa17c;
+  border-color: #84503c;
+}
+html[data-theme="dark"][data-cosmetic-theme="theme-singularity"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  border-color: #60432f;
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 #e8ab651a,
+    inset 0 -1px 0 #e8ab650d;
+}
+
+html[data-cosmetic-theme="theme-singularity"]
+.quick-action:hover {
+  border-color: #c58b54;
+  box-shadow: 0 0 18px #e8ab6518;
+}
+/* ============================================================
+   SINGULARITY — Living Universe
+   Animated legendary background
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-singularity"] #swipe-area {
+  position: relative;
+
+  --meteor-color: #b57943;
+  --meteor-glow: #c97b38;
+  --star-color: rgba(165, 105, 55, .28);
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-singularity"]
+#swipe-area {
+  --meteor-color: #fff1d2;
+  --meteor-glow: #ff9a42;
+  --star-color: rgba(255, 220, 180, .55);
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 218, 172, .38) .8px,
+      transparent 1.3px
+    ) 0 0 / 47px 61px,
+
+    radial-gradient(
+      circle,
+      rgba(255, 255, 255, .24) .7px,
+      transparent 1.2px
+    ) 17px 23px / 89px 93px,
+
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(150, 61, 24, .24),
+      transparent 55%
+    ),
+
+    radial-gradient(
+      ellipse at 0% 85%,
+      rgba(105, 40, 35, .15),
+      transparent 50%
+    ),
+
+    var(--bg);
+}
+
+/* Conținutul rămâne deasupra efectelor */
+
+html[data-cosmetic-theme="theme-singularity"]
+#swipe-area > .tab,
+
+html[data-cosmetic-theme="theme-singularity"]
+#swipe-area > .workspace-heading {
+  position: relative;
+  z-index: 1;
+}
+
+/* Prima stea căzătoare */
+
+html[data-cosmetic-theme="theme-singularity"]
+#swipe-area::before {
+  content: "";
+  position: fixed;
+
+  top: 16%;
+  right: -160px;
+
+  width: 140px;
+  height: 2px;
+
+  z-index: 0;
+  pointer-events: none;
+
+  border-radius: 100%;
+  opacity: 0;
+
+  background: linear-gradient(
+    90deg,
+    var(--meteor-color) 0%,
+    var(--meteor-glow) 12%,
+    transparent 100%
+  );
+
+  filter: drop-shadow(0 0 5px var(--meteor-glow));
+
+  animation: singularity-meteor-one 7s linear infinite;
+}
+
+/* A doua stea căzătoare */
+
+html[data-cosmetic-theme="theme-singularity"]
+#swipe-area::after {
+  content: "";
+  position: fixed;
+
+  top: 48%;
+  right: -120px;
+
+  width: 100px;
+  height: 1.5px;
+
+  z-index: 0;
+  pointer-events: none;
+
+  border-radius: 100%;
+  opacity: 0;
+
+  background: linear-gradient(
+    90deg,
+    var(--meteor-color),
+    var(--meteor-glow) 15%,
+    transparent 100%
+  );
+
+  filter: drop-shadow(0 0 4px var(--meteor-glow));
+
+  animation: singularity-meteor-two 11s linear infinite;
+  animation-delay: 2s;
+}
+
+/* Traiectoria primei stele */
+
+@keyframes singularity-meteor-one {
+  0%, 4% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-35deg);
+  }
+
+  9% {
+    opacity: 1;
+  }
+
+  24% {
+    opacity: .8;
+  }
+
+  35%, 100% {
+    opacity: 0;
+    transform:
+      translate3d(calc(-100vw - 200px), 70vw, 0)
+      rotate(-35deg);
+  }
+}
+
+/* Traiectoria celei de-a doua stele */
+
+@keyframes singularity-meteor-two {
+  0%, 5% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-25deg);
+  }
+
+  10% {
+    opacity: .9;
+  }
+
+  22% {
+    opacity: .65;
+  }
+
+  32%, 100% {
+    opacity: 0;
+    transform:
+      translate3d(calc(-100vw - 140px), 47vw, 0)
+      rotate(-25deg);
+  }
+}
+
+/* Accesibilitate */
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cosmetic-theme="theme-singularity"]
+  #swipe-area::before,
+
+  html[data-cosmetic-theme="theme-singularity"]
+  #swipe-area::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* ============================================================
+   LEGENDARY — GENESIS
+   The Birth of Stars
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-genesis"] {
+  --bg: #f0edff;
+  --bg-soft: #e5e0f7;
+  --surface: #faf8ff;
+  --surface-glass: rgba(248, 246, 255, .86);
+  --border: #cec3ec;
+  --text: #30264e;
+  --text-muted: #74698f;
+
+  --radius: 26px;
+  --radius-sm: 18px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-genesis"] {
+  --bg: #0b0b21;
+  --bg-soft: #211d40;
+  --surface: #211d39;
+  --surface-glass: rgba(25, 22, 49, .85);
+  --border: #484063;
+  --text: #f4f1ff;
+  --text-muted: #c4bddd;
+
+  --shadow: 0 8px 30px rgba(0, 0, 0, .20);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .40);
+}
+html[data-cosmetic-theme="theme-genesis"] #swipe-area {
+  position: relative;
+  background: var(--bg);
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#swipe-area::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 25% 25%,
+      #883de94a,
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 80% 45%,
+      #22c6d14a,
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 30% 85%,
+      #374ac34a,
+      transparent 45%
+    );
+
+  animation: genesis-nebula-drift
+    20s ease-in-out infinite alternate;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#swipe-area::after {
+  content: none;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#swipe-area > .tab,
+
+html[data-cosmetic-theme="theme-genesis"]
+#swipe-area > .workspace-heading {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes genesis-nebula-drift {
+  from {
+    transform: translate3d(-3%, 2%, 0) scale(1);
+  }
+
+  to {
+    transform:
+      translate3d(5%, -4%, 0)
+      rotate(12deg)
+      scale(1.12);
+  }
+}
+
+@keyframes genesis-star-pulse {
+  from {
+    opacity: .25;
+  }
+
+  to {
+    opacity: .85;
+  }
+}
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 186px;
+  padding: 46px 20px 24px;
+
+  border: 1px solid #bba2ff88;
+  border-radius: 30px;
+
+  color: #fff;
+
+  background:
+    radial-gradient(
+      ellipse at 85% 50%,
+      #6353a8,
+      transparent 55%
+    ),
+    linear-gradient(
+      130deg,
+      #30224f,
+      #253b66
+    );
+
+  box-shadow:
+    0 12px 35px #7861ba30,
+    inset 0 1px 0 #ffffff35;
+}
+
+/* Planeta */
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+
+  width: 100px;
+  height: 100px;
+
+  top: 50%;
+  right: 20px;
+
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #f3ffff,
+      #9fe8ff 15%,
+      #9f93ef 36%,
+      #5242a3 65%,
+      #211743 90%
+    );
+
+  box-shadow:
+    0 0 20px #af92ff88,
+    0 0 45px #6ddfff55;
+
+  transform: translateY(-50%);
+
+  animation: genesis-planet-float
+    8s ease-in-out infinite;
+}
+
+/* Orbita luminoasă */
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+
+  inset: auto;
+  top: 50%;
+  right: -4px;
+
+  width: 148px;
+  height: 44px;
+
+  z-index: -1;
+  opacity: .85;
+
+  border-radius: 50%;
+  border: 1.5px solid #c5efff;
+
+  background:
+    radial-gradient(
+      circle at 10% 27%,
+      #ffffff 0 2px,
+      #9deaff 3px,
+      transparent 7px
+    );
+
+  box-shadow:
+    0 0 8px #95dfff66,
+    inset 0 0 8px #c6b6ff44;
+
+  pointer-events: none;
+
+  transform: translateY(-50%) rotate(-28deg);
+
+  animation: genesis-orbit-drift
+    12s ease-in-out infinite alternate;
+}
+
+@keyframes genesis-planet-float {
+  0%, 100% {
+    transform: translateY(-50%);
+  }
+
+  50% {
+    transform: translateY(-56%) scale(1.04);
+  }
+}
+
+@keyframes genesis-orbit-drift {
+  from {
+    transform: translateY(-50%) rotate(-28deg);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(-8deg);
+  }
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-text {
+  position: relative;
+  z-index: 2;
+  padding-right: 100px;
+  max-width: 100%;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-text::before {
+  content: "GENESIS / LEGENDARY";
+  position: absolute;
+  top: -27px;
+  left: 0;
+
+  color: #d7c8ff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-title {
+  color: #fff;
+  max-width: 100%;
+  text-shadow: 0 2px 12px #160e4888;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-eyebrow {
+  background: #ffffff15;
+  border-color: #ffffff40;
+  color: #f4efff;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#tab-home .hero-text::after {
+  content: "THE BIRTH OF STARS";
+  display: block;
+  margin-top: 12px;
+
+  color: #d4c8ff;
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+html[data-cosmetic-theme="theme-genesis"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  border-radius: 26px;
+  border-color: #a38be24a;
+
+  background: var(--surface-glass);
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 #c6b6ff22;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+.quick-action .quick-action-icon {
+  background: #a48bff26;
+  border: 1px solid #a48bff55;
+  color: var(--text);
+  border-radius: 16px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-genesis"]
+.quick-action .quick-action-icon {
+  color: #d8c6ff;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-genesis"]
+.quick-action:nth-child(2) .quick-action-icon {
+  background: #699de62b;
+  border-color: #699de655;
+  color: #b6d7ff;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-genesis"]
+.quick-action:nth-child(3) .quick-action-icon {
+  background: #5acdd52b;
+  border-color: #5acdd555;
+  color: #b0f3f5;
+}
+
+html[data-cosmetic-theme="theme-genesis"] .btn-primary {
+  background: linear-gradient(
+    135deg,
+    #7857c7,
+    #346d9b
+  );
+
+  color: #fff;
+  border: 1px solid #bda7ff66;
+  border-radius: 20px;
+
+  box-shadow:
+    0 5px 20px #9278e233,
+    inset 0 1px 0 #ffffff30;
+}
+
+html[data-cosmetic-theme="theme-genesis"] .tabbar {
+  border-radius: 30px;
+  border-color: #aa91f188;
+
+  box-shadow:
+    0 10px 35px #6d54b333,
+    inset 0 1px 0 #ffffff22;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+.tabbar.ui-dock-ready::before {
+  border-radius: 23px;
+
+  background: linear-gradient(
+    135deg,
+    #7857c7,
+    #346d9b
+  );
+
+  border: 1px solid #c4b0ff66;
+
+  box-shadow:
+    0 0 16px #a58aff55,
+    inset 0 1px 0 #ffffff33;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+.tabbar .tab-btn {
+  border-radius: 23px;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+.tabbar.ui-dock-ready .tab-btn.active,
+html[data-cosmetic-theme="theme-genesis"]
+.tabbar.ui-dock-ready .tab-btn.active small {
+  color: #fff;
+}
+html[data-cosmetic-theme="theme-genesis"] #wallet-pill {
+  border: 1px solid #bda7ff77;
+  border-radius: 18px;
+
+  background:
+    radial-gradient(
+      ellipse at 20% 20%,
+      #8d78ba55,
+      transparent 80%
+    ),
+    #211c3e;
+
+  color: #e0d4ff;
+
+  box-shadow:
+    0 0 18px #9d83ff33,
+    inset 0 1px 0 #ffffff22;
+
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+#wallet-balance {
+  color: #e0d4ff;
+}@media (min-width: 860px) {
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card {
+    min-height: 225px;
+    padding: 54px 32px 32px;
+  }
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::before {
+    width: 150px;
+    height: 150px;
+    right: 55px;
+  }
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::after {
+    width: 220px;
+    height: 65px;
+    right: 20px;
+  }
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-text {
+    padding-right: 230px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-text {
+    padding-right: 65px;
+  }
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::before {
+    right: -10px;
+  }
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::after {
+    right: -34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cosmetic-theme="theme-genesis"]
+  #swipe-area::before,
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #swipe-area::after,
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::before,
+
+  html[data-cosmetic-theme="theme-genesis"]
+  #tab-home .hero-card::after {
+    animation: none;
+  }
+}
+/* ============================================================
+   GENESIS — Living Starfield
+   ============================================================ */
+
+.genesis-starfield {
+  display: none;
+}
+
+html[data-cosmetic-theme="theme-genesis"]
+.genesis-starfield {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Stele luminoase */
+
+.genesis-star {
+  position: absolute;
+  left: var(--star-x);
+  top: var(--star-y);
+
+  color: #e3dcff;
+  font-size: var(--star-size);
+  line-height: 1;
+
+  text-shadow:
+    0 0 5px currentColor,
+    0 0 12px currentColor;
+
+  animation:
+    genesis-star-life
+    var(--star-duration)
+    ease-in-out
+    infinite;
+
+  animation-delay: var(--star-delay);
+}
+
+.genesis-star:nth-child(3n) {
+  color: #9deaff;
+}
+
+.genesis-star:nth-child(5n) {
+  color: #c6a5ff;
+}
+
+/* Praf cosmic */
+
+.genesis-dust {
+  position: absolute;
+
+  left: var(--star-x);
+  top: var(--star-y);
+
+  width: var(--star-size);
+  height: var(--star-size);
+
+  border-radius: 50%;
+  background: #d3c7ff;
+
+  box-shadow: 0 0 5px #9deaff;
+
+  animation:
+    genesis-dust-flow
+    var(--star-duration)
+    ease-in-out
+    infinite alternate;
+
+  animation-delay: var(--star-delay);
+}
+
+@keyframes genesis-star-life {
+  0%, 100% {
+    opacity: .15;
+
+    transform:
+      translate3d(0, 0, 0)
+      scale(.5);
+  }
+
+  50% {
+    opacity: .95;
+
+    transform:
+      translate3d(
+        var(--star-drift-x),
+        var(--star-drift-y),
+        0
+      )
+      scale(1.2);
+  }
+}
+
+@keyframes genesis-dust-flow {
+  from {
+    opacity: .15;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: .8;
+
+    transform: translate3d(
+      var(--star-drift-x),
+      var(--star-drift-y),
+      0
+    );
+  }
+}
+
+/* Light Mode */
+
+html[data-theme="light"][data-cosmetic-theme="theme-genesis"]
+.genesis-star {
+  color: #8264c2;
+  text-shadow: 0 0 5px #a38be255;
+}
+
+html[data-theme="light"][data-cosmetic-theme="theme-genesis"]
+.genesis-dust {
+  background: #9278c9;
+  box-shadow: none;
+}
+
+/* Accesibilitate */
+
+@media (prefers-reduced-motion: reduce) {
+  .genesis-star,
+  .genesis-dust {
+    animation: none;
+    opacity: .35;
+  }
+}
+/* ============================================================
+   LEGENDARY — CELESTIAL CROWN
+   Prestige in Motion
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-celestial-crown"] {
+  --bg: #f5f0e7;
+  --bg-soft: #ece3d4;
+  --surface: #fffaf2;
+  --surface-glass: rgba(255, 250, 242, .90);
+  --border: #d5bea0;
+  --text: #2d241b;
+  --text-muted: #776757;
+
+  --radius: 22px;
+  --radius-sm: 15px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-celestial-crown"] {
+  --bg: #0d1714;
+  --bg-soft: #13211d;
+  --surface: #16211d;
+  --surface-glass: rgba(22, 33, 29, .90);
+  --border: #4f5b44;
+  --text: #f7f0df;
+  --text-muted: #c5bca5;
+
+  --shadow: 0 10px 32px rgba(0, 0, 0, .28);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .42);
+}
+html[data-cosmetic-theme="theme-celestial-crown"] #swipe-area {
+  position: relative;
+  background: var(--bg);
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#swipe-area::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 20% 25%,
+      rgba(100, 148, 112, .18),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 80% 35%,
+      rgba(214, 176, 87, .10),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 30% 80%,
+      rgba(52, 102, 82, .22),
+      transparent 46%
+    ),
+    linear-gradient(
+      120deg,
+      transparent 0%,
+      rgba(255, 220, 150, .05) 22%,
+      transparent 42%,
+      rgba(255, 228, 178, .04) 65%,
+      transparent 100%
+    );
+
+  animation: crown-silk-drift 18s ease-in-out infinite alternate;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#swipe-area::after {
+  content: none;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#swipe-area > .tab,
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#swipe-area > .workspace-heading {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes crown-silk-drift {
+  from {
+    transform: translate3d(-2%, 1%, 0) rotate(0deg) scale(1);
+  }
+
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(5deg) scale(1.08);
+  }
+}
+.crown-particles {
+  display: none;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.crown-particles {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.crown-dust,
+.crown-spark {
+  position: absolute;
+  left: var(--crown-x);
+  top: var(--crown-y);
+  animation-delay: var(--crown-delay);
+  animation-duration: var(--crown-duration);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+.crown-dust {
+  width: var(--crown-size);
+  height: var(--crown-size);
+  border-radius: 50%;
+  background: rgba(255, 224, 158, .75);
+  box-shadow:
+    0 0 8px rgba(255, 214, 124, .32),
+    0 0 14px rgba(255, 214, 124, .20);
+  animation-name: crown-dust-float;
+}
+
+.crown-spark {
+  color: #f4d693;
+  font-size: var(--crown-size);
+  line-height: 1;
+  text-shadow:
+    0 0 8px rgba(255, 217, 140, .65),
+    0 0 18px rgba(255, 217, 140, .30);
+  animation-name: crown-spark-float;
+}
+
+@keyframes crown-dust-float {
+  0%, 100% {
+    opacity: .12;
+    transform: translate3d(0, 0, 0) scale(.8);
+  }
+
+  50% {
+    opacity: .75;
+    transform: translate3d(
+      var(--crown-drift-x),
+      var(--crown-drift-y),
+      0
+    ) scale(1.2);
+  }
+}
+
+@keyframes crown-spark-float {
+  0%, 100% {
+    opacity: .10;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(.7);
+  }
+
+  50% {
+    opacity: .85;
+    transform: translate3d(
+      var(--crown-drift-x),
+      var(--crown-drift-y),
+      0
+    ) rotate(12deg) scale(1.15);
+  }
+}
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 190px;
+  padding: 46px 20px 24px;
+
+  border-radius: 28px;
+  border: 1px solid rgba(198, 168, 101, .45);
+
+  color: #fff8ea;
+
+  background:
+    radial-gradient(
+      ellipse at 82% 50%,
+      rgba(161, 130, 56, .25),
+      transparent 42%
+    ),
+    linear-gradient(
+      135deg,
+      #15211e,
+      #1e3129
+    );
+
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, .25),
+    inset 0 1px 0 rgba(255, 235, 196, .12);
+}
+
+/* Emblema / medalionul */
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+
+  width: 120px;
+  height: 120px;
+
+  top: 50%;
+  right: 18px;
+  z-index: -1;
+
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #fff4cc,
+      #e2c176 24%,
+      #7a6030 55%,
+      #2f2817 82%
+    );
+
+  box-shadow:
+    0 0 18px rgba(235, 200, 120, .28),
+    0 0 34px rgba(235, 200, 120, .12);
+
+  transform: translateY(-50%);
+  animation: crown-medallion-breathe 8s ease-in-out infinite;
+}
+
+/* Coroana */
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-card::after {
+  content: "♛";
+  position: absolute;
+
+  top: 50%;
+  right: 50px;
+  z-index: 0;
+
+  color: #fff1c8;
+  font-size: 52px;
+  line-height: 1;
+
+  text-shadow:
+    0 0 8px rgba(255, 227, 156, .45),
+    0 0 18px rgba(232, 195, 104, .22);
+
+  transform: translateY(-50%);
+  animation: crown-gold-shimmer 6s ease-in-out infinite;
+}
+
+@keyframes crown-medallion-breathe {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+  }
+  50% {
+    transform: translateY(-50%) scale(1.04);
+  }
+}
+
+@keyframes crown-gold-shimmer {
+  0%, 100% {
+    opacity: .88;
+    transform: translateY(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.06);
+  }
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding-right: 120px;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-text::before {
+  content: "CELESTIAL CROWN / LEGENDARY";
+  position: absolute;
+  top: -27px;
+  left: 0;
+
+  color: #dfc88f;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-text::after {
+  content: "ROYAL PRESTIGE EDITION";
+  display: block;
+  margin-top: 12px;
+
+  color: #d7c499;
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-title {
+  color: #fff8ea;
+  max-width: 100%;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .32);
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-eyebrow {
+  background: rgba(255, 245, 222, .08);
+  border-color: rgba(242, 213, 151, .35);
+  color: #f3dfb0;
+}
+html[data-cosmetic-theme="theme-celestial-crown"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  border-radius: 22px;
+  border-color: rgba(188, 163, 109, .34);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 239, 205, .05),
+      transparent 65%
+    ),
+    var(--surface-glass);
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgba(255, 234, 190, .10);
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-celestial-crown"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 223, 164, .035),
+      transparent 65%
+    ),
+    var(--surface-glass);
+}
+
+/* iconurile quick actions */
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.quick-action .quick-action-icon {
+  border-radius: 15px;
+  border: 1px solid rgba(205, 176, 107, .42);
+  background: rgba(98, 81, 41, .16);
+  color: #e7c882;
+  box-shadow: inset 0 1px 0 rgba(255, 234, 190, .12);
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.quick-action:nth-child(2) .quick-action-icon {
+  color: #f0ddb0;
+  background: rgba(120, 92, 38, .15);
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.quick-action:nth-child(3) .quick-action-icon {
+  color: #d8edc5;
+  background: rgba(60, 102, 71, .16);
+}
+
+/* butoane */
+
+html[data-cosmetic-theme="theme-celestial-crown"] .btn-primary {
+  border-radius: 16px;
+  border: 1px solid rgba(214, 185, 114, .50);
+
+  background:
+    linear-gradient(
+      135deg,
+      #7a6130,
+      #b89449,
+      #79602f
+    );
+
+  background-size: 200% 200%;
+  color: #fff8ed;
+
+  box-shadow:
+    0 8px 20px rgba(123, 97, 48, .18),
+    inset 0 1px 0 rgba(255, 239, 205, .18);
+
+  animation: crown-button-sheen 7s ease-in-out infinite;
+}
+
+@keyframes crown-button-sheen {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+html[data-cosmetic-theme="theme-celestial-crown"] #wallet-pill {
+  border: 1px solid rgba(208, 178, 106, .55);
+  border-radius: 16px;
+
+  background:
+    radial-gradient(
+      ellipse at 20% 20%,
+      rgba(130, 104, 46, .45),
+      transparent 80%
+    ),
+    #203028;
+
+  color: #f4ddb0;
+
+  box-shadow:
+    0 0 18px rgba(227, 197, 124, .16),
+    inset 0 1px 0 rgba(255, 238, 200, .14);
+
+  animation: crown-wallet-glow 6s ease-in-out infinite;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#wallet-balance {
+  color: #f4ddb0;
+}
+
+@keyframes crown-wallet-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 18px rgba(227, 197, 124, .12),
+      inset 0 1px 0 rgba(255, 238, 200, .14);
+  }
+  50% {
+    box-shadow:
+      0 0 24px rgba(227, 197, 124, .22),
+      inset 0 1px 0 rgba(255, 238, 200, .18);
+  }
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"] .tabbar {
+  border-radius: 24px;
+  border-color: rgba(205, 176, 107, .45);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, .22),
+    inset 0 1px 0 rgba(255, 234, 190, .12);
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.tabbar.ui-dock-ready::before {
+  border-radius: 16px;
+  border: 1px solid rgba(222, 194, 130, .60);
+
+  background:
+    linear-gradient(
+      135deg,
+      #6d5a2a,
+      #b89449,
+      #6d5a2a
+    );
+
+  background-size: 200% 200%;
+
+  box-shadow:
+    0 0 15px rgba(227, 197, 124, .20),
+    inset 0 1px 0 rgba(255, 240, 205, .16);
+
+  animation: crown-button-sheen 8s ease-in-out infinite;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.tabbar .tab-btn {
+  border-radius: 16px;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.tabbar.ui-dock-ready .tab-btn.active,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.tabbar.ui-dock-ready .tab-btn.active small {
+  color: #fff9ef;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.sidebar-nav .tab-btn.active {
+  background:
+    linear-gradient(
+      135deg,
+      #6d5a2a,
+      #b89449
+    );
+
+  color: #fff8eb;
+  border-radius: 14px;
+}
+html[data-cosmetic-theme="theme-celestial-crown"]
+.section-title,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.card-title,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.workspace-heading h1 {
+  letter-spacing: .01em;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.workspace-heading,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.card,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.quick-action {
+  position: relative;
+}
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+.card::after,
+html[data-cosmetic-theme="theme-celestial-crown"]
+.quick-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 240, 205, .08),
+      transparent 30%,
+      transparent 70%,
+      rgba(255, 240, 205, .04)
+    );
+
+  opacity: .75;
+}
+@media (min-width: 860px) {
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card {
+    min-height: 225px;
+    padding: 54px 32px 32px;
+  }
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::before {
+    width: 150px;
+    height: 150px;
+    right: 38px;
+  }
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::after {
+    right: 83px;
+    font-size: 62px;
+  }
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-text {
+    padding-right: 220px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-text {
+    padding-right: 80px;
+  }
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::before {
+    right: -10px;
+  }
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::after {
+    right: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #swipe-area::before,
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #wallet-pill,
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  .btn-primary,
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  .tabbar.ui-dock-ready::before,
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::before,
+
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::after,
+
+  .crown-dust,
+  .crown-spark {
+    animation: none;
+  }
+}
+/* CELESTIAL CROWN — Emblem positioning fix */
+
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-card::after {
+  inset: auto;
+
+  top: 50%;
+  right: 18px;
+
+  width: 120px;
+  height: 120px;
+
+  display: grid;
+  place-items: center;
+
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+
+  content: "♛";
+  color: #fff2c2;
+  font-size: 64px;
+
+  z-index: 0;
+  pointer-events: none;
+
+  text-shadow:
+    0 2px 3px #59401c,
+    0 0 12px #ffe4a477;
+
+  transform: translateY(-50%);
+}
+html[data-cosmetic-theme="theme-celestial-crown"]
+#tab-home .hero-card::before {
+  background:
+    radial-gradient(
+      circle,
+      #284b38 0%,
+      #142b20 57%,
+      #d8ba72 59%,
+      #745526 62%,
+      #f6dfa3 65%,
+      #b18b45 68%,
+      #55401f 71%,
+      transparent 72%
+    );
+
+  box-shadow: none;
+
+  filter: drop-shadow(0 0 12px #d8ba7244);
+}@media (min-width: 860px) {
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::after {
+    width: 150px;
+    height: 150px;
+    right: 38px;
+    font-size: 80px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-cosmetic-theme="theme-celestial-crown"]
+  #tab-home .hero-card::after {
+    right: -10px;
+  }
+}
+/* ============================================================
+   LEGENDARY — CYBER PROTOCOL
+   Neural Interface Edition
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-cyber-protocol"] {
+  --bg: #e8f4f6;
+  --bg-soft: #d7e9ed;
+  --surface: #f5fcfd;
+  --surface-glass: rgba(245, 252, 253, .92);
+  --border: #9ac5ce;
+  --text: #13343e;
+  --text-muted: #54717c;
+
+  --radius: 12px;
+  --radius-sm: 6px;
+
+  --cyber-cyan: #008ca3;
+  --cyber-green: #16875a;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-cyber-protocol"] {
+  --bg: #050b12;
+  --bg-soft: #10232d;
+  --surface: #0c1923;
+  --surface-glass: rgba(12, 25, 35, .92);
+  --border: #214653;
+  --text: #dbfcff;
+  --text-muted: #94b5c0;
+
+  --cyber-cyan: #00e5ff;
+  --cyber-green: #39ff88;
+
+  --shadow: 0 8px 28px #00000044;
+  --shadow-lg: 0 24px 60px #00000066;
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#swipe-area {
+  position: relative;
+
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--cyber-cyan) 7%, transparent) 1px,
+      transparent 1px
+    ) 0 0 / 36px 36px,
+
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--cyber-cyan) 7%, transparent) 1px,
+      transparent 1px
+    ) 0 0 / 36px 36px,
+
+    radial-gradient(
+      ellipse at 85% 15%,
+      #008ca31a,
+      transparent 60%
+    ),
+
+    var(--bg);
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#swipe-area > .tab,
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#swipe-area > .workspace-heading {
+  position: relative;
+  z-index: 1;
+}
+
+/* Layer-ul circuitelor */
+
+.cyber-circuit-layer {
+  display: none;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.cyber-circuit-layer {
+  display: block;
+  position: fixed;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cyber-circuit-base {
+  fill: none;
+  stroke: var(--cyber-cyan);
+  stroke-width: 1;
+  opacity: .20;
+  vector-effect: non-scaling-stroke;
+}
+
+.cyber-circuit-pulse {
+  fill: none;
+  stroke: var(--cyber-cyan);
+  stroke-width: 2;
+  stroke-linecap: round;
+
+  stroke-dasharray: 4 96;
+  vector-effect: non-scaling-stroke;
+
+  filter: drop-shadow(0 0 4px var(--cyber-cyan));
+
+  animation:
+    cyber-data-flow
+    var(--pulse-duration, 7s)
+    linear infinite;
+
+  animation-delay: var(--pulse-delay, 0s);
+}
+
+.cyber-circuit-pulse.green {
+  stroke: var(--cyber-green);
+  filter: drop-shadow(0 0 4px var(--cyber-green));
+}
+
+@keyframes cyber-data-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Undă luminoasă prin fundal */
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#swipe-area::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+
+  background:
+    linear-gradient(
+      110deg,
+      transparent 30%,
+      #00e5ff08 48%,
+      #00e5ff13 50%,
+      transparent 70%
+    );
+
+  background-size: 250% 100%;
+
+  animation: cyber-background-sweep 16s linear infinite;
+}
+
+@keyframes cyber-background-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 190px;
+  padding: 46px 20px 24px;
+
+  border: 1px solid #00e5ff77;
+  border-radius: 4px 24px 4px 24px;
+
+  color: #e9ffff;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 5px,
+      #00e5ff06 5px 6px
+    ),
+
+    radial-gradient(
+      ellipse at 85% 50%,
+      #07617866,
+      transparent 55%
+    ),
+
+    linear-gradient(
+      135deg,
+      #07131d,
+      #102a36
+    );
+
+  box-shadow:
+    0 12px 30px #00000044,
+    inset 0 0 24px #00e5ff09;
+}
+
+/* Inel exterior */
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 18px;
+
+  width: 124px;
+  height: 124px;
+
+  z-index: 0;
+  pointer-events: none;
+
+  background: none;
+  border: 2px dashed #00e5ffaa;
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 15px #00e5ff33,
+    inset 0 0 12px #00e5ff22;
+
+  animation: cyber-reactor-spin 22s linear infinite;
+}
+
+/* Inel interior */
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 30px;
+
+  width: 100px;
+  height: 100px;
+
+  z-index: 0;
+  opacity: 1;
+  pointer-events: none;
+
+  background: none;
+
+  border: 3px solid transparent;
+  border-top-color: #39ff88;
+  border-bottom-color: #39ff88;
+  border-radius: 50%;
+
+  box-shadow: 0 0 9px #39ff8822;
+
+  animation: cyber-reactor-spin 10s linear infinite reverse;
+}
+
+@keyframes cyber-reactor-spin {
+  from {
+    transform: translateY(-50%) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(360deg);
+  }
+}
+
+/* Nucleul energetic */
+
+.cyber-reactor-core {
+  display: none;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.cyber-reactor-core {
+  display: block;
+  position: absolute;
+
+  top: 50%;
+  right: 54px;
+
+  width: 52px;
+  height: 52px;
+
+  z-index: 0;
+  pointer-events: none;
+
+  transform: translateY(-50%);
+
+  filter: drop-shadow(0 0 12px #00e5ff99);
+}
+
+.cyber-reactor-core::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 25%
+  );
+
+  background:
+    radial-gradient(
+      circle,
+      #ffffff 0%,
+      #b9ffff 15%,
+      #00e5ff 35%,
+      #087d91 65%,
+      #10343f 100%
+    );
+
+  animation: cyber-core-energy 3.5s ease-in-out infinite;
+}
+
+@keyframes cyber-core-energy {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: .65;
+    transform: scale(.88);
+  }
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding-right: 120px;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-text::before {
+  content: "CYBER PROTOCOL / LEGENDARY";
+
+  position: absolute;
+  top: -27px;
+  left: 0;
+
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .10em;
+
+  color: #67ebf6;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-text::after {
+  content: "● SYSTEM ONLINE";
+
+  display: block;
+  margin-top: 12px;
+
+  color: #39ff88;
+
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: .12em;
+
+  animation: cyber-status-pulse 4s ease-in-out infinite;
+}
+
+@keyframes cyber-status-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .55;
+  }
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-title {
+  color: #e9ffff;
+  max-width: 100%;
+  text-shadow: 0 0 14px #00e5ff33;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .hero-eyebrow {
+  border-radius: 3px 10px 3px 10px;
+  border-color: #00e5ff44;
+  background: #00e5ff0d;
+  color: #b6f5ff;
+
+  font-family: ui-monospace, monospace;
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  position: relative;
+
+  border-radius: 4px 16px 4px 16px;
+  border-color: color-mix(
+    in srgb,
+    var(--cyber-cyan) 30%,
+    transparent
+  );
+
+  background:
+    linear-gradient(
+      145deg,
+      #00e5ff05,
+      transparent 65%
+    ),
+    var(--surface-glass);
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 #00e5ff12;
+}
+
+/* Impuls luminos deasupra cardurilor */
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#tab-home .home-focus-grid .card {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--cyber-cyan),
+      transparent
+    ),
+
+    linear-gradient(
+      145deg,
+      #00e5ff05,
+      transparent
+    );
+
+  background-size:
+    60px 1px,
+    100% 100%;
+
+  background-repeat: no-repeat;
+  background-color: var(--surface-glass);
+
+  animation: cyber-card-signal 8s linear infinite;
+}
+
+@keyframes cyber-card-signal {
+  0% {
+    background-position: -60px 0, center;
+  }
+
+  30%, 100% {
+    background-position: calc(100% + 60px) 0, center;
+  }
+}
+
+/* Quick actions */
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.quick-action .quick-action-icon {
+  border-radius: 3px 12px 3px 12px;
+
+  background: #00e5ff12;
+  border: 1px solid #00e5ff55;
+  color: var(--cyber-cyan);
+
+  box-shadow: inset 0 0 10px #00e5ff11;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.quick-action:nth-child(2) .quick-action-icon {
+  background: #39ff8812;
+  color: var(--cyber-green);
+  border-color: #39ff8855;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.quick-action:nth-child(3) .quick-action-icon {
+  background: #51aaff12;
+  color: var(--cyber-cyan);
+  border-color: #51aaff55;
+}
+
+@media (hover: hover) {
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .quick-action:hover {
+    border-color: var(--cyber-cyan);
+
+    box-shadow:
+      0 0 18px #00e5ff22,
+      inset 0 0 12px #00e5ff0a;
+  }
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.btn-primary {
+  border-radius: 4px 12px 4px 12px;
+  border: 1px solid #00e5ff88;
+
+  background:
+    linear-gradient(
+      110deg,
+      #075064,
+      #087786,
+      #075064
+    );
+
+  background-size: 200% 100%;
+  color: #f0ffff;
+
+  box-shadow:
+    0 5px 18px #00e5ff18,
+    inset 0 0 12px #00e5ff15;
+
+  animation: cyber-button-energy 7s ease-in-out infinite;
+}
+
+@keyframes cyber-button-energy {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#wallet-pill {
+  border-radius: 3px 13px 3px 13px;
+  border: 1px solid #00e5ff88;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 4px,
+      #00e5ff09 4px 5px
+    ),
+    #0a2933;
+
+  color: #a6faff;
+
+  box-shadow:
+    0 0 16px #00e5ff22,
+    inset 0 0 14px #00e5ff11;
+
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+#wallet-balance {
+  color: #b8ffff;
+  font-family: ui-monospace, monospace;
+}
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar {
+  border-radius: 4px 20px 4px 20px;
+  border-color: #00e5ff77;
+
+  box-shadow:
+    0 12px 32px #00000033,
+    inset 0 0 18px #00e5ff0b;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar.ui-dock-ready::before {
+  border-radius: 3px 12px 3px 12px;
+  border: 1px solid #00e5ff;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 4px,
+      #00e5ff10 4px 5px
+    ),
+    linear-gradient(
+      135deg,
+      #075064,
+      #10323e
+    );
+
+  box-shadow:
+    0 0 15px #00e5ff33,
+    inset 0 0 12px #00e5ff22;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar .tab-btn {
+  border-radius: 3px 12px 3px 12px;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar.ui-dock-ready .tab-btn.active,
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar.ui-dock-ready .tab-btn.active small {
+  color: #c6ffff;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.tabbar .tab-btn.active .study-nav-svg {
+  filter: drop-shadow(0 0 4px #00e5ff88);
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+.sidebar-nav .tab-btn.active {
+  border-radius: 3px 12px 3px 12px;
+  border: 1px solid #00e5ff55;
+
+  background:
+    linear-gradient(
+      135deg,
+      #075064,
+      #10323e
+    );
+
+  color: #c6ffff;
+}
+
+html[data-cosmetic-theme="theme-cyber-protocol"]
+:is(.workspace-kicker, .sidebar-caption) {
+  font-family: ui-monospace, monospace;
+  letter-spacing: .15em;
+}
+@media (min-width: 860px) {
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card {
+    min-height: 225px;
+    padding: 54px 32px 32px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::before {
+    width: 164px;
+    height: 164px;
+    right: 38px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::after {
+    width: 132px;
+    height: 132px;
+    right: 54px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .cyber-reactor-core {
+    width: 68px;
+    height: 68px;
+    right: 86px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-text {
+    padding-right: 220px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-text {
+    padding-right: 75px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::before {
+    right: -15px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::after {
+    right: -3px;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .cyber-reactor-core {
+    right: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #swipe-area::before,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .hero-text::after,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .cyber-circuit-pulse,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .cyber-reactor-core::before,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  .btn-primary,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .home-focus-grid .card {
+    animation: none;
+  }
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::before,
+
+  html[data-cosmetic-theme="theme-cyber-protocol"]
+  #tab-home .hero-card::after {
+    animation: none;
+    transform: translateY(-50%);
+  }
+}
+/* ============================================================
+   RARE — NEPTUNE
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-neptune"]
+#app .hero-card {
+  background:
+    radial-gradient(
+      ellipse at 85% 50%,
+      #2868bd,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #071631,
+      #153d87
+    );
+
+  border: 1px solid #54bcff55;
+
+  box-shadow:
+    0 12px 30px #174c9c33,
+    inset 0 1px 0 #92cfff22;
+}
+
+/* Planetă albastră decorativă */
+
+html[data-cosmetic-theme="theme-neptune"]
+#app .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 12px;
+
+  width: 110px;
+  height: 110px;
+
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #b2dfff,
+      #429de8 25%,
+      #235ab5 55%,
+      #0a214d 90%
+    );
+
+  box-shadow: 0 0 25px #54bcff44;
+
+  transform: translateY(-50%);
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-neptune"]
+#app .hero-card::after {
+  content: none;
+}
+
+html[data-cosmetic-theme="theme-neptune"]
+#app .hero-title {
+  color: #f0f8ff;
+  text-shadow: 0 2px 10px #07163188;
+}
+
+html[data-cosmetic-theme="theme-neptune"]
+#wallet-pill {
+  border-color: #54bcff55;
+  background: linear-gradient(135deg, #17345b, #10243d);
+  color: #b6deff;
+}
+
+html[data-cosmetic-theme="theme-neptune"]
+#wallet-balance {
+  color: #b6deff;
+}
+/* ============================================================
+   RARE — SAKURA
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-sakura"]
+#app .hero-card {
+  background:
+    radial-gradient(
+      ellipse at 85% 25%,
+      #ffc1db55,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #723b66,
+      #b76c98
+    );
+
+  border: 1px solid #ffc1db88;
+
+  box-shadow:
+    0 12px 30px #d87eb933,
+    inset 0 1px 0 #ffffff25;
+}
+
+/* Floare decorativă Sakura */
+
+html[data-cosmetic-theme="theme-sakura"]
+#app .hero-card::before {
+  content: "❀";
+
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 14px;
+
+  width: 100px;
+  height: 100px;
+
+  display: grid;
+  place-items: center;
+
+  background: none;
+  border: none;
+
+  color: #ffc1db;
+  font-size: 105px;
+  line-height: 1;
+
+  opacity: .8;
+  pointer-events: none;
+
+  text-shadow:
+    0 0 20px #ffc1db55;
+
+  transform: translateY(-50%) rotate(-15deg);
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-sakura"]
+#app .hero-card::after {
+  content: none;
+}
+
+html[data-cosmetic-theme="theme-sakura"]
+#app .hero-title {
+  color: #fff5fa;
+}
+
+html[data-cosmetic-theme="theme-sakura"]
+#wallet-pill {
+  border-color: #ffc1db66;
+  background: linear-gradient(135deg, #653750, #39243a);
+  color: #ffd1e5;
+}
+
+html[data-cosmetic-theme="theme-sakura"]
+#wallet-balance {
+  color: #ffd1e5;
+}
+/* ============================================================
+   RARE — CRIMSON ORBIT
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#app .hero-card {
+  background:
+    radial-gradient(
+      ellipse at 85% 50%,
+      #b62d5066,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #210c1c,
+      #62162d
+    );
+
+  border: 1px solid #ff648366;
+
+  box-shadow:
+    0 12px 30px #af254e33,
+    inset 0 1px 0 #ff648322;
+}
+
+/* Nucleu energetic */
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#app .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 22px;
+
+  width: 85px;
+  height: 85px;
+
+  border-radius: 50%;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #ffd0da,
+      #ff6483 20%,
+      #af254e 50%,
+      #3d1025 90%
+    );
+
+  box-shadow: 0 0 24px #ff648355;
+
+  transform: translateY(-50%);
+  animation: none;
+}
+
+/* Inel orbital */
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#app .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: -3px;
+
+  width: 135px;
+  height: 39px;
+
+  border-radius: 50%;
+  border: 1.5px solid #ff9aafaa;
+
+  background: none;
+  pointer-events: none;
+
+  opacity: .85;
+  box-shadow: 0 0 10px #ff648344;
+
+  transform: translateY(-50%) rotate(-30deg);
+  animation: none;
+}
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#app .hero-title {
+  color: #fff2f5;
+}
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#wallet-pill {
+  border-color: #ff648366;
+  background: linear-gradient(135deg, #651c37, #32101f);
+  color: #ffbbcb;
+}
+
+html[data-cosmetic-theme="theme-crimson-orbit"]
+#wallet-balance {
+  color: #ffbbcb;
+}
+/* RARE — Shared responsive layout */
+
+html:is(
+  [data-cosmetic-theme="theme-neptune"],
+  [data-cosmetic-theme="theme-sakura"],
+  [data-cosmetic-theme="theme-crimson-orbit"]
+) #app .hero-text {
+  position: relative;
+  z-index: 2;
+
+  max-width: 100%;
+  padding-right: 95px;
+}
+
+html:is(
+  [data-cosmetic-theme="theme-neptune"],
+  [data-cosmetic-theme="theme-sakura"],
+  [data-cosmetic-theme="theme-crimson-orbit"]
+) #app .hero-title {
+  max-width: 100%;
+}
+
+@media (min-width: 860px) {
+  html:is(
+    [data-cosmetic-theme="theme-neptune"],
+    [data-cosmetic-theme="theme-sakura"],
+    [data-cosmetic-theme="theme-crimson-orbit"]
+  ) #app .hero-text {
+    padding-right: 160px;
+  }
+}
+
+@media (max-width: 360px) {
+  html:is(
+    [data-cosmetic-theme="theme-neptune"],
+    [data-cosmetic-theme="theme-sakura"],
+    [data-cosmetic-theme="theme-crimson-orbit"]
+  ) #app .hero-text {
+    padding-right: 65px;
+  }
+}
+/* ============================================================
+   EPIC — AURORA
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-aurora"] {
+  --bg: #edf8f5;
+  --bg-soft: #dceee8;
+  --surface: #f9fffc;
+  --surface-glass: #f9fffcf0;
+  --border: #bbdcd2;
+  --text: #173c34;
+  --text-muted: #54796e;
+  --radius: 25px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-aurora"] {
+  --bg: #071a20;
+  --bg-soft: #102d32;
+  --surface: #10272d;
+  --surface-glass: #10272df0;
+  --border: #25504c;
+  --text: #e0fff3;
+  --text-muted: #a0c6be;
+}
+
+/* Fundal static */
+
+html[data-cosmetic-theme="theme-aurora"] #swipe-area {
+  background:
+    radial-gradient(
+      ellipse at 10% 0%,
+      #25b98d22,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 95% 70%,
+      #248fbc22,
+      transparent 60%
+    ),
+    var(--bg);
+}
+
+/* Hero Card */
+
+html[data-cosmetic-theme="theme-aurora"]
+#tab-home .hero-card {
+  background:
+    radial-gradient(
+      ellipse at 80% 10%,
+      #228b70,
+      transparent 65%
+    ),
+    linear-gradient(135deg, #08251e, #123a50);
+
+  border: 1px solid #55dfb666;
+  border-radius: 28px;
+  min-height: 155px;
+
+  box-shadow: 0 12px 30px #147a6533;
+}
+
+/* Unda aurorală */
+
+html[data-cosmetic-theme="theme-aurora"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 20%;
+  right: -25%;
+
+  width: 110%;
+  height: 110px;
+
+  border-radius: 50%;
+  border-top: 14px solid #7dffbd99;
+
+  background: none;
+  box-shadow:
+    0 -8px 24px #35ffb477,
+    inset 0 9px 22px #35ffb444;
+
+  transform: rotate(-24deg);
+  animation: epic-aurora-wave 9s ease-in-out infinite alternate;
+
+  pointer-events: none;
+}
+
+html[data-cosmetic-theme="theme-aurora"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 43%;
+  right: -20%;
+
+  width: 105%;
+  height: 100px;
+
+  border-radius: 50%;
+  border-top: 8px solid #4acbff88;
+
+  background: none;
+  box-shadow: 0 -6px 20px #4acbff66;
+
+  transform: rotate(-24deg);
+  animation: epic-aurora-wave 12s ease-in-out infinite alternate-reverse;
+  opacity: .8;
+}
+
+@keyframes epic-aurora-wave {
+  from {
+    transform: rotate(-24deg) translateY(0);
+    opacity: .85;
+  }
+
+  to {
+    transform: rotate(-12deg) translateY(12px);
+    opacity: .45;
+  }
+}
+/* ============================================================
+   EPIC — SOLAR FLARE
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-solar-flare"] {
+  --bg: #fff3e5;
+  --bg-soft: #f5e1cb;
+  --surface: #fffaf3;
+  --surface-glass: #fffaf3f0;
+  --border: #e3c2a1;
+  --text: #492c1b;
+  --text-muted: #89674f;
+  --radius: 20px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-solar-flare"] {
+  --bg: #1b100c;
+  --bg-soft: #332016;
+  --surface: #281a14;
+  --surface-glass: #281a14f0;
+  --border: #65412a;
+  --text: #fff0db;
+  --text-muted: #c5a58b;
+}
+
+/* Fundal static */
+
+html[data-cosmetic-theme="theme-solar-flare"] #swipe-area {
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      #f9731633,
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      #f9731605 0 1px,
+      transparent 1px 12px
+    ),
+    var(--bg);
+}
+
+html[data-cosmetic-theme="theme-solar-flare"]
+#tab-home .hero-card {
+  background:
+    radial-gradient(
+      ellipse at 85% 50%,
+      #c9571a,
+      transparent 55%
+    ),
+    linear-gradient(135deg, #32120a, #702b13);
+
+  border: 1px solid #ffb34e88;
+  border-radius: 22px;
+  min-height: 155px;
+
+  box-shadow: 0 12px 30px #d65a2633;
+}
+
+/* Soare incandescent */
+
+html[data-cosmetic-theme="theme-solar-flare"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 20px;
+  width: 95px;
+  height: 95px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #fffbd4,
+      #ffcf69 25%,
+      #ff941e 50%,
+      #db4811 85%
+    );
+
+  box-shadow:
+    0 0 20px #ffb34e88,
+    0 0 45px #f9731655;
+
+  transform: translateY(-50%);
+  animation: epic-solar-pulse 6s ease-in-out infinite;
+}
+
+/* Coroana solară */
+
+html[data-cosmetic-theme="theme-solar-flare"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 8px;
+
+  width: 119px;
+  height: 119px;
+
+  border-radius: 50%;
+  border: 1px dashed #ffc96a99;
+
+  background: none;
+  opacity: .85;
+
+  animation: epic-solar-rotate 22s linear infinite;
+}
+
+@keyframes epic-solar-pulse {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+  }
+
+  50% {
+    transform: translateY(-50%) scale(1.07);
+  }
+}
+
+@keyframes epic-solar-rotate {
+  from {
+    transform: translateY(-50%) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(360deg);
+  }
+}
+/* ============================================================
+   EPIC — QUANTUM
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-quantum"] {
+  --bg: #eaf5ee;
+  --bg-soft: #d7eade;
+  --surface: #f6fdf8;
+  --surface-glass: #f6fdf8f0;
+  --border: #a4cdb0;
+  --text: #183c26;
+  --text-muted: #52775d;
+  --radius: 12px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-quantum"] {
+  --bg: #06160e;
+  --bg-soft: #102b1c;
+  --surface: #0e2117;
+  --surface-glass: #0e2117f0;
+  --border: #28523a;
+  --text: #d9ffe6;
+  --text-muted: #94bca0;
+}
+
+/* Grilă digitală statică */
+
+html[data-cosmetic-theme="theme-quantum"] #swipe-area {
+  background:
+    linear-gradient(
+      #38b76b12 1px,
+      transparent 1px
+    ) 0 0 / 30px 30px,
+
+    linear-gradient(
+      90deg,
+      #38b76b12 1px,
+      transparent 1px
+    ) 0 0 / 30px 30px,
+
+    radial-gradient(
+      ellipse at 90% 0%,
+      #22c55e22,
+      transparent 60%
+    ),
+
+    var(--bg);
+}
+
+html[data-cosmetic-theme="theme-quantum"]
+#tab-home .hero-card {
+  background:
+    linear-gradient(
+      #4aff9812 1px,
+      transparent 1px
+    ) 0 0 / 22px 22px,
+
+    linear-gradient(
+      90deg,
+      #4aff9812 1px,
+      transparent 1px
+    ) 0 0 / 22px 22px,
+
+    radial-gradient(
+      ellipse at 80% 50%,
+      #18693b,
+      transparent 60%
+    ),
+
+    #071b12;
+
+  border: 1px solid #50ed9077;
+  border-radius: 5px 20px 5px 20px;
+  min-height: 155px;
+
+  box-shadow: 0 12px 28px #16a34a22;
+}
+
+/* Nucleul atomic */
+
+html[data-cosmetic-theme="theme-quantum"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 16px;
+  width: 112px;
+  height: 112px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      #e4ffeb 0 5%,
+      #5aff96 6% 10%,
+      #25ee7755 13%,
+      transparent 30%
+    );
+
+  border: 1px dashed #50ed9077;
+  box-shadow: 0 0 15px #22c55e22;
+
+  transform: translateY(-50%);
+  animation: none;
+}
+
+/* Orbite atomice */
+
+html[data-cosmetic-theme="theme-quantum"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 16px;
+  width: 112px;
+  height: 112px;
+
+  border: none;
+
+  background:
+    radial-gradient(
+      ellipse 48% 19% at center,
+      transparent 91%,
+      #75ffb0 95%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 19% 48% at center,
+      transparent 91%,
+      #75ffb0 95%,
+      transparent 100%
+    );
+
+  border-radius: 50%;
+  opacity: 1;
+
+  animation: epic-quantum-spin 14s linear infinite;
+}
+
+@keyframes epic-quantum-spin {
+  from {
+    transform: translateY(-50%) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(360deg);
+  }
+}
+/* ============================================================
+   EPIC — OBSIDIAN
+   ============================================================ */
+
+html[data-cosmetic-theme="theme-obsidian"] {
+  --bg: #e9ebee;
+  --bg-soft: #dce0e5;
+  --surface: #f7f8fa;
+  --surface-glass: #f7f8faf0;
+  --border: #bdc3cc;
+  --text: #242830;
+  --text-muted: #626b78;
+  --radius: 12px;
+}
+
+html[data-theme="dark"][data-cosmetic-theme="theme-obsidian"] {
+  --bg: #0a0b0e;
+  --bg-soft: #1b1e24;
+  --surface: #15171c;
+  --surface-glass: #15171cf0;
+  --border: #363b44;
+  --text: #eef0f4;
+  --text-muted: #a3aab6;
+}
+
+/* Textură metalică statică */
+
+html[data-cosmetic-theme="theme-obsidian"] #swipe-area {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      #939aa508 0 1px,
+      transparent 1px 5px
+    ),
+
+    radial-gradient(
+      ellipse at 80% 0%,
+      #939aa51c,
+      transparent 60%
+    ),
+
+    var(--bg);
+}
+
+html[data-cosmetic-theme="theme-obsidian"]
+#tab-home .hero-card {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      #ffffff06 0 1px,
+      transparent 1px 5px
+    ),
+
+    linear-gradient(
+      130deg,
+      #0a0b0e,
+      #333841,
+      #14161b
+    );
+
+  border: 1px solid #89919d88;
+  border-radius: 12px;
+  min-height: 155px;
+
+  box-shadow:
+    0 12px 30px #00000033,
+    inset 0 1px 0 #ffffff26;
+}
+
+/* Cristal fațetat */
+
+html[data-cosmetic-theme="theme-obsidian"]
+#tab-home .hero-card::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 22px;
+  width: 100px;
+  height: 100px;
+
+  border-radius: 0;
+
+  clip-path: polygon(
+    50% 0,
+    95% 25%,
+    100% 65%,
+    50% 100%,
+    0 65%,
+    5% 25%
+  );
+
+  background:
+    conic-gradient(
+      from 25deg,
+      #16191e,
+      #777e8a,
+      #272c32,
+      #a5acb4,
+      #343941,
+      #15171b
+    );
+
+  transform: translateY(-50%);
+  animation: none;
+}
+
+/* Reflexie în cristal */
+
+html[data-cosmetic-theme="theme-obsidian"]
+#tab-home .hero-card::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+
+  top: 50%;
+  right: 22px;
+  width: 100px;
+  height: 100px;
+
+  clip-path: polygon(
+    50% 0,
+    95% 25%,
+    100% 65%,
+    50% 100%,
+    0 65%,
+    5% 25%
+  );
+
+  border-radius: 0;
+  border: none;
+
+  background:
+    linear-gradient(
+      115deg,
+      transparent 30%,
+      #ffffff77 50%,
+      transparent 70%
+    );
+
+  background-size: 250% 100%;
+
+  opacity: .8;
+  transform: translateY(-50%);
+
+  animation: epic-obsidian-shine 7s ease-in-out infinite;
+}
+
+@keyframes epic-obsidian-shine {
+  0%, 100% {
+    background-position: 100% 0;
+  }
+
+  45%, 60% {
+    background-position: -100% 0;
+  }
+}/* ============================================================
+   EPIC — Shared interface styling
+   ============================================================ */
+
+html[data-theme-rarity="epic"] {
+  --epic-border: color-mix(
+    in srgb,
+    var(--primary) 40%,
+    var(--border)
+  );
+}
+
+html[data-theme-rarity="epic"]
+:is(.card, .quick-action, .category-card, .period-card) {
+  border-radius: var(--radius);
+  border-color: var(--epic-border);
+
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 65%
+    ),
+    var(--surface);
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 #ffffff0d;
+}
+
+html[data-theme-rarity="epic"]
+.quick-action .quick-action-icon {
+  color: var(--primary-dark);
+
+  border: 1px solid var(--epic-border);
+
+  background: color-mix(
+    in srgb,
+    var(--accent) 16%,
+    var(--surface)
+  );
+
+  border-radius: var(--radius-sm);
+}
+
+html[data-theme="dark"][data-theme-rarity="epic"]
+.quick-action .quick-action-icon {
+  color: var(--primary-light);
+}
+
+/* Butoane */
+
+html[data-theme-rarity="epic"] .btn-primary {
+  border-radius: var(--radius-sm);
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--primary),
+      var(--primary-dark)
+    );
+
+  border: 1px solid var(--epic-border);
+  color: #fff;
+}
+
+/* Portofel */
+
+html[data-theme-rarity="epic"] #wallet-pill {
+  border: 1px solid var(--epic-border);
+  border-radius: var(--radius-sm);
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--primary-dark),
+      #152027
+    );
+
+  color: #fff;
+  animation: none;
+}
+
+html[data-theme-rarity="epic"] #wallet-balance {
+  color: #fff;
+}
+
+/* Navigare */
+
+html[data-theme-rarity="epic"] .tabbar {
+  border-color: var(--epic-border);
+  border-radius: var(--radius);
+
+  box-shadow:
+    0 10px 28px #00000022,
+    inset 0 1px 0 #ffffff15;
+}
+
+html[data-theme-rarity="epic"]
+.tabbar.ui-dock-ready::before {
+  border-radius: var(--radius-sm);
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--primary),
+      var(--primary-dark)
+    );
+
+  border: 1px solid var(--epic-border);
+}
+
+html[data-theme-rarity="epic"] .tabbar .tab-btn {
+  border-radius: var(--radius-sm);
+}
+
+/* Reacție la interacțiune */
+
+@media (hover: hover) {
+  html[data-theme-rarity="epic"]
+  .quick-action:hover {
+    border-color: var(--primary);
+
+    box-shadow: 0 0 16px
+      color-mix(
+        in srgb,
+        var(--accent) 20%,
+        transparent
+      );
+  }
+}
+
+/* Spațiu rezervat pentru emblemă */
+
+html[data-theme-rarity="epic"]
+#tab-home .hero-text {
+  position: relative;
+  z-index: 2;
+
+  max-width: 100%;
+  padding-right: 100px;
+}
+
+html[data-theme-rarity="epic"]
+#tab-home .hero-title {
+  color: #fff;
+  max-width: 100%;
+  text-shadow: 0 2px 10px #00000066;
+}
+
+/* Aurora nu are emblemă separată */
+
+html[data-cosmetic-theme="theme-aurora"]
+#tab-home .hero-text {
+  padding-right: 0;
+}
+
+/* Ecrane mari */
+
+@media (min-width: 860px) {
+  html[data-theme-rarity="epic"]
+  #tab-home .hero-card {
+    min-height: 185px;
+  }
+
+  html[data-theme-rarity="epic"]
+  #tab-home .hero-text {
+    padding-right: 150px;
+  }
+
+  html[data-cosmetic-theme="theme-aurora"]
+  #tab-home .hero-text {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-theme-rarity="epic"]
+  #tab-home .hero-text {
+    padding-right: 80px;
+  }
+
+  html[data-cosmetic-theme="theme-aurora"]
+  #tab-home .hero-text {
+    padding-right: 0;
+  }
+}
+
+/* Accesibilitate */
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme-rarity="epic"]
+  #tab-home .hero-card::before,
+
+  html[data-theme-rarity="epic"]
+  #tab-home .hero-card::after {
+    animation: none;
+  }
+
+  html[data-cosmetic-theme="theme-solar-flare"]
+  #tab-home .hero-card::after,
+
+  html[data-cosmetic-theme="theme-quantum"]
+  #tab-home .hero-card::after {
+    transform: translateY(-50%);
+  }
+}
+/* ============================================================
+   ORBIVYX — BACKGROUND ANIMATION PAUSE
+   ============================================================ */
+
+html.orbivyx-background #app,
+html.orbivyx-background #app *,
+html.orbivyx-background #app *::before,
+html.orbivyx-background #app *::after {
+  animation-play-state: paused !important;
+}

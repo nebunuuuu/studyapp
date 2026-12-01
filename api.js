@@ -12,6 +12,9 @@ const path = require("path");
 const fs = require("fs");
 const https = require("https");
 const http = require("http");
+const dns = require("node:dns").promises;
+const net = require("node:net");
+const ipaddr = require("ipaddr.js");
 const db = require("./db");
 const { authMiddleware, publicUser } = require("./auth");
 
@@ -77,7 +80,38 @@ router.put("/settings", async (req, res) => {
   } = req.body;
 
   const patch = {};
-  if (moodleIcsUrl !== undefined) patch.moodle_ics_url = moodleIcsUrl || null;
+  if (moodleIcsUrl !== undefined) {
+
+  if (!moodleIcsUrl) {
+
+    patch.moodle_ics_url = null;
+
+  } else {
+
+    try {
+
+      if (
+        typeof moodleIcsUrl !== "string" ||
+        moodleIcsUrl.length > 4096
+      ) {
+        throw new Error("URL-ul Moodle nu este valid.");
+      }
+
+      const validatedUrl = validateMoodleUrl(
+        moodleIcsUrl.trim()
+      );
+
+      patch.moodle_ics_url = validatedUrl.href;
+
+    } catch (error) {
+
+      return res.status(400).json({
+        error: error.message
+      });
+
+    }
+  }
+}
   if (Array.isArray(reminderHoursBefore)) patch.reminder_hours_before = reminderHoursBefore;
 
   if (educationLevel && ["facultate", "liceu", "scoala"].includes(educationLevel)) {
@@ -191,7 +225,7 @@ router.post("/wallet/activate-pro", async (req, res) => {
 
     if (result.error === "insufficient_funds") {
       return res.status(402).json({
-        error: "Nu ai suficiente StudyPoints.",
+        error: "Nu ai suficiente OrbitPoints.",
         needed: result.needed
       });
     }
@@ -228,7 +262,7 @@ router.post("/shop/purchase", async (req, res) => {
   const result = await db.purchaseItemPg(req.userId, itemId);
   if (result.error === "already_owned") return res.status(409).json({ error: "Ai deja acest item." });
   if (result.error === "insufficient_funds") {
-    return res.status(402).json({ error: `Îți mai sunt necesare ${result.needed} SP.`, needed: result.needed });
+    return res.status(402).json({ error: `Îți mai sunt necesare ${result.needed} OP.`, needed: result.needed });
   }
   if (result.error) return res.status(404).json({ error: result.error });
   res.status(201).json(result);
@@ -631,22 +665,321 @@ router.post("/tasks/import-ics", async (req, res) => {
     skipped: events.length - inserted.length
   });
 });
-function fetchText(url) {
+/* ============================================================
+   MOODLE — SECURE CALENDAR FETCH
+   ============================================================ */
+
+const MOODLE_MAX_REDIRECTS = 3;
+const MOODLE_MAX_BYTES = 5 * 1024 * 1024;
+const MOODLE_TIMEOUT_MS = 15000;
+
+
+/* Acceptăm exclusiv adrese IP publice */
+
+function isPublicMoodleAddress(address) {
+  try {
+    const parsed = ipaddr.process(address);
+
+    return (
+  parsed.range() === "unicast" &&
+  parsed.toString() !== "168.63.129.16"
+);
+
+  } catch {
+    return false;
+  }
+}
+
+
+/* Validarea URL-ului */
+
+function validateMoodleUrl(rawUrl) {
+  let url;
+
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error("URL-ul Moodle nu este valid.");
+  }
+
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new Error("Protocolul URL nu este permis.");
+  }
+
+  if (url.username || url.password) {
+    throw new Error("URL-ul nu poate conține date de autentificare.");
+  }
+
+  const allowedPort =
+    url.protocol === "https:" ? "443" : "80";
+
+  if (url.port && url.port !== allowedPort) {
+    throw new Error("Portul URL nu este permis.");
+  }
+
+  const hostname = url.hostname
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "")
+    .toLowerCase();
+
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal")
+  ) {
+    throw new Error("Destinația URL nu este permisă.");
+  }
+
+  if (
+    net.isIP(hostname) &&
+    !isPublicMoodleAddress(hostname)
+  ) {
+    throw new Error("Adresele IP interne nu sunt permise.");
+  }
+
+  return url;
+}
+
+
+/* Rezolvăm și verificăm adresele DNS */
+
+async function resolveMoodleAddress(hostname) {
+
+  hostname = hostname.replace(/^\[|\]$/g, "");
+
+  if (net.isIP(hostname)) {
+
+    if (!isPublicMoodleAddress(hostname)) {
+      throw new Error("Destinația IP nu este permisă.");
+    }
+
+    return {
+      address: hostname,
+      family: net.isIP(hostname)
+    };
+  }
+
+  const addresses = await dns.lookup(hostname, {
+    all: true
+  });
+
+  if (!addresses.length) {
+    throw new Error("Serverul Moodle nu a fost găsit.");
+  }
+
+  if (
+    addresses.some(
+      entry => !isPublicMoodleAddress(entry.address)
+    )
+  ) {
+    throw new Error("Serverul indică o adresă IP nepermisă.");
+  }
+
+  return addresses.find(entry => entry.family === 4)
+    || addresses[0];
+}
+
+
+/* Descărcare securizată */
+
+async function fetchText(
+  rawUrl,
+  redirects = 0,
+  deadline = Date.now() + MOODLE_TIMEOUT_MS
+) {
+
+  if (redirects > MOODLE_MAX_REDIRECTS) {
+    throw new Error("Prea multe redirecționări.");
+  }
+
+  const url = validateMoodleUrl(rawUrl);
+
+  const dnsTimeRemaining = deadline - Date.now();
+
+  if (dnsTimeRemaining <= 0) {
+    throw new Error("Conexiunea Moodle a expirat.");
+  }
+
+  let dnsTimer;
+
+  const destination = await Promise.race([
+    resolveMoodleAddress(url.hostname),
+
+    new Promise((_, reject) => {
+      dnsTimer = setTimeout(() => {
+        reject(new Error("Rezolvarea DNS a expirat."));
+      }, dnsTimeRemaining);
+    })
+  ]).finally(() => clearTimeout(dnsTimer));
+
+  const remainingTime = deadline - Date.now();
+
+  if (remainingTime <= 0) {
+    throw new Error("Conexiunea Moodle a expirat.");
+  }
+
+  const transport =
+    url.protocol === "https:" ? https : http;
+
   return new Promise((resolve, reject) => {
-    const client = url.startsWith("https") ? https : http;
-    client
-      .get(url, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return fetchText(res.headers.location).then(resolve).catch(reject);
+
+    const request = transport.get(
+      url,
+      {
+        agent: false,
+
+        family: destination.family,
+
+        autoSelectFamily: false,
+
+        headers: {
+          "User-Agent": "Orbivyx Calendar Sync",
+          "Accept": "text/calendar, text/plain, */*",
+          "Accept-Encoding": "identity"
+        },
+
+        lookup: (_hostname, options, callback) => {
+
+          if (options?.all) {
+            callback(null, [destination]);
+          } else {
+            callback(
+              null,
+              destination.address,
+              destination.family
+            );
+          }
+
         }
-        if (res.statusCode !== 200) {
-          return reject(new Error(`Moodle a răspuns cu status ${res.statusCode}.`));
+      },
+
+      (response) => {
+
+        const status = response.statusCode;
+
+        if (
+          [301, 302, 303, 307, 308].includes(status) &&
+          response.headers.location
+        ) {
+
+          response.destroy();
+
+          let nextUrl;
+
+          try {
+
+            nextUrl = new URL(
+              response.headers.location,
+              url
+            );
+
+            if (
+              url.protocol === "https:" &&
+              nextUrl.protocol !== "https:"
+            ) {
+              throw new Error(
+                "Redirecționarea către HTTP nu este permisă."
+              );
+            }
+
+          } catch (error) {
+            reject(error);
+            return;
+          }
+
+          resolve(
+            fetchText(
+              nextUrl.href,
+              redirects + 1,
+              deadline
+            )
+          );
+
+          return;
         }
-        let body = "";
-        res.on("data", (chunk) => (body += chunk));
-        res.on("end", () => resolve(body));
-      })
-      .on("error", reject);
+
+        if (status !== 200) {
+
+          response.destroy();
+
+          reject(new Error(
+            `Moodle a răspuns cu status ${status}.`
+          ));
+
+          return;
+        }
+
+        const contentLength = Number(
+          response.headers["content-length"] || 0
+        );
+
+        if (contentLength > MOODLE_MAX_BYTES) {
+
+          response.destroy();
+
+          reject(new Error(
+            "Calendarul Moodle este prea mare."
+          ));
+
+          return;
+        }
+
+        const chunks = [];
+        let receivedBytes = 0;
+
+        response.on("data", chunk => {
+
+          receivedBytes += chunk.length;
+
+          if (receivedBytes > MOODLE_MAX_BYTES) {
+
+            response.destroy();
+
+            reject(new Error(
+              "Calendarul depășește limita permisă."
+            ));
+
+            return;
+          }
+
+          chunks.push(chunk);
+
+        });
+
+        response.on("end", () => {
+
+          resolve(
+            Buffer.concat(chunks).toString("utf8")
+          );
+
+        });
+
+        response.on("error", reject);
+
+        response.on("aborted", () => {
+          reject(new Error(
+            "Descărcarea calendarului a fost întreruptă."
+          ));
+        });
+
+      }
+    );
+
+    const timeout = setTimeout(() => {
+
+      request.destroy(
+        new Error("Conexiunea Moodle a expirat.")
+      );
+
+    }, remainingTime);
+
+    request.on("error", reject);
+
+    request.on("close", () => {
+      clearTimeout(timeout);
+    });
+
   });
 }
 

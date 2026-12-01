@@ -2497,16 +2497,34 @@ button {
 
 .settings-hub-actions {
   position: sticky;
-  bottom: -1px;
-  z-index: 2;
-  margin: 0 -2px -2px;
-  padding: 14px 2px 2px;
-  border-top: 0;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--surface) 0%, transparent),
-    var(--surface) 32%
+  bottom: 0;
+  z-index: 5;
+
+  margin: 0;
+  padding: 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 22px;
+
+  background: color-mix(
+    in srgb,
+    var(--surface) 65%,
+    transparent
   );
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+}
+
+.settings-hub-actions .btn {
+  min-height: 46px;
+}
+
+.settings-hub-actions .btn-secondary {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
 }
 
 @media (max-width: 520px) {
@@ -2658,7 +2676,7 @@ button {
 #wallet-balance::after {
   margin-left: 4px;
   color: var(--text-muted);
-  content: "SP";
+  content: "OP";
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 8px;
   font-weight: 800;
@@ -6600,4 +6618,33 @@ body, p, input, select, textarea, button {
     margin-inline: auto;
     transform: none;
   }
+}
+/* SETTINGS — COMPACT HEADER */
+
+#modal-settings {
+  position: relative;
+  padding-top: 24px;
+  gap: 14px;
+}
+
+#modal-settings > .modal-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  margin: 0;
+  z-index: 10;
+}
+
+#modal-settings > h3 {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding-right: 48px;
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+#modal-settings > .settings-hub-intro {
+  margin: 0 0 2px;
 }

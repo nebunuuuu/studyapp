@@ -23,45 +23,11 @@ function uid() {
   return crypto.randomBytes(9).toString("hex");
 }
 
-/* ===================== CATALOG SHOP (fix, definit în cod) =====================
-   Fiecare item are un id stabil, folosit și de frontend pentru afișare.
-   type: "theme" schimbă --accent global; "frame" adaugă un cadru avatarului. */
-const SHOP_CATALOG = [
-  { id: "theme-sunset", type: "theme", name: "Sunset", price: 60, colors: { primary: "#f97316", accent: "#ec4899" } },
-  { id: "theme-ocean", type: "theme", name: "Ocean", price: 60, colors: { primary: "#06b6d4", accent: "#3b82f6" } },
-  { id: "theme-forest", type: "theme", name: "Forest", price: 60, colors: { primary: "#22c55e", accent: "#14b8a6" } },
-  { id: "theme-rosegold", type: "theme", name: "Rose Gold", price: 90, colors: { primary: "#e0a899", accent: "#c9895a" } },
-  { id: "theme-neon", type: "theme", name: "Neon Nights", price: 150, colors: { primary: "#a855f7", accent: "#22d3ee" } },
-  { id: "frame-gold", type: "frame", name: "Cadru auriu avatar", price: 120 }
-];
-
-/* SP_PACKAGES = pachete cumpărabile — momentan doar simulate (fără bani
-   reali), utile pentru a testa fluxul de shop înainte de integrarea Stripe. */
-const SP_PACKAGES = [
-  { id: "pack-small", sp: 100, label: "100 SP" },
-  { id: "pack-medium", sp: 300, label: "300 SP" },
-  { id: "pack-large", sp: 700, label: "700 SP" }
-];
-const PRO_PLANS = [
-  {
-    id: "pro-day",
-    name: "Pro 1 zi",
-    price: 100,
-    durationDays: 1
-  },
-  {
-    id: "pro-week",
-    name: "Pro 7 zile",
-    price: 600,
-    durationDays: 7
-  },
-  {
-    id: "pro-month",
-    name: "Pro 30 zile",
-    price: 2000,
-    durationDays: 30
-  }
-];
+const {
+  SHOP_CATALOG,
+  SP_PACKAGES,
+  PRO_PLANS
+} = require("./shop-catalog");
 const DAILY_BONUS_SP = 20;
 const AD_WATCH_SP = 15;
 const AD_WATCH_COOLDOWN_MIN = 30;
@@ -815,68 +781,73 @@ const values = [
   return rows[0];
 }
 
-async function updateUserPg(id, patch) {
-  const current = await findUserByIdPg(id);
-  if (!current) return null;
+async function updateUserPg(id, patch, executor = pool) {
+  const allowedFields = new Set([
+    "name",
+    "email",
+    "username",
+    "password_hash",
+    "role",
+    "education_level",
+    "language",
+    "moodle_ics_url",
+    "reminder_hours_before",
+    "sp_balance",
+    "owned_items",
+    "active_theme",
+    "active_frame",
+    "is_pro",
+    "pro_expires_at",
+    "last_daily_bonus_date",
+    "last_ad_watch_at",
+    "study_group",
+    "study_subgroup",
+    "class_name",
+    "schedule_onboarding_dismissed",
+    "week_parity_anchor_date",
+    "week_parity_anchor"
+  ]);
 
-  const updated = { ...current, ...patch };
+  const jsonFields = new Set([
+    "reminder_hours_before",
+    "owned_items"
+  ]);
 
-const query = `
-  UPDATE users SET
-    name = $2,
-    email = $3,
-    username = $4,
-    password_hash = $5,
-    role = $6,
-    education_level = $7,
-    language = $8,
-    moodle_ics_url = $9,
-    reminder_hours_before = $10,
-    sp_balance = $11,
-    owned_items = $12,
-    active_theme = $13,
-    active_frame = $14,
-    is_pro = $15,
-    pro_expires_at = $16,
-    last_daily_bonus_date = $17,
-    last_ad_watch_at = $18,
-    study_group = $19,
-    study_subgroup = $20,
-      class_name = $21,
-    schedule_onboarding_dismissed = $22,
-    week_parity_anchor_date = $23,
-    week_parity_anchor = $24
-  WHERE id = $1
-  RETURNING *;
-`;
-const values = [
-  id,
-  updated.name,
-  updated.email,
-  updated.username,
-  updated.password_hash || null,
-  updated.role,
-  updated.education_level,
-  updated.language,
-  updated.moodle_ics_url,
-  JSON.stringify(updated.reminder_hours_before || [24, 1]),
-  updated.sp_balance,
-  JSON.stringify(updated.owned_items || []),
-  updated.active_theme,
-  updated.active_frame,
-  updated.is_pro,
-  updated.pro_expires_at || null,
-  updated.last_daily_bonus_date,
-  updated.last_ad_watch_at,
-  updated.study_group || null,
-  updated.study_subgroup || null,
-  updated.class_name || null,
-  Boolean(updated.schedule_onboarding_dismissed),
-  updated.week_parity_anchor_date || null,
-  updated.week_parity_anchor || null,
-];
+  const entries = Object.entries(patch).filter(
+    ([key, value]) =>
+      allowedFields.has(key) &&
+      value !== undefined
+  );
 
-  const { rows } = await pool.query(query, values);
+  if (entries.length === 0) {
+    const { rows } = await executor.query(
+      "SELECT * FROM users WHERE id = $1",
+      [id]
+    );
+
+    return rows[0] || null;
+  }
+
+  const values = [id];
+
+  const assignments = entries.map(([key, value]) => {
+    values.push(
+      jsonFields.has(key)
+        ? JSON.stringify(value)
+        : value
+    );
+
+    return `${key} = $${values.length}`;
+  });
+
+  const { rows } = await executor.query(
+    `UPDATE users
+     SET ${assignments.join(", ")}
+     WHERE id = $1
+     RETURNING *`,
+    values
+  );
+
   return rows[0] || null;
 }
 function mapCourseRow(row) {
@@ -1307,26 +1278,68 @@ async function deleteCoursePg(id, userId) {
 
   return course.resources || [];
 }
+/* ============================================================
+   ORBIVYX — ATOMIC WALLET TRANSACTIONS
+   ============================================================ */
+
+async function withWalletTransaction(userId, operation) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const { rows } = await client.query(
+      `SELECT *
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    const user = rows[0];
+
+    if (!user) {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "Utilizator inexistent."
+      };
+    }
+
+    const result = await operation(client, user);
+
+    if (result?.error) {
+      await client.query("ROLLBACK");
+      return result;
+    }
+
+    await client.query("COMMIT");
+
+    return result;
+
+  } catch (error) {
+
+    await client.query("ROLLBACK");
+    throw error;
+
+  } finally {
+
+    client.release();
+
+  }
+}
 async function getWalletPg(userId) {
   const user = await findUserByIdPg(userId);
-  if (!user) return null;
-  const now = new Date();
-  if (
-    user.is_pro === true &&
-    user.pro_expires_at &&
-    new Date(user.pro_expires_at) <= now
-  ) {
-    await updateUserPg(userId, {
-      is_pro: false
-    });
 
-    user.is_pro = false;
-  }
+  if (!user) return null;
+
+  const now = new Date();
 
   const isProActive =
     user.is_pro === true &&
     user.pro_expires_at &&
     new Date(user.pro_expires_at) > now;
+
   return {
     balance: user.sp_balance,
     ownedItems: user.owned_items,
@@ -1344,15 +1357,24 @@ async function addStudyPointsTransactionPg(
   balanceAfter,
   type,
   description,
-  referenceId = null
+  referenceId = null,
+  executor = pool
 ) {
-  await pool.query(
+  const result = await executor.query(
     `INSERT INTO study_points_transactions
-      (user_id, amount, balance_after, type, description, reference_id)
+      (
+        user_id,
+        amount,
+        balance_after,
+        type,
+        description,
+        reference_id
+      )
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (user_id, reference_id)
      WHERE reference_id IS NOT NULL
-     DO NOTHING`,
+     DO NOTHING
+     RETURNING id`,
     [
       userId,
       amount,
@@ -1362,6 +1384,12 @@ async function addStudyPointsTransactionPg(
       referenceId
     ]
   );
+
+  if (result.rowCount !== 1) {
+    throw new Error("Duplicate wallet transaction.");
+  }
+
+  return result.rows[0];
 }
 async function listStudyPointsTransactionsPg(userId, limit = 50) {
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
@@ -1385,260 +1413,328 @@ async function listStudyPointsTransactionsPg(userId, limit = 50) {
   return rows;
 }
 async function claimDailyBonusPg(userId) {
-  const user = await findUserByIdPg(userId);
-
-  if (!user) {
-    return {
-      error: "Utilizator inexistent."
-    };
-  }
-
-  const now = new Date();
-
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0")
-  ].join("-");
-
-  let lastBonusDate = null;
-
-  if (user.last_daily_bonus_date) {
-    if (typeof user.last_daily_bonus_date === "string") {
-      lastBonusDate = user.last_daily_bonus_date.slice(0, 10);
-    } else {
-      const lastDate = new Date(user.last_daily_bonus_date);
-
-      lastBonusDate = [
-        lastDate.getFullYear(),
-        String(lastDate.getMonth() + 1).padStart(2, "0"),
-        String(lastDate.getDate()).padStart(2, "0")
-      ].join("-");
-    }
-  }
-
-  if (lastBonusDate === today) {
-    return {
-      error: "already_claimed",
-      balance: user.sp_balance
-    };
-  }
-
-  const updated = await updateUserPg(userId, {
-    sp_balance: Number(user.sp_balance || 0) + 20,
-    last_daily_bonus_date: today
-  });
-  await addStudyPointsTransactionPg(
+  return withWalletTransaction(
     userId,
-    20,
-    updated.sp_balance,
-    "daily_bonus",
-    "Bonus zilnic",
-    `daily-bonus:${today}`
-  );
+    async (client, user) => {
 
-  return {
-    balance: updated.sp_balance,
-    gained: 20
-  };
+      const now = new Date();
+
+      const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+      ].join("-");
+
+      const lastBonusDate = user.last_daily_bonus_date
+        ? String(user.last_daily_bonus_date).slice(0, 10)
+        : null;
+
+      if (lastBonusDate === today) {
+        return {
+          error: "already_claimed",
+          balance: user.sp_balance
+        };
+      }
+
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance:
+            Number(user.sp_balance || 0) + DAILY_BONUS_SP,
+
+          last_daily_bonus_date: today
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        DAILY_BONUS_SP,
+        updated.sp_balance,
+        "daily_bonus",
+        "Bonus zilnic",
+        `daily-bonus:${today}`,
+        client
+      );
+
+      return {
+        balance: updated.sp_balance,
+        gained: DAILY_BONUS_SP
+      };
+
+    }
+  );
 }
 async function claimAdWatchPg(userId) {
-  const user = await findUserByIdPg(userId);
-
-  if (!user) {
-    return { error: "Utilizator inexistent." };
-  }
-
-  const now = Date.now();
-  const last = user.last_ad_watch_at
-    ? new Date(user.last_ad_watch_at).getTime()
-    : 0;
-
-  const cooldownMs = 30 * 60 * 1000;
-
-  if (now - last < cooldownMs) {
-    return {
-      error: "cooldown",
-      remainingMin: Math.ceil(
-        (cooldownMs - (now - last)) / 60000
-      )
-    };
-  }
-
-  const updated = await updateUserPg(userId, {
-    sp_balance: Number(user.sp_balance || 0) + 15,
-    last_ad_watch_at: new Date().toISOString()
-  });
-
-  await addStudyPointsTransactionPg(
+  return withWalletTransaction(
     userId,
-    15,
-    updated.sp_balance,
-    "ad_watch",
-    "Recompensă vizionare reclamă",
-    null
-  );
+    async (client, user) => {
 
-  return {
-    balance: updated.sp_balance,
-    gained: 15
-  };
+      const now = Date.now();
+
+      const last = user.last_ad_watch_at
+        ? new Date(user.last_ad_watch_at).getTime()
+        : 0;
+
+      const cooldownMs =
+        AD_WATCH_COOLDOWN_MIN * 60 * 1000;
+
+      if (now - last < cooldownMs) {
+        return {
+          error: "cooldown",
+          remainingMin: Math.ceil(
+            (cooldownMs - (now - last)) / 60000
+          )
+        };
+      }
+
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance:
+            Number(user.sp_balance || 0) + AD_WATCH_SP,
+
+          last_ad_watch_at: new Date(now).toISOString()
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        AD_WATCH_SP,
+        updated.sp_balance,
+        "ad_watch",
+        "Recompensă vizionare reclamă",
+        null,
+        client
+      );
+
+      return {
+        balance: updated.sp_balance,
+        gained: AD_WATCH_SP
+      };
+
+    }
+  );
 }
 
 async function purchaseItemPg(userId, itemId) {
-  const item = getShopCatalog().find((i) => i.id === itemId);
+  const item = getShopCatalog().find(
+    i => i.id === itemId
+  );
 
   if (!item) {
     return { error: "Item inexistent." };
   }
 
-  const user = await findUserByIdPg(userId);
-
-  if (!user) {
-    return { error: "Utilizator inexistent." };
-  }
-
-  const balance = Number(user.sp_balance || 0);
-
-  if (user.owned_items.includes(itemId)) {
-    return { error: "already_owned" };
-  }
-
-  if (balance < item.price) {
-    return {
-      error: "insufficient_funds",
-      needed: item.price - balance
-    };
-  }
-
-  const updated = await updateUserPg(userId, {
-    sp_balance: balance - item.price,
-    owned_items: [...user.owned_items, itemId]
-  });
-
-  await addStudyPointsTransactionPg(
+  return withWalletTransaction(
     userId,
-    -item.price,
-    updated.sp_balance,
-    "shop_purchase",
-    `Cumpărare: ${item.name}`,
-    `shop-purchase:${itemId}`
-  );
+    async (client, user) => {
 
-  return {
-    balance: updated.sp_balance,
-    item
-  };
+      const balance = Number(user.sp_balance || 0);
+      const ownedItems = user.owned_items || [];
+
+      if (ownedItems.includes(itemId)) {
+        return { error: "already_owned" };
+      }
+
+      if (balance < item.price) {
+        return {
+          error: "insufficient_funds",
+          needed: item.price - balance
+        };
+      }
+
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance: balance - item.price,
+          owned_items: [...ownedItems, itemId]
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        -item.price,
+        updated.sp_balance,
+        "shop_purchase",
+        `Cumpărare: ${item.name}`,
+        `shop-purchase:${itemId}`,
+        client
+      );
+
+      return {
+        balance: updated.sp_balance,
+        item
+      };
+
+    }
+  );
 }
 async function equipItemPg(userId, itemId) {
-  const item = getShopCatalog().find((i) => i.id === itemId);
-  if (!item) return { error: "Item inexistent." };
-  const user = await findUserByIdPg(userId);
-  if (!user) return { error: "Utilizator inexistent." };
-  if (!user.owned_items.includes(itemId)) return { error: "not_owned" };
+  return withWalletTransaction(
+    userId,
+    async (client, user) => {
 
-  const patch = {};
-  if (item.type === "theme") patch.active_theme = itemId;
-  if (item.type === "frame") patch.active_frame = user.active_frame === itemId ? null : itemId;
+      let patch = {};
 
-  const updated = await updateUserPg(userId, patch);
-  return { activeTheme: updated.active_theme, activeFrame: updated.active_frame };
+      if (itemId === null) {
+
+        patch.active_theme = null;
+
+      } else {
+
+        const item = getShopCatalog().find(
+          i => i.id === itemId
+        );
+
+        if (!item) {
+          return { error: "Item inexistent." };
+        }
+
+        if (!(user.owned_items || []).includes(itemId)) {
+          return { error: "not_owned" };
+        }
+
+        if (item.type === "theme") {
+          patch.active_theme = itemId;
+        }
+
+        if (item.type === "frame") {
+          patch.active_frame =
+            user.active_frame === itemId
+              ? null
+              : itemId;
+        }
+
+      }
+
+      const updated = await updateUserPg(
+        userId,
+        patch,
+        client
+      );
+
+      return {
+        activeTheme: updated.active_theme,
+        activeFrame: updated.active_frame
+      };
+
+    }
+  );
 }
-
 async function redeemPackagePg(userId, packageId) {
-  const pkg = getSPPackages().find((p) => p.id === packageId);
+
+  const pkg = getSPPackages().find(
+    p => p.id === packageId
+  );
 
   if (!pkg) {
     return { error: "Pachet inexistent." };
   }
 
-  const user = await findUserByIdPg(userId);
-
-  if (!user) {
-    return { error: "Utilizator inexistent." };
-  }
-
-  const balance = Number(user.sp_balance || 0);
-
-  const updated = await updateUserPg(userId, {
-    sp_balance: balance + pkg.sp
-  });
-
-  await addStudyPointsTransactionPg(
+  return withWalletTransaction(
     userId,
-    pkg.sp,
-    updated.sp_balance,
-    "sp_package",
-    `Pachet StudyPoints: ${pkg.label}`,
-    null
-  );
+    async (client, user) => {
 
-  return {
-    balance: updated.sp_balance,
-    gained: pkg.sp,
-    package: pkg
-  };
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance:
+            Number(user.sp_balance || 0) + pkg.sp
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        pkg.sp,
+        updated.sp_balance,
+        "sp_package",
+        `Pachet OrbitPoints: ${pkg.label}`,
+        null,
+        client
+      );
+
+      return {
+        balance: updated.sp_balance,
+        gained: pkg.sp,
+        package: pkg
+      };
+
+    }
+  );
 }
 async function activateProPg(userId, planId) {
-  const plan = getProPlans().find((item) => item.id === planId);
+
+  const plan = getProPlans().find(
+    item => item.id === planId
+  );
 
   if (!plan) {
     return { error: "Plan Pro inexistent." };
   }
 
-  const user = await findUserByIdPg(userId);
-
-  if (!user) {
-    return { error: "Utilizator inexistent." };
-  }
-
-  const balance = Number(user.sp_balance || 0);
-
-  if (balance < plan.price) {
-    return {
-      error: "insufficient_funds",
-      needed: plan.price - balance
-    };
-  }
-
-  const now = new Date();
-
-  const existingExpiry = user.pro_expires_at
-    ? new Date(user.pro_expires_at)
-    : null;
-
-  const startDate =
-    existingExpiry && existingExpiry > now
-      ? existingExpiry
-      : now;
-
-  const expiresAt = new Date(startDate);
-
-  expiresAt.setUTCDate(
-    expiresAt.getUTCDate() + plan.durationDays
-  );
-
-  const updated = await updateUserPg(userId, {
-    sp_balance: balance - plan.price,
-    is_pro: true,
-    pro_expires_at: expiresAt.toISOString()
-  });
-
-  await addStudyPointsTransactionPg(
+  return withWalletTransaction(
     userId,
-    -plan.price,
-    updated.sp_balance,
-    "pro_purchase",
-    `Activare Pro: ${plan.name}`,
-    null
-  );
+    async (client, user) => {
 
-  return {
-    balance: updated.sp_balance,
-    isPro: updated.is_pro,
-    proExpiresAt: updated.pro_expires_at,
-    plan
-  };
+      const balance = Number(user.sp_balance || 0);
+
+      if (balance < plan.price) {
+        return {
+          error: "insufficient_funds",
+          needed: plan.price - balance
+        };
+      }
+
+      const now = new Date();
+
+      const existingExpiry = user.pro_expires_at
+        ? new Date(user.pro_expires_at)
+        : null;
+
+      const startDate =
+        existingExpiry && existingExpiry > now
+          ? existingExpiry
+          : now;
+
+      const expiresAt = new Date(startDate);
+
+      expiresAt.setUTCDate(
+        expiresAt.getUTCDate() + plan.durationDays
+      );
+
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance: balance - plan.price,
+          is_pro: true,
+          pro_expires_at: expiresAt.toISOString()
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        -plan.price,
+        updated.sp_balance,
+        "pro_purchase",
+        `Activare Pro: ${plan.name}`,
+        null,
+        client
+      );
+
+      return {
+        balance: updated.sp_balance,
+        isPro: updated.is_pro,
+        proExpiresAt: updated.pro_expires_at,
+        plan
+      };
+
+    }
+  );
 }
 async function insertResourcePg(
   userId,
@@ -1916,32 +2012,53 @@ async function deleteTaskPg(id, userId) {
 
 
 async function awardTaskOnTimeIfEligiblePg(taskId, userId) {
-  const { rows } = await pool.query(
-    `UPDATE tasks
-     SET sp_awarded = TRUE
-     WHERE id = $1
-       AND user_id = $2
-       AND sp_awarded = FALSE
-       AND due >= CURRENT_DATE
-     RETURNING *`,
-    [taskId, userId]
+
+  return withWalletTransaction(
+    userId,
+    async (client, user) => {
+
+      const { rows } = await client.query(
+        `UPDATE tasks
+         SET sp_awarded = TRUE
+         WHERE id = $1
+           AND user_id = $2
+           AND sp_awarded = FALSE
+           AND status = 'done'
+           AND due >= CURRENT_DATE
+         RETURNING *`,
+        [taskId, userId]
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      const updated = await updateUserPg(
+        userId,
+        {
+          sp_balance:
+            Number(user.sp_balance || 0) + TASK_ON_TIME_SP
+        },
+        client
+      );
+
+      await addStudyPointsTransactionPg(
+        userId,
+        TASK_ON_TIME_SP,
+        updated.sp_balance,
+        "task_reward",
+        "Task finalizat la timp",
+        `task-reward:${taskId}`,
+        client
+      );
+
+      return {
+        gained: TASK_ON_TIME_SP,
+        balance: updated.sp_balance
+      };
+
+    }
   );
-
-  if (rows.length === 0) {
-    return null;
-  }
-
-  const user = await findUserByIdPg(userId);
-  if (!user) return null;
-
-  const updatedUser = await updateUserPg(userId, {
-    sp_balance: Number(user.sp_balance || 0) + 5
-  });
-
-  return {
-    gained: 5,
-    balance: updatedUser.sp_balance
-  };
 }
 const ONBOARDING_REWARDS = {
   profile: { amount: 20, description: "Configurare: profil completat" },
@@ -1990,6 +2107,12 @@ async function isOnboardingStepEligiblePg(userId, stepKey) {
 }
 
 async function claimOnboardingRewardPg(userId, stepKey) {
+  if (
+  typeof stepKey !== "string" ||
+  !Object.hasOwn(ONBOARDING_REWARDS, stepKey)
+) {
+  return { error: "invalid_step" };
+}
   const reward = ONBOARDING_REWARDS[stepKey];
 
   if (!reward) {

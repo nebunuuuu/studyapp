@@ -148,54 +148,28 @@
   `;
   }
   function coursesNavIcon() {
-    return `
+  return `
     <svg
       class="study-nav-svg study-nav-courses-svg"
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
     >
-      <path
-        class="study-nav-connector"
-        d="M7.2 8.1h4.2M7.2 15.9h4.2M13 8.1l3.8 3.9M13 15.9l3.8-3.9"
-      />
-
-      <rect
-        class="study-nav-module study-nav-module-a"
-        x="3.2"
-        y="5"
-        width="6.2"
-        height="6.2"
-        rx="1.8"
-      />
-
-      <rect
-        class="study-nav-module study-nav-module-b"
-        x="3.2"
-        y="12.8"
-        width="6.2"
-        height="6.2"
-        rx="1.8"
-      />
-
-      <rect
-        class="study-nav-module study-nav-module-c"
-        x="14.2"
-        y="8.9"
-        width="6.4"
-        height="6.4"
-        rx="1.8"
-      />
-
-      <path
-        class="study-nav-module-line"
-        d="M5.2 8.1h2.2M5.2 15.9h2.2M16.2 12.1h2.4"
-      />
-
-      <circle class="study-nav-module-dot" cx="19.2" cy="19.1" r="1.25" />
+      <g
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 6.5C9 4.5 6 4.5 3 5.5V19c3-1 6-1 9 1
+                 3-2 6-2 9-1V5.5c-3-1-6-1-9 1Z"/>
+        <path d="M12 6.5V20"/>
+        <path d="M6 9h3M6 12.5h3M15 9h3M15 12.5h3"/>
+      </g>
     </svg>
   `;
-  }
+}
 
   function scheduleNavIcon() {
     return `

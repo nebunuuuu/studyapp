@@ -1,0 +1,2136 @@
+/* ============================================================
+   ORBIVYX — COSMETIC SHOP
+   ============================================================ */
+
+#modal-shop {
+  width: min(940px, 96vw);
+  max-width: 940px;
+}
+
+#modal-shop #shop-panel-items {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* ================= COLLECTIONS ================= */
+
+#modal-shop #shop-items-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.shop-rarity-section {
+  --rarity-color: #9098a8;
+  min-width: 0;
+}
+
+.shop-rarity-section[data-rarity="rare"] {
+  --rarity-color: #529bfa;
+}
+
+.shop-rarity-section[data-rarity="epic"] {
+  --rarity-color: #b47aff;
+}
+
+.shop-rarity-section[data-rarity="legendary"] {
+  --rarity-color: #e9b64d;
+}
+
+.shop-rarity-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.shop-rarity-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--rarity-color);
+  box-shadow: 0 0 10px var(--rarity-color);
+}
+
+.shop-rarity-title {
+  color: var(--rarity-color);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.shop-rarity-line {
+  flex: 1;
+  height: 1px;
+  background: color-mix(
+    in srgb,
+    var(--rarity-color) 25%,
+    transparent
+  );
+}
+
+.shop-rarity-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.shop-rarity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* ================= ITEM CARDS ================= */
+
+#modal-shop .shop-collection-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-width: 0;
+  padding: 8px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+
+  text-align: left;
+}
+
+#modal-shop .shop-collection-card::before {
+  content: none;
+}
+
+#modal-shop .shop-collection-card[data-rarity="rare"] {
+  border-color: #529bfa55;
+}
+
+#modal-shop .shop-collection-card[data-rarity="epic"] {
+  border-color: #b47aff66;
+}
+
+#modal-shop .shop-collection-card[data-rarity="legendary"] {
+  border-color: #e9b64d88;
+
+  background:
+    linear-gradient(
+      145deg,
+      #e9b64d09,
+      transparent 60%
+    ),
+    var(--surface);
+
+  box-shadow:
+    0 6px 20px #b58b3812,
+    inset 0 1px 0 #e9b64d22;
+}
+
+.shop-collection-info {
+  padding: 10px 4px 8px;
+}
+
+.shop-collection-rarity {
+  color: var(--rarity-color);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+#modal-shop .shop-collection-card .shop-item-name {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 4px 0 7px;
+}
+
+#modal-shop .shop-collection-card .shop-item-price {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.shop-collection-card .shop-owned-label {
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#modal-shop .shop-collection-card .shop-item-btn {
+  border-radius: 11px;
+  min-height: 40px;
+  padding: 8px 5px;
+  font-size: 11px;
+}
+
+#modal-shop .shop-collection-card[data-rarity="legendary"]
+.shop-item-btn:not(.equipped) {
+  border-color: #e9b64d55;
+
+  background:
+    linear-gradient(
+      135deg,
+      #e9b64d15,
+      #e9b64d08
+    );
+
+  color: var(--text);
+}
+
+/* ================= ARTWORK ================= */
+
+.shop-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  aspect-ratio: 1.35;
+  border-radius: 12px;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--item-primary),
+      var(--item-accent)
+    );
+}
+
+.shop-art::before,
+.shop-art::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.shop-art-symbol {
+  position: relative;
+  z-index: 2;
+
+  width: 64%;
+  height: 80%;
+
+  overflow: visible;
+  color: #ffffffdd;
+
+  filter: drop-shadow(0 0 12px #ffffff22);
+}
+
+.shop-art[data-rarity="common"] .shop-art-symbol {
+  width: 48%;
+  opacity: .8;
+}
+
+/* Miniature stars */
+
+.shop-art:is(
+  [data-rarity="epic"],
+  [data-rarity="legendary"]
+)::before {
+  inset: 0;
+
+  background:
+    radial-gradient(
+      circle,
+      #ffffff70 .7px,
+      transparent 1px
+    ) 0 0 / 29px 35px,
+
+    radial-gradient(
+      circle,
+      #ffffff44 .6px,
+      transparent 1px
+    ) 13px 15px / 47px 43px;
+
+  opacity: .45;
+}
+
+/* ================= INDIVIDUAL ARTWORK ================= */
+
+.shop-art[data-item="theme-sunset"] {
+  background: linear-gradient(145deg, #ea5815, #9d174d);
+}
+
+.shop-art[data-item="theme-ocean"] {
+  background: linear-gradient(145deg, #0891b2, #1e3a8a);
+}
+
+.shop-art[data-item="theme-forest"] {
+  background: linear-gradient(145deg, #15803d, #115e59);
+}
+
+.shop-art[data-item="theme-rosegold"] {
+  background: linear-gradient(145deg, #dba896, #8e525d);
+}
+
+.shop-art[data-item="theme-neon"] {
+  background: linear-gradient(145deg, #241052, #581c87, #155e75);
+}
+
+.shop-art[data-item="theme-neptune"] {
+  background: radial-gradient(ellipse, #2868bd, #071631);
+}
+
+.shop-art[data-item="theme-sakura"] {
+  background: linear-gradient(145deg, #723b66, #c786ab);
+}
+
+.shop-art[data-item="theme-crimson-orbit"] {
+  background: radial-gradient(ellipse, #9b2948, #210c1c);
+}
+
+.shop-art[data-item="theme-aurora"] {
+  background:
+    radial-gradient(ellipse at 30% 0%, #167d67, transparent 70%),
+    radial-gradient(ellipse at 90% 50%, #124c67, transparent 70%),
+    #071d24;
+}
+
+.shop-art[data-item="theme-solar-flare"] {
+  background: radial-gradient(ellipse, #a34516, #281008);
+}
+
+.shop-art[data-item="theme-quantum"] {
+  background:
+    linear-gradient(#39ff8812 1px, transparent 1px)
+      0 0 / 18px 18px,
+    linear-gradient(90deg, #39ff8812 1px, transparent 1px)
+      0 0 / 18px 18px,
+    #061a12;
+}
+
+.shop-art[data-item="theme-obsidian"] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      #ffffff06 0 1px,
+      transparent 1px 5px
+    ),
+    linear-gradient(135deg, #090a0d, #383d46, #101114);
+}
+
+.shop-art[data-item="theme-singularity"] {
+  background:
+    radial-gradient(ellipse, #713519, #24101b 55%, #09080c);
+}
+
+.shop-art[data-item="theme-genesis"] {
+  background:
+    radial-gradient(ellipse at 10% 10%, #7653a788, transparent 60%),
+    radial-gradient(ellipse at 90% 90%, #22c6d144, transparent 70%),
+    #20163e;
+}
+
+.shop-art[data-item="theme-celestial-crown"] {
+  background:
+    radial-gradient(ellipse, #355a47, #142b20 60%, #0c1711);
+}
+
+.shop-art[data-item="theme-cyber-protocol"] {
+  background:
+    linear-gradient(#00e5ff12 1px, transparent 1px)
+      0 0 / 15px 15px,
+    linear-gradient(90deg, #00e5ff12 1px, transparent 1px)
+      0 0 / 15px 15px,
+    radial-gradient(ellipse, #123f4c, #050b12);
+}
+
+.shop-art[data-item="frame-gold"] {
+  background: radial-gradient(ellipse, #846b36, #2d2113);
+}
+
+/* ================= ANIMATIONS ================= */
+
+.shop-art[data-rarity="legendary"]::after {
+  inset: 0;
+
+  background:
+    linear-gradient(
+      115deg,
+      transparent 25%,
+      #ffffff13 50%,
+      transparent 75%
+    );
+
+  transform: translateX(-120%);
+  animation: shop-legendary-sheen 8s ease-in-out infinite;
+}
+
+@keyframes shop-legendary-sheen {
+  0%, 15% {
+    transform: translateX(-120%);
+  }
+
+  45%, 100% {
+    transform: translateX(120%);
+  }
+}
+
+.shop-art-spin {
+  transform-box: view-box;
+  transform-origin: 60px 40px;
+  animation: shop-art-spin 18s linear infinite;
+}
+
+.shop-art-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shop-art-pulse 5s ease-in-out infinite;
+}
+
+.shop-art-reverse {
+  animation-direction: reverse;
+  animation-duration: 10s;
+}
+
+@keyframes shop-art-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shop-art-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.07);
+    opacity: .75;
+  }
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (min-width: 860px) {
+  .shop-rarity-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #modal-shop .shop-collection-card {
+    padding: 10px;
+  }
+
+  .shop-art {
+    aspect-ratio: 1.45;
+  }
+
+  #modal-shop .shop-collection-card .shop-item-name {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-art::after,
+  .shop-art-spin,
+  .shop-art-pulse {
+    animation: none !important;
+  }
+}
+/* ============================================================
+   SHOP — HORIZONTAL COLLECTION CAROUSELS
+   ============================================================ */
+
+#modal-shop .shop-rarity-grid {
+  display: grid;
+
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 44%;
+
+  gap: 10px;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  padding: 3px 1px 12px;
+
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1px;
+  overscroll-behavior-x: contain;
+
+  -webkit-overflow-scrolling: touch;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--rarity-color) transparent;
+}
+
+#modal-shop .shop-rarity-grid
+.shop-collection-card {
+  scroll-snap-align: start;
+  min-width: 0;
+  height: 100%;
+}
+
+/* Cardurile rămân aliniate indiferent de titlu */
+
+#modal-shop .shop-collection-info {
+  flex: 1;
+}
+
+#modal-shop .shop-collection-card
+.shop-item-name {
+  min-height: 36px;
+}
+
+/* Scrollbar discret */
+
+#modal-shop .shop-rarity-grid::-webkit-scrollbar {
+  height: 3px;
+}
+
+#modal-shop .shop-rarity-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#modal-shop .shop-rarity-grid::-webkit-scrollbar-thumb {
+  background: var(--rarity-color);
+  border-radius: 20px;
+}
+
+/* Spațiere între colecții */
+
+#modal-shop #shop-items-grid {
+  gap: 20px;
+}
+
+/* Desktop */
+
+@media (min-width: 860px) {
+  #modal-shop .shop-rarity-grid {
+    grid-auto-columns: calc((100% - 42px) / 4);
+    gap: 14px;
+  }
+}
+/* ============================================================
+   SHOP — TRY BEFORE YOU BUY
+   ============================================================ */
+
+.shop-collection-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  width: 100%;
+}
+
+#modal-shop .shop-preview-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  width: 100%;
+  min-height: 36px;
+  padding: 6px;
+
+  border-radius: 10px;
+
+  border: 1px solid color-mix(
+    in srgb,
+    var(--rarity-color) 45%,
+    transparent
+  );
+
+  background: color-mix(
+    in srgb,
+    var(--rarity-color) 8%,
+    transparent
+  );
+
+  color: var(--text);
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.shop-preview-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--rarity-color);
+}
+
+#modal-shop .shop-collection-actions .shop-item-btn {
+  margin-top: 0;
+}
+
+@media (hover: hover) {
+  #modal-shop .shop-preview-btn:hover {
+    background: color-mix(
+      in srgb,
+      var(--rarity-color) 18%,
+      transparent
+    );
+
+    border-color: var(--rarity-color);
+  }
+}
+
+/* ================= PREVIEW BAR ================= */
+
+.theme-preview-bar {
+  position: relative;
+  z-index: 35;
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin: 8px 12px 0;
+  padding: 12px;
+
+  border: 1px solid color-mix(
+    in srgb,
+    var(--primary) 55%,
+    var(--border)
+  );
+
+  border-radius: var(--radius);
+
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(
+        in srgb,
+        var(--primary) 15%,
+        transparent
+      ),
+      transparent 85%
+    ),
+    var(--surface);
+
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 #ffffff0f;
+
+  animation: theme-preview-enter .3s ease-out;
+}
+
+.theme-preview-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.theme-preview-icon {
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+
+  border-radius: var(--radius-sm);
+
+  background: color-mix(
+    in srgb,
+    var(--primary) 16%,
+    transparent
+  );
+
+  border: 1px solid color-mix(
+    in srgb,
+    var(--primary) 40%,
+    transparent
+  );
+
+  color: var(--primary-dark);
+}
+
+html[data-theme="dark"] .theme-preview-icon {
+  color: var(--primary-light);
+}
+
+.theme-preview-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.theme-preview-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.theme-preview-label {
+  color: var(--primary-dark);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+html[data-theme="dark"] .theme-preview-label {
+  color: var(--primary-light);
+}
+
+#theme-preview-name {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.theme-preview-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.theme-preview-actions .btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 7px 10px;
+
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes theme-preview-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Desktop */
+
+@media (min-width: 860px) {
+  .theme-preview-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 12px 24px 0;
+    padding: 10px 16px;
+  }
+
+  .theme-preview-actions {
+    flex-shrink: 0;
+  }
+
+  .theme-preview-actions .btn {
+    flex: none;
+    min-width: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-preview-bar {
+    animation: none;
+  }
+}
+/* ============================================================
+   THEME PREVIEW — COUNTDOWN
+   ============================================================ */
+
+.theme-preview-bar {
+  --preview-timer-color: var(--primary-dark);
+}
+
+html[data-theme="dark"] .theme-preview-bar {
+  --preview-timer-color: var(--primary-light);
+}
+
+.theme-preview-countdown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.theme-preview-clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+
+  color: var(--preview-timer-color);
+
+  font-family: ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+
+  transition: color .25s ease;
+}
+
+.theme-preview-clock svg {
+  width: 17px;
+  height: 17px;
+}
+
+.theme-preview-progress-track {
+  flex: 1;
+  height: 5px;
+
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-soft);
+}
+
+.theme-preview-progress {
+  height: 100%;
+  width: 100%;
+
+  border-radius: inherit;
+  background: var(--preview-timer-color);
+
+  box-shadow: 0 0 8px var(--preview-timer-color);
+
+  transition:
+    width .1s linear,
+    background-color .25s ease;
+}
+
+/* Ultimele 10 secunde */
+
+html .theme-preview-bar.preview-warning {
+  --preview-timer-color: #eab308;
+}
+
+/* Ultimele 5 secunde */
+
+html .theme-preview-bar.preview-critical {
+  --preview-timer-color: #ef4444;
+}
+
+.theme-preview-bar.preview-critical
+.theme-preview-clock {
+  animation: preview-clock-pulse 1s ease-in-out infinite;
+}
+
+@keyframes preview-clock-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .55;
+  }
+}
+
+/* Desktop */
+
+@media (min-width: 860px) {
+  .theme-preview-countdown {
+    flex: 1;
+    max-width: 230px;
+    margin-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-preview-bar.preview-critical
+  .theme-preview-clock {
+    animation: none;
+  }
+
+  .theme-preview-progress {
+    transition: none;
+  }
+}
+/* ============================================================
+   ORBIVYX — MY COLLECTION
+   ============================================================ */
+
+#modal-shop .shop-hub-tabs {
+  gap: 4px;
+}
+
+#modal-shop .shop-hub-tabs .shop-tab-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: 11px;
+  white-space: normal;
+}
+
+#modal-shop #shop-panel-collection {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* ================= COLLECTION PROGRESS ================= */
+
+.collection-progress-card {
+  position: relative;
+  overflow: hidden;
+
+  padding: 18px;
+  margin-bottom: 24px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(
+        in srgb,
+        var(--primary) 12%,
+        transparent
+      ),
+      transparent 65%
+    ),
+    var(--surface);
+
+  box-shadow: var(--shadow);
+}
+
+.collection-progress-kicker {
+  color: var(--text-muted);
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.collection-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  margin: 8px 0 12px;
+}
+
+.collection-progress-total {
+  color: var(--text);
+
+  font-family: "Sora", sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1.2;
+}
+
+.collection-progress-total span {
+  color: var(--text-muted);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.collection-progress-percent {
+  color: var(--primary-dark);
+
+  font-family: "Sora", sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .collection-progress-percent {
+  color: var(--primary-light);
+}
+
+.collection-progress-track {
+  height: 7px;
+  background: var(--bg-soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.collection-progress-fill {
+  height: 100%;
+
+  background:
+    linear-gradient(
+      90deg,
+      var(--primary),
+      var(--accent)
+    );
+
+  border-radius: inherit;
+
+  animation: collection-fill-enter .65s ease-out;
+}
+
+.collection-progress-description {
+  margin: 8px 0 18px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ================= RARITY PROGRESS ================= */
+
+.collection-rarity-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.collection-rarity-row {
+  --rarity-color: #9098a8;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.collection-rarity-row[data-rarity="rare"] {
+  --rarity-color: #529bfa;
+}
+
+.collection-rarity-row[data-rarity="epic"] {
+  --rarity-color: #b47aff;
+}
+
+.collection-rarity-row[data-rarity="legendary"] {
+  --rarity-color: #e9b64d;
+}
+
+.collection-rarity-name {
+  width: 75px;
+  flex-shrink: 0;
+
+  color: var(--rarity-color);
+
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.collection-rarity-track {
+  flex: 1;
+  height: 5px;
+
+  border-radius: 999px;
+  overflow: hidden;
+
+  background: var(--bg-soft);
+}
+
+.collection-rarity-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rarity-color);
+
+  animation: collection-fill-enter .8s ease-out;
+}
+
+.collection-rarity-value {
+  min-width: 28px;
+
+  color: var(--text-muted);
+
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@keyframes collection-fill-enter {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/* ================= OWNED COSMETICS ================= */
+
+.collection-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin: 22px 0 12px;
+}
+
+.collection-section-heading h4 {
+  margin: 0;
+
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.collection-section-heading span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#modal-shop .my-collection-grid {
+  grid-auto-columns: 44%;
+  --rarity-color: var(--primary);
+}
+
+#modal-shop .my-cosmetic-card {
+  --rarity-color: #9098a8;
+}
+
+#modal-shop .my-cosmetic-card[data-rarity="rare"] {
+  --rarity-color: #529bfa;
+}
+
+#modal-shop .my-cosmetic-card[data-rarity="epic"] {
+  --rarity-color: #b47aff;
+}
+
+#modal-shop .my-cosmetic-card[data-rarity="legendary"] {
+  --rarity-color: #e9b64d;
+}
+
+/* Tema originală */
+
+.shop-art[data-item="theme-original"] {
+  background:
+    radial-gradient(
+      ellipse,
+      #5143bd,
+      #292044 60%,
+      #171322
+    );
+}
+
+/* Cosmetic echipat */
+
+#modal-shop .my-cosmetic-card.is-equipped {
+  border-color: var(--success);
+
+  box-shadow:
+    0 0 16px
+      color-mix(
+        in srgb,
+        var(--success) 16%,
+        transparent
+      );
+}
+
+.my-cosmetic-status {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.my-cosmetic-status.active {
+  color: var(--success);
+}
+
+.my-cosmetic-status.active::before {
+  content: "●";
+  margin-right: 5px;
+  font-size: 8px;
+}
+
+#modal-shop .my-cosmetic-card .shop-item-btn {
+  width: 100%;
+  margin-top: auto;
+}
+
+#modal-shop .my-cosmetic-card.is-equipped
+.shop-item-btn:disabled {
+  opacity: 1;
+  color: var(--success);
+
+  border-color:
+    color-mix(
+      in srgb,
+      var(--success) 35%,
+      transparent
+    );
+
+  background:
+    color-mix(
+      in srgb,
+      var(--success) 10%,
+      transparent
+    );
+}
+
+/* ================= EMPTY STATES ================= */
+
+.collection-empty {
+  padding: 18px;
+  margin: 8px 0 12px;
+
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+
+  background: var(--surface);
+
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.collection-empty p {
+  margin: 0 0 10px;
+}
+
+.collection-empty .btn {
+  min-height: 36px;
+  font-size: 11px;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (min-width: 860px) {
+  #modal-shop .my-collection-grid {
+    grid-auto-columns: calc((100% - 42px) / 4);
+  }
+
+  #modal-shop .shop-hub-tabs .shop-tab-btn {
+    font-size: 13px;
+  }
+
+  .collection-progress-card {
+    padding: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-progress-fill,
+  .collection-rarity-fill {
+    animation: none;
+  }
+}
+/* ============================================================
+   ORBIVYX — PREMIUM PURCHASE EXPERIENCE
+   ============================================================ */
+
+.shop-purchase-dialog {
+  --unlock-color: #9098a8;
+
+  position: fixed;
+
+  width: min(420px, 92vw);
+  max-height: 90dvh;
+
+  padding: 0;
+  margin: auto;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  color: var(--text);
+  background: var(--surface);
+
+  border: 1px solid var(--unlock-color);
+  border-radius: 24px;
+
+  box-shadow: 0 25px 90px #00000066;
+}
+
+.shop-purchase-dialog[data-rarity="rare"] {
+  --unlock-color: #529bfa;
+}
+
+.shop-purchase-dialog[data-rarity="epic"] {
+  --unlock-color: #b47aff;
+}
+
+.shop-purchase-dialog[data-rarity="legendary"] {
+  --unlock-color: #e9b64d;
+}
+
+.shop-purchase-dialog::backdrop {
+  background: rgba(5, 5, 12, .76);
+  backdrop-filter: blur(7px);
+}
+
+.shop-purchase-dialog[open] {
+  animation: purchase-dialog-enter .3s
+    cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes purchase-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.purchase-dialog-content {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  padding: 20px;
+}
+
+.purchase-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.purchase-dialog-header strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.purchase-dialog-close {
+  width: 34px;
+  height: 34px;
+
+  padding: 0;
+
+  border: 1px solid var(--border);
+  border-radius: 50%;
+
+  background: var(--bg-soft);
+  color: var(--text-muted);
+
+  font-size: 23px;
+  line-height: 1;
+}
+
+/* ================= ARTWORK ================= */
+
+.purchase-dialog-art .shop-art {
+  aspect-ratio: 2.1;
+  border-radius: 16px;
+}
+
+.purchase-dialog-art .shop-art-symbol {
+  width: 55%;
+  height: 85%;
+}
+
+.purchase-item-heading {
+  text-align: center;
+  margin: 18px 0;
+}
+
+.purchase-item-rarity {
+  color: var(--unlock-color);
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.purchase-item-heading h2 {
+  margin: 6px 0;
+
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.purchase-item-heading p {
+  margin: 8px 0 0;
+
+  color: var(--text-muted);
+
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ================= FINANCIAL SUMMARY ================= */
+
+.purchase-financial-summary {
+  padding: 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 16px;
+
+  background: var(--bg);
+}
+
+.purchase-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  margin-bottom: 10px;
+
+  font-size: 12px;
+}
+
+.purchase-summary-row:last-child {
+  margin-bottom: 0;
+}
+
+.purchase-summary-row span {
+  color: var(--text-muted);
+}
+
+.purchase-summary-row strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.purchase-price {
+  color: var(--unlock-color);
+}
+
+.purchase-total {
+  padding-top: 12px;
+  margin-top: 12px;
+
+  border-top: 1px solid var(--border);
+}
+
+.purchase-total span {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.purchase-positive {
+  color: var(--success);
+}
+
+.purchase-negative {
+  color: var(--danger);
+}
+
+.purchase-info-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px 0;
+
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.purchase-info-note > span:first-child {
+  color: var(--unlock-color);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.purchase-dialog-error {
+  padding: 10px;
+  margin-bottom: 10px;
+
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+
+  color: var(--danger);
+  font-size: 12px;
+}
+
+/* ================= ACTIONS ================= */
+
+.purchase-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.purchase-dialog-actions .btn {
+  min-height: 44px;
+  width: 100%;
+
+  font-size: 12px;
+  border-radius: 12px;
+}
+
+.shop-purchase-dialog
+.purchase-dialog-actions .btn-primary {
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(
+        in srgb,
+        var(--unlock-color) 45%,
+        #000
+      ),
+      color-mix(
+        in srgb,
+        var(--unlock-color) 75%,
+        #000
+      )
+    );
+
+  border: 1px solid var(--unlock-color);
+  color: #fff;
+}
+
+.shop-purchase-dialog
+.purchase-dialog-actions .btn-primary:disabled {
+  background: var(--bg-soft);
+  border-color: var(--border);
+  color: var(--text-muted);
+
+  box-shadow: none;
+  opacity: .7;
+}
+
+/* ================= UNLOCK EXPERIENCE ================= */
+
+.purchase-success {
+  text-align: center;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 20%,
+      color-mix(
+        in srgb,
+        var(--unlock-color) 18%,
+        transparent
+      ),
+      transparent 70%
+    ),
+    var(--surface);
+}
+
+.purchase-unlock-kicker {
+  margin: 8px 0 20px;
+
+  color: var(--unlock-color);
+
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .22em;
+
+  position: relative;
+  z-index: 2;
+}
+
+.purchase-unlock-art {
+  position: relative;
+
+  width: 190px;
+  height: 190px;
+
+  margin: 10px auto 24px;
+
+  display: grid;
+  place-items: center;
+}
+
+.purchase-unlock-art .shop-art {
+  width: 166px;
+  height: 166px;
+
+  aspect-ratio: 1;
+  border-radius: 50%;
+
+  border: 2px solid var(--unlock-color);
+
+  box-shadow:
+    0 0 30px
+      color-mix(
+        in srgb,
+        var(--unlock-color) 35%,
+        transparent
+      );
+}
+
+.purchase-unlock-art .shop-art-symbol {
+  width: 85%;
+  height: 85%;
+}
+
+.purchase-unlock-ring {
+  position: absolute;
+  inset: 0;
+
+  border: 1px solid var(--unlock-color);
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  animation: purchase-unlock-wave
+    2.8s ease-out infinite;
+}
+
+.purchase-unlock-ring.second {
+  animation-delay: 1.4s;
+}
+
+@keyframes purchase-unlock-wave {
+  0% {
+    transform: scale(.85);
+    opacity: .8;
+  }
+
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.purchase-success h2 {
+  position: relative;
+  z-index: 2;
+
+  margin: 10px 0 6px;
+
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.purchase-success-description {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+
+  margin-bottom: 18px;
+}
+
+.purchase-success-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 12px;
+  margin: 16px 0;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--bg);
+
+  font-size: 12px;
+}
+
+.purchase-success-balance span {
+  color: var(--text-muted);
+}
+
+/* ================= PARTICLES ================= */
+
+.purchase-particles {
+  position: absolute;
+  inset: 0;
+
+  z-index: -1;
+  overflow: hidden;
+
+  pointer-events: none;
+}
+
+.purchase-unlock-particle {
+  position: absolute;
+
+  left: var(--particle-x);
+  top: var(--particle-y);
+
+  color: var(--unlock-color);
+  font-size: var(--particle-size);
+
+  text-shadow: 0 0 12px var(--unlock-color);
+
+  animation:
+    purchase-particle-float
+    var(--particle-duration)
+    var(--particle-delay)
+    ease-in-out infinite;
+}
+
+@keyframes purchase-particle-float {
+  0%, 100% {
+    transform: translateY(0) scale(.6);
+    opacity: .2;
+  }
+
+  50% {
+    transform: translateY(-20px) scale(1.1);
+    opacity: .9;
+  }
+}
+
+/* ================= RARITY DIFFERENCES ================= */
+
+/* Common: confirmare simplă */
+
+.shop-purchase-dialog[data-rarity="common"]
+.purchase-unlock-ring {
+  display: none;
+}
+
+/* Rare: reflexie albastră */
+
+.shop-purchase-dialog[data-rarity="rare"]
+.purchase-unlock-art {
+  animation: purchase-rare-enter .6s ease-out;
+}
+
+@keyframes purchase-rare-enter {
+  from {
+    opacity: 0;
+    transform: scale(.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Epic: pulsație violet */
+
+.shop-purchase-dialog[data-rarity="epic"]
+.purchase-unlock-art {
+  animation: purchase-epic-pulse
+    3s ease-in-out infinite;
+}
+
+@keyframes purchase-epic-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px #b47aff33);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 20px #b47aff99);
+  }
+}
+
+/* Legendary: efect auriu */
+
+.shop-purchase-dialog[data-rarity="legendary"]
+.purchase-unlock-art {
+  animation: purchase-legendary-enter
+    .9s cubic-bezier(.22, 1, .36, 1);
+}
+
+.shop-purchase-dialog[data-rarity="legendary"]
+.purchase-unlock-kicker {
+  text-shadow: 0 0 14px #e9b64d88;
+}
+
+@keyframes purchase-legendary-enter {
+  from {
+    transform: scale(.55) rotate(-12deg);
+    opacity: 0;
+  }
+
+  65% {
+    transform: scale(1.08) rotate(0deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.shop-purchase-dialog[data-rarity="legendary"]
+.purchase-success .btn-primary {
+  background:
+    linear-gradient(
+      120deg,
+      #a57832,
+      #e5c67a
+    );
+
+  color: #211708;
+
+  border-color: #e9b64d;
+
+  box-shadow: 0 4px 20px #e9b64d33;
+}
+
+/* ================= REDUCED MOTION ================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .shop-purchase-dialog,
+  .shop-purchase-dialog *,
+  .shop-purchase-dialog *::before,
+  .shop-purchase-dialog *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .purchase-unlock-ring {
+    display: none;
+  }
+}
+/* ============================================================
+   SHOP — COMPACT LAYOUT
+   ============================================================ */
+
+#modal-shop {
+  position: relative;
+  gap: 12px;
+  padding-top: 24px;
+}
+
+/* X-ul pe aceeași linie cu titlul */
+
+#modal-shop > .modal-close-btn {
+  position: absolute !important;
+  top: 16px;
+  right: 16px;
+  margin: 0 !important;
+  z-index: 10;
+}
+
+/* Antet compact */
+
+#modal-shop .shop-hub-heading {
+  min-height: 36px;
+  padding-right: 44px;
+  margin: 0;
+  align-items: center;
+}
+
+#modal-shop .shop-hub-heading h3 {
+  font-size: 23px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+#modal-shop .shop-hub-kicker,
+#modal-shop .shop-hub-heading .muted {
+  display: none;
+}
+
+/* ================= COMPACT WALLET ================= */
+
+#modal-shop .shop-wallet-hero {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  padding: 14px;
+  border-radius: 17px;
+}
+
+#modal-shop .shop-wallet-balance-block {
+  flex: 1;
+  min-width: 0;
+}
+
+#modal-shop .shop-wallet-label {
+  font-size: 9px;
+  letter-spacing: .08em;
+  margin-bottom: 5px;
+}
+
+#modal-shop .shop-balance {
+  font-size: 28px;
+  line-height: 1.15;
+  margin: 0;
+}
+
+#modal-shop .shop-wallet-text {
+  display: none;
+}
+
+#modal-shop .shop-earn-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  flex: 0 0 auto;
+  width: auto;
+  gap: 5px;
+  margin: 0;
+}
+
+#modal-shop .shop-earn-btn {
+  min-height: 36px;
+  min-width: 0;
+  width: auto;
+
+  padding: 8px 12px;
+  margin: 0;
+
+  font-size: 11px;
+  white-space: nowrap;
+  border-radius: 11px;
+}
+
+/* ================= COMPACT TABS ================= */
+
+#modal-shop .shop-hub-tabs {
+  padding: 4px;
+  margin: 0;
+}
+
+#modal-shop .shop-hub-tabs .shop-tab-btn {
+  min-height: 36px;
+  padding: 6px 4px;
+}
+
+/* ================= REMOVE REDUNDANT HEADINGS ================= */
+
+#modal-shop #shop-panel-items > .shop-panel-heading,
+#modal-shop #shop-panel-items > .shop-section-text,
+#modal-shop #shop-panel-collection > .shop-panel-heading,
+#modal-shop #shop-panel-collection > .shop-section-text {
+  display: none;
+}
+
+#modal-shop #shop-items-grid {
+  gap: 16px;
+}
+
+#modal-shop .shop-rarity-header {
+  margin-bottom: 8px;
+}
+
+/* ================= COMPACT COLLECTION PROGRESS ================= */
+
+#modal-shop .collection-progress-card {
+  padding: 14px;
+  margin: 0 0 16px;
+  border-radius: 16px;
+}
+
+#modal-shop .collection-progress-top {
+  margin: 4px 0 9px;
+}
+
+#modal-shop .collection-progress-total {
+  font-size: 25px;
+}
+
+#modal-shop .collection-progress-total span {
+  font-size: 16px;
+}
+
+#modal-shop .collection-progress-percent {
+  font-size: 18px;
+}
+
+#modal-shop .collection-progress-description {
+  display: none;
+}
+
+#modal-shop .collection-rarity-progress {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#modal-shop .collection-rarity-row {
+  gap: 8px;
+}
+
+#modal-shop .collection-rarity-name {
+  font-size: 9px;
+  width: 70px;
+}
+
+#modal-shop .collection-section-heading {
+  margin: 14px 0 8px;
+}
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 859px) {
+
+  #modal-shop {
+    padding: 24px 16px 16px;
+    gap: 12px;
+  }
+
+  #modal-shop > .modal-close-btn {
+    top: 23px;
+    right: 16px;
+  }
+
+  #modal-shop .shop-hub-heading h3 {
+    font-size: 22px;
+  }
+
+  #modal-shop .shop-wallet-hero {
+    padding: 12px;
+  }
+
+  #modal-shop .shop-balance {
+    font-size: 26px;
+  }
+}
+/* ============================================================
+   SHOP — COMPACT LAYOUT FIX
+   ============================================================ */
+
+#modal-shop {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+/* Portofel compact */
+
+#modal-shop .shop-wallet-hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+
+  flex: 0 0 auto;
+
+  width: 100%;
+  height: auto;
+  min-height: 0;
+
+  box-sizing: border-box;
+  padding: 12px;
+  gap: 10px;
+}
+
+#modal-shop .shop-wallet-balance-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+/* Zona de recompense */
+
+#modal-shop .shop-earn-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+
+  align-self: center;
+
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  min-height: 0;
+
+  padding: 0;
+  margin: 0;
+  gap: 5px;
+}
+
+/* Resetarea dimensiunilor butoanelor */
+
+#modal-shop .shop-earn-actions .shop-earn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 auto;
+
+  width: auto;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+
+  padding: 0 12px;
+  margin: 0;
+
+  white-space: nowrap;
+  font-size: 11px;
+  border-radius: 10px;
+}
+
+#modal-shop .shop-earn-btn span {
+  white-space: nowrap;
+}
+
+/* Prevenim extinderea laterală */
+
+#modal-shop .shop-panel,
+#modal-shop #shop-items-grid,
+#modal-shop .shop-rarity-section,
+#modal-shop .shop-rarity-grid {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Mobil */
+
+@media (max-width: 859px) {
+  #modal-shop {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 16px;
+  }
+}
+/* Eliminăm raritatea duplicată din Shop */
+
+#modal-shop #shop-panel-items
+.shop-collection-rarity {
+  display: none;
+}
+
+/* Reducem spațiul dintre nume și preț */
+
+#modal-shop .shop-collection-card .shop-item-name {
+  min-height: 20px;
+  margin: 2px 0 5px;
+}
+
+/* Scrollbar mai discret */
+
+#modal-shop .shop-rarity-grid {
+  scrollbar-width: none;
+}
+
+#modal-shop .shop-rarity-grid::-webkit-scrollbar {
+  display: none;
+}
+/* ============================================================
+   SHOP — OFFSCREEN ANIMATION OPTIMIZATION
+   ============================================================ */
+
+html.shop-animation-optimization
+#modal-shop .shop-art:not(.artwork-visible)::after,
+
+html.shop-animation-optimization
+#modal-shop .shop-art:not(.artwork-visible)
+.shop-art-spin,
+
+html.shop-animation-optimization
+#modal-shop .shop-art:not(.artwork-visible)
+.shop-art-pulse {
+  animation-play-state: paused;
+}
+
+/* Pauză în Shop cât timp modalul de cumpărare
+   este afișat deasupra */
+
+html:has(#shop-purchase-dialog[open])
+#modal-shop .shop-art::after,
+
+html:has(#shop-purchase-dialog[open])
+#modal-shop .shop-art-spin,
+
+html:has(#shop-purchase-dialog[open])
+#modal-shop .shop-art-pulse {
+  animation-play-state: paused;
+}
+html.orbivyx-background #modal-shop *,
+html.orbivyx-background #modal-shop *::before,
+html.orbivyx-background #modal-shop *::after,
+
+html.orbivyx-background .shop-purchase-dialog,
+html.orbivyx-background .shop-purchase-dialog *,
+html.orbivyx-background .shop-purchase-dialog *::before,
+html.orbivyx-background .shop-purchase-dialog *::after {
+  animation-play-state: paused !important;
+}
