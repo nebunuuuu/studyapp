@@ -25,6 +25,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/pwa-install.js" defer></script>
 </head>
 
 <body>
@@ -203,6 +204,49 @@
 
         <!-- ---- HOME ---- -->
         <section id="tab-home" class="tab active">
+          <!-- PWA Install Banner -->
+<div id="pwa-install-banner" class="pwa-install-banner" hidden>
+  <div class="pwa-install-header">
+   <div class="pwa-install-icon orbit-logo" aria-hidden="true">
+  <svg viewBox="0 0 64 64" fill="none">
+    <ellipse cx="32" cy="32" rx="28" ry="12"
+      transform="rotate(-27 32 32)"
+      stroke="var(--accent)" stroke-width="1.5"/>
+    <ellipse cx="32" cy="32" rx="24" ry="15"
+      transform="rotate(38 32 32)"
+      stroke="var(--primary-light)" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="8" fill="var(--accent)"/>
+  </svg>
+</div>
+
+    <div class="pwa-install-copy">
+      <h3 data-i18n="pwa_install_title">
+        Instalează Orbivyx
+      </h3>
+      <p data-i18n="pwa_install_description">
+        Universul tău academic, mereu la îndemână.
+      </p>
+    </div>
+  </div>
+
+  <div class="pwa-install-actions">
+    <button
+      type="button"
+      id="pwa-install-btn"
+      class="btn btn-primary"
+      data-i18n="pwa_install_button">
+      Instalează
+    </button>
+
+    <button
+      type="button"
+      id="pwa-dismiss-btn"
+      class="btn btn-ghost"
+      data-i18n="pwa_install_later">
+      Poate mai târziu
+    </button>
+  </div>
+</div>
           <div class="hero-card">
   <div class="hero-text">
     <span class="hero-eyebrow" id="home-date"></span>
@@ -1658,7 +1702,29 @@
           <label><input type="checkbox" value="1"> <span>1 h</span></label>
         </div>
       </section>
+      <section
+  id="pwa-settings-section"
+  class="settings-section settings-hub-card"
+  hidden
+>
+  <div class="settings-section-heading">
+    <div>
+      <h4 data-i18n="pwa_install_title"></h4>
+      <p class="muted" data-i18n="pwa_settings_description"></p>
+    </div>
 
+    <span class="settings-section-icon" aria-hidden="true">
+      ↓
+    </span>
+  </div>
+
+  <button
+    type="button"
+    id="pwa-settings-install-btn"
+    class="btn btn-primary btn-block"
+    data-i18n="pwa_install_button"
+  ></button>
+</section>
       <div class="modal-actions settings-hub-actions">
         <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
         <button id="save-settings-btn" class="btn btn-primary" data-i18n="save_settings_btn"></button>
@@ -1931,6 +1997,56 @@
 ></script>
   <script src="app.js"></script>
   <script src="ui-rebuild.js"></script>
+  <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
+
+  <div class="pwa-dialog-handle"></div>
+
+  <h3 data-i18n="pwa_install_title"></h3>
+
+  <p class="muted" data-i18n="pwa_ios_description"></p>
+
+  <div class="pwa-ios-steps">
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V3M8 7l4-4 4 4"/>
+          <path d="M7 10H5v11h14V10h-2"/>
+        </svg>
+      </span>
+      <div>
+        <strong data-i18n="pwa_ios_step1"></strong>
+        <p data-i18n="pwa_ios_step1_text"></p>
+      </div>
+    </div>
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">⊞</span>
+      <div>
+        <strong data-i18n="pwa_ios_step2"></strong>
+        <p data-i18n="pwa_ios_step2_text"></p>
+      </div>
+    </div>
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">✓</span>
+      <div>
+        <strong data-i18n="pwa_ios_step3"></strong>
+        <p data-i18n="pwa_ios_step3_text"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <form method="dialog">
+    <button class="btn btn-primary btn-block"
+      data-i18n="pwa_ios_understood">
+    </button>
+  </form>
+
+</dialog>
 </body>
 
 </html>

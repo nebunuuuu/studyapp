@@ -4,7 +4,7 @@
    app.js, i18n.js modificate — portofel StudyPoints + shop).
    ============================================================ */
 
-const CACHE_NAME = "studyapp-shell-v8";
+const CACHE_NAME = "studyapp-shell-v11";;
 const SHELL_FILES = [
   "/",
   "/index.html",

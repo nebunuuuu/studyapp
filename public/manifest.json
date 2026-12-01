@@ -1,6 +1,6 @@
 {
-  "name": "StudyApp",
-  "short_name": "StudyApp",
+  "name": "Orbivyx",
+"short_name": "Orbivyx",
   "description": "Notițe, materii, task-uri și deadline-uri, într-o singură aplicație.",
   "start_url": "/",
   "scope": "/",
