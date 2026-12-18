@@ -1,0 +1,202 @@
+/* Orbivyx — Schedule Editor 2.0. All colors follow the active theme. */
+.smart-schedule-dialog{--ss-glass:linear-gradient(145deg,color-mix(in srgb,var(--surface) 84%,white 8%),var(--bg-soft));--ss-primary:linear-gradient(155deg,var(--primary-light) -25%,var(--primary) 48%,var(--primary-dark) 120%);width:min(760px,94vw);max-width:94vw;max-height:92dvh;margin:auto;padding:20px;border:1px solid var(--border);border-radius:28px;background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);overflow:hidden}
+.smart-schedule-dialog[open]{display:flex;flex-direction:column;gap:14px;animation:ss-enter .25s cubic-bezier(.22,1,.36,1)}
+.smart-schedule-dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(7px)}
+@keyframes ss-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.smart-schedule-dialog svg{width:18px;height:18px;flex-shrink:0;display:block}
+.smart-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-shrink:0}
+.smart-header h3{margin:3px 0;font-size:25px;letter-spacing:-.05em}
+.smart-header small,.smart-field-hint,.smart-footer-info,.smart-toolbar>span{font-size:11px;color:var(--text-muted)}
+.smart-kicker{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--primary)}
+.smart-schedule-dialog button{transition:transform .18s ease,box-shadow .2s ease,border-color .2s ease;cursor:pointer}
+.smart-schedule-dialog button:active{transform:scale(.97)}
+.smart-schedule-dialog button:disabled{opacity:.55;cursor:wait}
+.smart-close,.smart-choice,.smart-chip,.smart-days button,.smart-switch button,.smart-add-btn{border:1px solid var(--border);background:var(--ss-glass);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 3px 8px rgba(0,0,0,.06)}
+.smart-close{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;padding:0;border-radius:14px;color:var(--text-muted)}
+.smart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.smart-switch{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:14px;background:var(--bg-soft)}
+.smart-switch button{padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;min-height:34px;background:transparent;border-color:transparent;box-shadow:none}
+.smart-switch button.active,.smart-days button.active,.smart-primary{background:var(--ss-primary);color:#fff;border:1px solid color-mix(in srgb,var(--primary-light) 65%,var(--border));box-shadow:inset 0 1px 0 rgba(255,255,255,.27),0 4px 14px color-mix(in srgb,var(--primary) 24%,transparent)}
+.smart-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;flex-shrink:0}
+.smart-days button{padding:8px 0;min-width:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.smart-days button small{font-size:10px;opacity:.8}
+.smart-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px 8px;flex:1}
+.smart-body h4{margin:0 0 10px;font-size:15px}
+.smart-entries,.smart-week{display:grid;gap:9px}
+.smart-entry-card,.smart-week section{border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--bg-soft) 65%,var(--surface)),var(--surface));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 12px rgba(0,0,0,.04);min-width:0;overflow:hidden}
+.smart-entry-card.is-open{border-color:color-mix(in srgb,var(--primary) 65%,var(--border))}
+.smart-summary{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:0;color:var(--text);padding:12px;min-height:66px}
+.smart-time{flex:0 0 43px;display:grid;font-variant-numeric:tabular-nums;line-height:1.5;font-size:13px}
+.smart-time small,.smart-summary-text small{color:var(--text-muted);font-size:11px}
+.smart-summary-text{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.smart-summary-text b{font-size:14px}
+.smart-activity-mark{width:34px;height:36px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+.smart-type-lab{color:var(--success);background:color-mix(in srgb,var(--success) 12%,var(--surface))}
+.smart-type-seminar{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+.smart-summary>svg{color:var(--text-muted);width:16px}
+.smart-form{display:grid;gap:9px;padding:12px 14px 14px;border-top:1px solid var(--border);animation:ss-enter .2s ease-out}
+.smart-form label{font-size:12px;font-weight:700;min-width:0;display:block;color:var(--text)}
+.smart-required{color:var(--primary)}
+.smart-form input,.smart-form select{min-width:0;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--border);background:var(--surface);border-radius:13px;font-size:16px;color:var(--text)}
+.smart-form label input,.smart-form label select{margin-top:5px}
+.smart-form input[aria-invalid=true]{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 14%,transparent)}
+.smart-entry-fields,.smart-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.smart-choice,.smart-chip,.smart-primary,.smart-add-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border-radius:13px;font-size:12px;font-weight:700;min-height:42px;text-align:center;overflow-wrap:anywhere}
+.smart-choice.active,.smart-chip.active{background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 24%,var(--surface)),color-mix(in srgb,var(--primary) 8%,var(--surface)));border-color:var(--primary);color:var(--text)}
+.smart-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.smart-chips:empty{display:none}
+.smart-chip{min-height:34px;padding:6px 10px;font-size:11px;max-width:100%;overflow-wrap:anywhere}
+.smart-form-actions{display:flex;gap:8px;align-items:center;margin-top:3px}
+.smart-form-actions .smart-primary{margin-left:auto;min-width:100px}
+.smart-delete{color:var(--danger)}
+.smart-primary{min-height:46px;border-radius:14px;font-size:13px;position:relative;overflow:hidden}
+.smart-primary::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 50%);border-radius:inherit}
+.smart-add-btn{width:100%;margin-top:12px;color:var(--primary);border-color:color-mix(in srgb,var(--primary) 40%,var(--border));background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 12%,var(--surface)),var(--surface))}
+.smart-empty{display:grid;place-items:center;gap:6px;padding:28px 12px;border:1px dashed var(--border);border-radius:18px;color:var(--text-muted);text-align:center;font-size:13px}
+.smart-empty svg{width:28px;height:28px;color:var(--primary)}
+.smart-empty small{font-size:11px}
+.smart-footer{flex-shrink:0;display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
+.smart-footer-info{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.smart-link{border:0;background:transparent;color:var(--text-muted);font-size:11px;padding:5px;text-decoration:underline}
+.smart-notice,.smart-field-error{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--danger) 25%,var(--border));color:var(--danger);font-size:12px;overflow-wrap:anywhere;max-height:110px;overflow:auto}
+.smart-week section>button[data-day]{display:flex;align-items:center;gap:8px;width:100%;padding:12px;background:var(--bg-soft);color:var(--text);border:0;text-align:left}
+.smart-week section>button[data-day] small{margin-left:auto;color:var(--text-muted)}
+.smart-week .smart-summary{border-top:1px solid var(--border)}
+.smart-success{display:grid;gap:16px;justify-items:center;text-align:center;padding:20px 4px;overflow:auto}
+.smart-success-icon{display:grid;place-items:center;width:78px;height:78px;border:1px solid var(--success);border-radius:50%;color:var(--success);background:color-mix(in srgb,var(--success) 12%,var(--surface))}
+.smart-success-icon svg{width:40px;height:40px}
+.smart-success h3,.smart-success p{margin:0}
+.smart-success p{color:var(--text-muted);font-size:13px}
+.smart-success-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px}
+.smart-success-stats>div{padding:12px 5px;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft);display:grid;gap:3px}
+.smart-success-stats strong{font-size:27px;color:var(--primary)}
+.smart-success-stats span{font-size:11px;color:var(--text-muted)}
+.smart-success .smart-primary{width:100%}
+@media(min-width:860px){.smart-schedule-dialog{padding:24px}.smart-week{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.smart-types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.smart-schedule-dialog{width:96vw;max-width:96vw;padding:13px;max-height:92dvh;border-radius:23px;gap:10px}.smart-header h3{font-size:22px}.smart-summary{padding:10px;gap:8px}.smart-form{padding:11px}.smart-toolbar>span{font-size:10px}.smart-activity-mark{width:30px}}
+@media(prefers-reduced-motion:reduce){.smart-schedule-dialog[open],.smart-form{animation:none}.smart-schedule-dialog button{transition:none}}
+
+/* Schedule Editor 2.1 — compact progressive disclosure */
+.smart-schedule-dialog[open]{gap:10px}
+.smart-header h3{font-size:21px;font-weight:700;margin:2px 0}
+.smart-close{width:38px;height:38px;flex-basis:38px;border-radius:50%}
+.smart-close svg{width:17px;height:17px}
+.smart-kicker{font-size:9px;letter-spacing:1.2px}
+.smart-switch{padding:3px;gap:3px}
+.smart-switch button{font-weight:600;min-height:32px;padding:5px 10px}
+.smart-days button{padding:6px 0;font-size:12px;min-height:44px}
+.smart-days button b{font-weight:600}
+.smart-body h4{font-size:14px;margin-bottom:8px}
+.smart-summary{min-height:58px;padding:9px 11px}
+.smart-summary-text b{font-weight:650;font-size:14px}
+.smart-time b{font-weight:650}
+.smart-form{gap:7px;padding:10px 12px 12px}
+.smart-form label{font-weight:600;font-size:12px}
+.smart-form input,.smart-form select{min-height:44px;padding:7px 10px;font-size:16px;font-weight:500;line-height:1.4;border-radius:11px}
+.smart-form label input,.smart-form label select{margin-top:3px}
+.smart-entry-fields,.smart-types{gap:6px}
+.smart-form .smart-choice{min-height:40px;padding:6px 9px;font-weight:600;border-radius:11px}
+.smart-form .smart-choice svg{width:15px;height:15px}
+.smart-chip{min-height:32px;padding:5px 9px;font-weight:600}
+.smart-subject-chips{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:2px}
+.smart-subject-chips .smart-chip{flex:0 0 auto;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.smart-advanced{min-width:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 0}
+.smart-advanced summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:6px 2px;min-height:44px}
+.smart-advanced summary::-webkit-details-marker{display:none}
+.smart-advanced-text{display:grid;gap:1px;min-width:0}
+.smart-advanced-text b{font-size:12px;font-weight:600}
+.smart-advanced-text small{font-size:11px;color:var(--text-muted);overflow-wrap:anywhere}
+.smart-advanced summary>svg{width:15px;height:15px;color:var(--text-muted);transform:rotate(90deg);transition:transform .18s ease}
+.smart-advanced[open] summary>svg{transform:rotate(-90deg)}
+.smart-advanced-fields{display:grid;gap:8px;padding:4px 0 8px}
+.smart-form-actions{margin-top:0;gap:6px}
+.smart-form-actions .smart-primary{min-height:42px;font-weight:650}
+.smart-footer{gap:5px;padding-top:7px}
+.smart-footer .smart-primary{min-height:44px;font-weight:650}
+.smart-footer .smart-primary:disabled{cursor:not-allowed;box-shadow:none}
+.smart-add-btn{min-height:44px;margin-top:8px;color:var(--text);font-weight:650}
+.smart-add-btn.is-empty{background:var(--ss-primary);color:#fff;border-color:var(--primary-light);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+@media(max-width:480px){.smart-schedule-dialog{padding:12px;max-height:94dvh}.smart-header h3{font-size:21px}.smart-summary{padding:8px 10px}.smart-form{padding:9px 10px 10px}.smart-form .smart-primary{min-width:86px}.smart-activity-mark{height:30px}}
+@media(prefers-reduced-motion:reduce){.smart-advanced summary>svg{transition:none}}
+
+/* Schedule Editor 2.2 — fast entry actions */
+.smart-schedule-dialog .smart-types .smart-choice{min-height:36px;padding:5px 8px}
+.smart-schedule-dialog .smart-form-actions{display:grid;grid-template-columns:36px 36px minmax(0,1fr) minmax(0,1.55fr);gap:6px;align-items:stretch}
+.smart-schedule-dialog .smart-form-actions button{min-width:0;margin:0;padding:6px 5px;min-height:40px;font-size:12px;white-space:nowrap;gap:4px}
+.smart-schedule-dialog .smart-form-actions .smart-done{color:var(--text);border-color:color-mix(in srgb,var(--primary) 32%,var(--border))}
+.smart-schedule-dialog .smart-form-actions .smart-next svg{width:14px;height:14px;flex-shrink:0}
+.smart-schedule-dialog .smart-subject-chips{min-width:0;max-width:100%;flex-wrap:nowrap;overflow-x:auto}
+@media(max-width:350px){.smart-schedule-dialog .smart-form-actions{grid-template-columns:32px 32px minmax(0,1fr) minmax(0,1.7fr);gap:4px}.smart-schedule-dialog .smart-form-actions button{font-size:11px}.smart-schedule-dialog .smart-next svg{display:none}}
+
+/* Schedule Editor 3.1 — final interaction polish */
+#tab-schedule .smart-direct-edit{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 14px;border:1px solid var(--primary);border-radius:999px;background:linear-gradient(155deg,var(--primary-light) -25%,var(--primary) 48%,var(--primary-dark) 120%);color:white;font-size:13px;font-weight:650;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);white-space:nowrap;flex:0 0 auto}
+.smart-direct-edit svg{width:16px;height:16px;flex-shrink:0}.smart-direct-edit:disabled{opacity:.55;cursor:wait}
+.smart-name-line{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-width:0}.smart-name-line b{min-width:0;overflow-wrap:anywhere}
+.smart-status{font-size:10px;font-weight:650;line-height:1.3;border-radius:6px;padding:2px 5px;white-space:nowrap}.smart-status-new{color:var(--success);background:color-mix(in srgb,var(--success) 10%,var(--surface))}.smart-status-modified{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+.smart-removed{margin-top:12px;border:1px solid var(--border);border-radius:14px;padding:7px 10px;background:var(--bg-soft)}.smart-removed summary{display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;min-height:36px;font-size:12px}.smart-removed summary::-webkit-details-marker{display:none}.smart-removed summary>svg:first-child{color:var(--danger);width:15px}.smart-removed summary>svg:last-child{margin-left:auto;width:14px;transform:rotate(90deg)}.smart-removed[open] summary>svg:last-child{transform:rotate(-90deg)}.smart-removed p{font-size:11px;color:var(--text-muted);margin:2px 0 8px}.smart-removed-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border)}.smart-removed-row>span{display:grid;min-width:0;gap:2px;font-size:12px;overflow-wrap:anywhere}.smart-removed-row small{font-size:11px;color:var(--text-muted)}.smart-removed-row .smart-choice{min-height:34px;padding:5px 8px;font-size:11px;flex-shrink:0}
+.smart-review{display:grid;gap:5px;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:var(--bg-soft);font-size:12px}.smart-review-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.smart-review-counts>div{display:grid;gap:1px;justify-items:center;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:5px 2px}.smart-review-counts strong{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}.smart-review-counts small,.smart-review>small{font-size:10px;color:var(--text-muted)}.smart-review-new strong{color:var(--success)}.smart-review-modified strong{color:var(--primary)}.smart-review-removed strong{color:var(--danger)}.smart-review-warning{margin:0;color:var(--danger);font-size:11px;max-height:56px;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:559px){#tab-schedule .schedule-header-actions>.schedule-view-switch{flex:1 0 100%;justify-content:center}#tab-schedule .smart-direct-edit{flex:1 1 auto;min-height:44px}#tab-schedule .schedule-header-actions{justify-content:flex-end}}
+#tab-schedule .schedule-type-menu{position:relative;min-width:0;flex:0 1 auto}
+#tab-schedule .schedule-type-trigger{display:flex;align-items:center;justify-content:center;list-style:none;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap;user-select:none}
+#tab-schedule .schedule-type-trigger::-webkit-details-marker,#tab-schedule .schedule-scan-disclosure summary::-webkit-details-marker{display:none}
+#tab-schedule .schedule-type-trigger svg{width:15px;height:15px;flex-shrink:0}
+#tab-schedule .schedule-type-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#tab-schedule .schedule-type-menu[open] .schedule-type-trigger,#tab-schedule .schedule-type-menu.has-filter .schedule-type-trigger{border-color:var(--primary);background:color-mix(in srgb,var(--surface) 90%,var(--primary) 10%)}
+#tab-schedule .schedule-type-menu[open] .schedule-type-trigger svg:last-child{transform:rotate(180deg)}
+#tab-schedule.schedule-view-clean .schedule-type-menu > #schedule-filters{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:251;width:190px;max-width:calc(100vw - 32px);margin:0;padding:6px;overflow:visible;flex-direction:column;gap:3px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg)}
+#tab-schedule.schedule-view-clean .schedule-type-menu[open] > #schedule-filters{display:flex}
+#tab-schedule.schedule-view-clean #schedule-filters .schedule-filter-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:10px;font-size:13px;font-weight:600;text-align:left;background:transparent;color:var(--text)}
+#tab-schedule.schedule-view-clean #schedule-filters .schedule-filter-btn.active{background:color-mix(in srgb,var(--surface) 82%,var(--primary) 18%);border-color:var(--primary);color:var(--text)}
+#tab-schedule.schedule-view-clean #schedule-filters .schedule-filter-btn.active::after{content:'✓';font-weight:700;color:var(--text)}
+/* Orar 3.3 — scope to schedule only. Theme tokens preserved. */
+#swipe-area:has(> #tab-schedule.active.schedule-view-timeline) > .workspace-heading{display:none!important}
+#tab-schedule.schedule-view-timeline .schedule-page-header{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0 0 10px;width:100%}
+#tab-schedule.schedule-view-timeline .schedule-timeline-heading{display:flex;align-items:center;gap:6px;min-width:0;margin-bottom:4px}
+#tab-schedule.schedule-view-timeline .schedule-timeline-heading .page-title{display:block!important;flex:1;min-width:0;margin:0;font-size:clamp(20px,4.7vw,27px);line-height:1.2;letter-spacing:-.04em}
+#tab-schedule.schedule-view-timeline .smart-direct-edit{flex:0 0 auto;min-height:44px;padding:8px 11px;border:0;border-radius:12px;background:color-mix(in srgb,var(--primary) 17%,var(--surface));color:var(--text);font-size:12px;box-shadow:none}
+#tab-schedule.schedule-view-timeline .smart-direct-edit svg{color:var(--primary);width:15px;height:15px}
+#tab-schedule.schedule-view-timeline .schedule-tools-trigger{border:0;background:transparent;box-shadow:none;width:40px;min-width:40px;height:44px;min-height:44px;padding:0;border-radius:12px;color:var(--text-muted)}
+#tab-schedule.schedule-view-timeline .schedule-tools[open] .schedule-tools-trigger{background:var(--bg-soft);color:var(--text)}
+#tab-schedule.schedule-view-timeline .schedule-tools-icon,#tab-schedule.schedule-view-timeline .schedule-tools-chevron{display:none}
+#tab-schedule.schedule-view-timeline #schedule-tools-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#tab-schedule.schedule-view-timeline .schedule-more-icon{display:flex;align-items:center;justify-content:center}
+#tab-schedule.schedule-view-timeline .schedule-more-icon svg{width:21px;height:21px}
+#tab-schedule.schedule-view-timeline .schedule-tools-panel{z-index:260;width:min(280px,calc(100vw - 42px))}
+#tab-schedule.schedule-view-timeline [hidden]{display:none!important}
+#tab-schedule.schedule-view-timeline .schedule-tools-panel #scan-schedule-btn:not(.hidden){display:flex;background:transparent;color:var(--text);box-shadow:none;justify-content:flex-start;border:0;font-size:13px;font-weight:600}
+#tab-schedule.schedule-view-timeline .schedule-tools-panel #university-scan-notice:not(.hidden){margin:4px 0 0;padding:10px 12px;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none;align-items:flex-start}
+#tab-schedule.schedule-view-timeline .schedule-tools-panel .schedule-notice-content{font-size:11px;line-height:1.45;display:grid;gap:5px}
+#tab-schedule.schedule-view-timeline #schedule-notice-scan-btn{display:none!important}
+#tab-schedule.schedule-view-timeline .schedule-header-actions{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--border);padding:0 0 2px;width:100%}
+#tab-schedule.schedule-view-timeline .schedule-header-actions>.schedule-view-switch{flex:1 1 auto;width:auto;min-width:0;justify-content:flex-start;gap:12px;padding:0;border:0;background:transparent;border-radius:0;box-shadow:none}
+#tab-schedule.schedule-view-timeline .schedule-view-switch .schedule-view-btn{position:relative;flex:0 0 auto;width:auto;min-width:0;min-height:44px;padding:8px 3px;border:0;border-radius:0;background:transparent;color:var(--text-muted);box-shadow:none;font-size:13px;font-weight:600}
+#tab-schedule.schedule-view-timeline .schedule-view-switch .schedule-view-btn.active{color:var(--text);font-weight:750}
+#tab-schedule.schedule-view-timeline .schedule-view-btn.active::after{content:'';position:absolute;bottom:0;left:2px;right:2px;height:2px;border-radius:2px;background:var(--primary)}
+#tab-schedule.schedule-view-timeline .schedule-type-menu{flex:0 1 auto;min-width:0}
+#tab-schedule.schedule-view-timeline .schedule-type-trigger{min-height:44px;gap:5px;padding:7px 4px;border:0;background:transparent;border-radius:8px;color:var(--text-muted);font-size:12px;font-weight:600}
+#tab-schedule.schedule-view-timeline .schedule-type-menu.has-filter .schedule-type-trigger{color:var(--text);background:color-mix(in srgb,var(--primary) 13%,var(--surface))}
+#tab-schedule.schedule-view-timeline .schedule-type-trigger span{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.2}
+#tab-schedule.schedule-view-timeline #schedule-carousel-nav:not(.hidden){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin:6px auto 12px}
+#tab-schedule.schedule-view-timeline #schedule-carousel-nav .schedule-day-arrow{width:44px;height:44px;min-width:44px;min-height:44px;border:0;background:transparent;box-shadow:none;color:var(--text-muted)}
+#tab-schedule.schedule-view-timeline #schedule-current-day-label{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;border:0;background:transparent;box-shadow:none;font-size:16px;font-weight:750;line-height:1.3;text-transform:capitalize}
+#tab-schedule.schedule-view-timeline #schedule-current-day-label[data-today]:not([data-today=""])::after{content:attr(data-today);color:var(--text-muted);font-size:11px;font-weight:500;text-transform:none}
+#tab-schedule.schedule-view-timeline #ad-banner-slot:has(> span[data-i18n="ad_banner_placeholder"]:only-child){display:none!important}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-day-card{min-height:0;border:1px solid var(--border);border-radius:16px;background:transparent;box-shadow:none}
+#tab-schedule.schedule-view-timeline #schedule-grid.schedule-grid-dynamic .schedule-day-card{border:0;border-radius:0;background:transparent;box-shadow:none}
+#tab-schedule.schedule-view-timeline #schedule-grid.schedule-grid-dynamic .schedule-day-head{display:none!important}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-day-head{padding:10px 12px!important;background:transparent;box-shadow:none;min-height:0}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-day-name{font-size:15px!important;font-weight:700;margin:0!important;line-height:1.3}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-day-date{font-size:11px;line-height:1.3;margin-top:3px}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry-list{padding:8px!important;gap:8px!important}
+#tab-schedule.schedule-view-timeline #schedule-grid.schedule-grid-dynamic .schedule-entry-list{padding:0!important;gap:8px!important}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry{display:grid!important;grid-template-columns:45px minmax(0,1fr)!important;gap:10px!important;align-items:start;min-height:0!important;padding:0!important;background:transparent!important;color:var(--text);border:0;box-shadow:none;border-radius:10px;overflow:visible;margin:0!important}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry::after{display:none}
+#tab-schedule.schedule-view-timeline .schedule-timeline-clock{display:grid;gap:3px;padding:12px 0 0;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tab-schedule.schedule-view-timeline .schedule-timeline-start{font-size:13px;font-weight:750;color:var(--text)}
+#tab-schedule.schedule-view-timeline .schedule-timeline-end{font-size:11px;color:var(--text-muted);font-weight:500}
+#tab-schedule.schedule-view-timeline .schedule-timeline-body{min-width:0;display:grid;gap:3px;min-height:60px;padding:10px 12px;border-radius:12px;border-left:3px solid var(--schedule-accent);background:color-mix(in srgb,var(--surface) 84%,var(--schedule-accent) 16%);box-sizing:border-box}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry-title{font-size:14px;font-weight:750;color:color-mix(in srgb,var(--text) 80%,var(--schedule-accent) 20%);line-height:1.3;letter-spacing:0;overflow-wrap:anywhere;margin:0}
+#tab-schedule.schedule-view-timeline .schedule-timeline-subtitle{font-size:12px;color:var(--text);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry-meta{font-size:11px;color:var(--text-muted);font-weight:500;line-height:1.35;overflow-wrap:anywhere;margin:1px 0 0}
+#tab-schedule.schedule-view-timeline #schedule-grid .schedule-entry:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media (max-width:350px){#tab-schedule.schedule-view-timeline .schedule-timeline-heading .page-title{font-size:19px}#tab-schedule.schedule-view-timeline .smart-direct-edit{padding:7px 8px}#tab-schedule.schedule-view-timeline .schedule-tools-trigger{width:32px;min-width:32px}#tab-schedule.schedule-view-timeline .schedule-header-actions>.schedule-view-switch{gap:7px}#tab-schedule.schedule-view-timeline .schedule-type-trigger svg:first-child{display:none}}

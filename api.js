@@ -1223,6 +1223,1043 @@ router.get(
     }
   }
 );
+/* ===================== ATTENDANCE TRACKER 2.0 ===================== */
+
+function normalizeAttendanceActivityType(value) {
+  if (typeof value !== "string") return null;
+
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+  if (!normalized || normalized.length > 64) {
+    return null;
+  }
+
+  if (!/^[\p{L}\p{M}\p{N} _-]+$/u.test(normalized)) {
+    return null;
+  }
+
+  if (normalized === "laborator") return "lab";
+
+return normalized;
+}
+
+function isAttendanceInteger(value, minimum) {
+  return (
+    Number.isInteger(value) &&
+    value >= minimum &&
+    value <= 2147483647
+  );
+}
+
+
+/* GET ATTENDANCE RULES */
+
+router.get("/attendance/v2/rules", async (req, res) => {
+  try {
+    const rules = await db.listAttendanceRulesPg(req.userId);
+
+    res.json({ rules });
+
+  } catch (err) {
+    console.error("GET Attendance V2 rules error:", err);
+
+    res.status(500).json({
+      error: "Eroare la încărcarea regulilor de prezență."
+    });
+  }
+});
+
+
+/* CREATE OR UPDATE ATTENDANCE RULE */
+
+router.put(
+  "/attendance/v2/courses/:courseId/rules",
+
+  async (req, res) => {
+    try {
+      const {
+        activityType,
+        totalSessions,
+        minPresent,
+        recoveryAllowed,
+        requiredForExam
+      } = req.body || {};
+
+      const normalizedType =
+        normalizeAttendanceActivityType(activityType);
+
+      if (!normalizedType) {
+        return res.status(400).json({
+          error: "Tipul activității nu este valid."
+        });
+      }
+
+      if (
+        totalSessions !== null &&
+        !isAttendanceInteger(totalSessions, 1)
+      ) {
+        return res.status(400).json({
+          error: "Numărul total de ședințe nu este valid."
+        });
+      }
+
+      if (
+        minPresent !== null &&
+        !isAttendanceInteger(minPresent, 0)
+      ) {
+        return res.status(400).json({
+          error: "Numărul minim de prezențe nu este valid."
+        });
+      }
+
+      if (
+        totalSessions !== null &&
+        minPresent !== null &&
+        minPresent > totalSessions
+      ) {
+        return res.status(400).json({
+          error: "Prezențele minime depășesc totalul ședințelor."
+        });
+      }
+
+      if (
+        typeof recoveryAllowed !== "boolean" ||
+        typeof requiredForExam !== "boolean"
+      ) {
+        return res.status(400).json({
+          error: "Opțiunile de prezență nu sunt valide."
+        });
+      }
+
+      if (requiredForExam && minPresent === null) {
+        return res.status(400).json({
+          error: "Configurează pragul minim necesar pentru examen."
+        });
+      }
+
+      const rule = await db.saveAttendanceRulePg(
+        req.userId,
+        req.params.courseId,
+        {
+          activityType: normalizedType,
+          totalSessions,
+          minPresent,
+          recoveryAllowed,
+          requiredForExam
+        }
+      );
+
+      if (!rule) {
+        return res.status(404).json({
+          error: "Materie inexistentă."
+        });
+      }
+
+      res.json({
+        ok: true,
+        rule
+      });
+
+    } catch (err) {
+      console.error("PUT Attendance V2 rule error:", err);
+
+      res.status(500).json({
+        error: "Eroare la salvarea regulii de prezență."
+      });
+    }
+  }
+);
+
+
+/* DELETE ATTENDANCE RULE */
+
+router.delete(
+  "/attendance/v2/rules/:id",
+
+  async (req, res) => {
+    try {
+      const deleted = await db.deleteAttendanceRulePg(
+        req.userId,
+        req.params.id
+      );
+
+      if (!deleted) {
+        return res.status(404).json({
+          error: "Regulă de prezență inexistentă."
+        });
+      }
+
+      res.json({ ok: true });
+
+    } catch (err) {
+      console.error("DELETE Attendance V2 rule error:", err);
+
+      res.status(500).json({
+        error: "Eroare la ștergerea regulii de prezență."
+      });
+    }
+  }
+);
+/* ===================== ATTENDANCE V2 SESSIONS ===================== */
+
+function isValidAttendanceDate(value) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    value.startsWith("0000")
+  ) {
+    return false;
+  }
+
+  const date = new Date(value + "T00:00:00Z");
+
+  return (
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
+function attendanceToday() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Bucharest",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const values = Object.fromEntries(
+    parts.map(part => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function isValidAttendanceTime(value) {
+  return (
+    typeof value === "string" &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+  );
+}
+
+
+/* GET SESSIONS */
+
+router.get("/attendance/v2/sessions", async (req, res) => {
+  try {
+    const courseId = req.query.courseId ?? null;
+
+    if (
+      courseId !== null &&
+      (typeof courseId !== "string" || !courseId)
+    ) {
+      return res.status(400).json({
+        error: "Materia nu este validă."
+      });
+    }
+
+    const sessions = await db.listAttendanceSessionsPg(
+      req.userId,
+      courseId
+    );
+
+    res.json({ sessions });
+
+  } catch (err) {
+    console.error("GET Attendance V2 sessions error:", err);
+
+    res.status(500).json({
+      error: "Eroare la încărcarea istoricului prezențelor."
+    });
+  }
+});
+
+
+/* REGISTER ATTENDANCE SESSION */
+
+router.post(
+  "/attendance/v2/courses/:courseId/sessions",
+
+  async (req, res) => {
+    try {
+      const courseId = req.params.courseId;
+
+      const {
+        scheduleEntryId = null,
+        sessionDate,
+        status,
+        notes = ""
+      } = req.body || {};
+
+      let {
+        activityType,
+        startTime,
+        endTime = null
+      } = req.body || {};
+
+      if (!["present", "absent"].includes(status)) {
+        return res.status(400).json({
+          error: "Statusul prezenței nu este valid."
+        });
+      }
+
+      if (!isValidAttendanceDate(sessionDate)) {
+        return res.status(400).json({
+          error: "Data ședinței nu este validă."
+        });
+      }
+
+      if (sessionDate > attendanceToday()) {
+        return res.status(400).json({
+          error: "Nu poți înregistra prezențe în viitor."
+        });
+      }
+
+      if (
+        typeof notes !== "string" ||
+        notes.length > 1000
+      ) {
+        return res.status(400).json({
+          error: "Observațiile nu sunt valide."
+        });
+      }
+
+      const course = await db.findCoursePg(
+        courseId,
+        req.userId
+      );
+
+      if (!course) {
+        return res.status(404).json({
+          error: "Materie inexistentă."
+        });
+      }
+
+      let title = course.name;
+
+      /* Prezență înregistrată din orar */
+
+      if (scheduleEntryId !== null) {
+
+        if (
+          typeof scheduleEntryId !== "string" ||
+          !scheduleEntryId
+        ) {
+          return res.status(400).json({
+            error: "Activitatea din orar nu este validă."
+          });
+        }
+
+        const entry = await db.findScheduleEntryPg(
+          scheduleEntryId,
+          req.userId
+        );
+
+        if (!entry || entry.course_id !== courseId) {
+          return res.status(404).json({
+            error: "Activitate inexistentă."
+          });
+        }
+
+        const weekday = new Date(
+          sessionDate + "T00:00:00Z"
+        ).getUTCDay();
+
+        if (weekday !== Number(entry.day)) {
+          return res.status(400).json({
+            error: "Data nu corespunde zilei din orar."
+          });
+        }
+
+        activityType = entry.type;
+        startTime = entry.startTime;
+        endTime = entry.endTime;
+        title = entry.title || course.name;
+      }
+
+      /* Validare comună */
+
+      activityType =
+        normalizeAttendanceActivityType(activityType);
+
+      if (!activityType) {
+        return res.status(400).json({
+          error: "Tipul activității nu este valid."
+        });
+      }
+
+      if (!isValidAttendanceTime(startTime)) {
+        return res.status(400).json({
+          error: "Ora de început nu este validă."
+        });
+      }
+
+      if (
+        endTime !== null &&
+        (
+          !isValidAttendanceTime(endTime) ||
+          endTime <= startTime
+        )
+      ) {
+        return res.status(400).json({
+          error: "Ora de sfârșit nu este validă."
+        });
+      }
+
+      const session = await db.insertAttendanceSessionPg(
+        req.userId,
+        courseId,
+        {
+          scheduleEntryId,
+          activityType,
+          sessionDate,
+          startTime,
+          endTime,
+          title,
+          status,
+          notes: notes.trim()
+        }
+      );
+
+      if (!session) {
+        return res.status(409).json({
+          error: "Ședința există deja sau materia nu mai este disponibilă.",
+          code: "session_conflict"
+        });
+      }
+
+      res.status(201).json({
+        ok: true,
+        session
+      });
+
+    } catch (err) {
+      console.error("POST Attendance V2 session error:", err);
+
+      res.status(500).json({
+        error: "Eroare la înregistrarea prezenței."
+      });
+    }
+  }
+);
+
+
+/* UPDATE SESSION */
+
+router.patch(
+  "/attendance/v2/sessions/:id",
+
+  async (req, res) => {
+    try {
+      const {
+        status,
+        notes = null
+      } = req.body || {};
+
+      if (!["present", "absent"].includes(status)) {
+        return res.status(400).json({
+          error: "Statusul prezenței nu este valid."
+        });
+      }
+
+      if (
+        notes !== null &&
+        (
+          typeof notes !== "string" ||
+          notes.length > 1000
+        )
+      ) {
+        return res.status(400).json({
+          error: "Observațiile nu sunt valide."
+        });
+      }
+
+      const session = await db.updateAttendanceSessionPg(
+        req.userId,
+        req.params.id,
+        status,
+        notes === null ? null : notes.trim()
+      );
+
+      if (!session) {
+        return res.status(404).json({
+          error: "Ședință inexistentă."
+        });
+      }
+
+      res.json({
+        ok: true,
+        session
+      });
+
+    } catch (err) {
+
+      if (err.code === "23503") {
+        return res.status(409).json({
+          error: "Anulează mai întâi recuperarea acestei absențe."
+        });
+      }
+
+      console.error("PATCH Attendance V2 session error:", err);
+
+      res.status(500).json({
+        error: "Eroare la actualizarea prezenței."
+      });
+    }
+  }
+);
+
+
+/* DELETE SESSION */
+
+router.delete(
+  "/attendance/v2/sessions/:id",
+
+  async (req, res) => {
+    try {
+      const deleted = await db.deleteAttendanceSessionPg(
+        req.userId,
+        req.params.id
+      );
+
+      if (!deleted) {
+        return res.status(404).json({
+          error: "Ședință inexistentă."
+        });
+      }
+
+      res.json({ ok: true });
+
+    } catch (err) {
+      console.error("DELETE Attendance V2 session error:", err);
+
+      res.status(500).json({
+        error: "Eroare la ștergerea înregistrării."
+      });
+    }
+  }
+);
+/* ===================== SMART RECOVERY SYSTEM ===================== */
+
+router.post(
+  "/attendance/v2/sessions/:id/recovery",
+
+  async (req, res) => {
+    try {
+      const sessionId = req.params.id;
+
+      const {
+        recoveryDate,
+        notes = ""
+      } = req.body || {};
+
+      if (!isValidAttendanceDate(recoveryDate)) {
+        return res.status(400).json({
+          error: "Data recuperării nu este validă."
+        });
+      }
+
+      if (recoveryDate > attendanceToday()) {
+        return res.status(400).json({
+          error: "Nu poți marca drept efectuată o recuperare din viitor."
+        });
+      }
+
+      if (
+        typeof notes !== "string" ||
+        notes.length > 1000
+      ) {
+        return res.status(400).json({
+          error: "Observațiile nu sunt valide."
+        });
+      }
+
+      const result = await db.createAttendanceRecoveryPg(
+        req.userId,
+        sessionId,
+        recoveryDate,
+        notes.trim()
+      );
+
+      if (result.error === "session_not_found") {
+        return res.status(404).json({
+          error: "Ședință inexistentă."
+        });
+      }
+
+      if (result.error === "session_not_absent") {
+        return res.status(400).json({
+          error: "Poți recupera doar o absență."
+        });
+      }
+
+      if (result.error === "invalid_recovery_date") {
+        return res.status(400).json({
+          error: "Recuperarea nu poate fi anterioară absenței."
+        });
+      }
+
+      if (result.error === "recovery_not_allowed") {
+        return res.status(409).json({
+          error: "Recuperarea nu este activată pentru această activitate."
+        });
+      }
+
+      if (result.error === "already_recovered") {
+        return res.status(409).json({
+          error: "Această absență a fost deja recuperată."
+        });
+      }
+
+      res.status(201).json(result);
+
+    } catch (err) {
+      console.error("POST Attendance recovery error:", err);
+
+      res.status(500).json({
+        error: "Eroare la înregistrarea recuperării."
+      });
+    }
+  }
+);
+
+
+/* CANCEL RECOVERY */
+
+router.delete(
+  "/attendance/v2/sessions/:id/recovery",
+
+  async (req, res) => {
+    try {
+      const deleted = await db.deleteAttendanceRecoveryPg(
+        req.userId,
+        req.params.id
+      );
+
+      if (!deleted) {
+        return res.status(404).json({
+          error: "Recuperare inexistentă."
+        });
+      }
+
+      res.json({
+        ok: true
+      });
+
+    } catch (err) {
+      console.error("DELETE Attendance recovery error:", err);
+
+      res.status(500).json({
+        error: "Eroare la anularea recuperării."
+      });
+    }
+  }
+);
+/* ===================== ATTENDANCE V2 ANALYTICS ===================== */
+
+function calculateAttendanceStats(activity) {
+
+  const {
+    rule,
+    present,
+    absent,
+    recovered
+  } = activity;
+
+  const totalSessions =
+    rule?.totalSessions ?? null;
+
+  const minPresent =
+    rule?.minPresent ?? null;
+
+  const recoveryAllowed =
+    rule?.recoveryAllowed ?? false;
+
+  const requiredForExam =
+    rule?.requiredForExam ?? false;
+
+
+  /* STATISTICI DE BAZĂ */
+
+  const recorded = present + absent;
+
+  const credited = present + recovered;
+
+  const activeAbsences = absent - recovered;
+
+  const configurationMismatch =
+    totalSessions !== null &&
+    recorded > totalSessions;
+
+
+  /* CALCULAREA PRAGURILOR */
+
+  const remainingSessions =
+    totalSessions === null || configurationMismatch
+      ? null
+      : totalSessions - recorded;
+
+  const remainingToMinimum =
+    minPresent === null
+      ? null
+      : Math.max(0, minPresent - credited);
+
+  const allowedAbsences =
+    totalSessions === null || minPresent === null
+      ? null
+      : totalSessions - minPresent;
+
+  const remainingAllowedAbsences =
+    allowedAbsences === null || configurationMismatch
+      ? null
+      : Math.min(
+          remainingSessions,
+          Math.max(0, allowedAbsences - activeAbsences)
+        );
+
+  const excessAbsences =
+    allowedAbsences === null || configurationMismatch
+      ? null
+      : Math.max(0, activeAbsences - allowedAbsences);
+
+
+  /* PROCENTE */
+
+  const attendancePercent =
+    recorded > 0
+      ? Math.round((present / recorded) * 100)
+      : null;
+
+  const creditedPercent =
+    recorded > 0
+      ? Math.round((credited / recorded) * 100)
+      : null;
+
+  const progressPercent =
+    minPresent === null
+      ? null
+      : minPresent === 0
+        ? 100
+        : Math.min(
+            100,
+            Math.round((credited / minPresent) * 100)
+          );
+
+
+  /* SMART STATUS */
+
+  let progressStatus = "in_progress";
+
+  if (configurationMismatch) {
+
+    progressStatus = "configuration_mismatch";
+
+  } else if (minPresent === null) {
+
+    progressStatus = "not_configured";
+
+  } else if (remainingToMinimum === 0) {
+
+    progressStatus = "target_met";
+
+  } else if (
+    remainingSessions !== null &&
+    remainingToMinimum > remainingSessions
+  ) {
+
+    if (
+      recoveryAllowed &&
+      remainingToMinimum <= remainingSessions + activeAbsences
+    ) {
+
+      progressStatus = "recovery_needed";
+
+    } else {
+
+      progressStatus = "target_unreachable";
+
+    }
+
+  }
+
+
+  /* EXAM ATTENDANCE STATUS */
+
+  let examConditionStatus = "unknown";
+
+  if (rule && !requiredForExam) {
+
+    examConditionStatus = "not_required";
+
+  } else if (
+    requiredForExam &&
+    minPresent !== null &&
+    !configurationMismatch
+  ) {
+
+    examConditionStatus =
+      credited >= minPresent
+        ? "met"
+        : "not_met";
+
+  }
+
+
+  return {
+    activityType: activity.activityType,
+
+    ruleId: rule?.id ?? null,
+    ruleConfigured: Boolean(rule),
+
+    totalSessions,
+    minPresent,
+
+    recoveryAllowed,
+    requiredForExam,
+
+    present,
+    absent,
+    recovered,
+    credited,
+    activeAbsences,
+    recorded,
+
+    remainingSessions,
+    remainingToMinimum,
+    allowedAbsences,
+    remainingAllowedAbsences,
+    excessAbsences,
+
+    attendancePercent,
+    creditedPercent,
+    progressPercent,
+
+    configurationMismatch,
+    progressStatus,
+    examConditionStatus
+  };
+}
+/* GET SMART ATTENDANCE OVERVIEW */
+
+router.get(
+  "/attendance/v2/overview",
+
+  async (req, res) => {
+
+    try {
+
+      const [
+        courses,
+        scheduleEntries,
+        rules,
+        sessions
+      ] = await Promise.all([
+
+        db.listCoursesPg(req.userId),
+
+        db.listScheduleEntriesPg(req.userId),
+
+        db.listAttendanceRulesPg(req.userId),
+
+        db.listAttendanceSessionsPg(req.userId)
+
+      ]);
+
+
+      /* ORGANIZĂM DATELE PE MATERII */
+
+      const courseMap = new Map();
+
+      for (const course of courses) {
+
+        courseMap.set(course.id, {
+          id: course.id,
+          name: course.name,
+          color: course.color,
+          period: course.period,
+
+          legacyAttendance:
+            course.attendance || {
+              present: 0,
+              absent: 0
+            },
+
+          activities: new Map()
+        });
+
+      }
+
+
+      /* PREGĂTIM TIPURILE DE ACTIVITĂȚI */
+
+      function getActivity(courseId, rawType) {
+
+        const course = courseMap.get(courseId);
+
+        if (!course) return null;
+
+        const activityType =
+          normalizeAttendanceActivityType(rawType);
+
+        if (!activityType) return null;
+
+        if (!course.activities.has(activityType)) {
+
+          course.activities.set(activityType, {
+            activityType,
+            rule: null,
+            present: 0,
+            absent: 0,
+            recovered: 0
+          });
+
+        }
+
+        return course.activities.get(activityType);
+      }
+
+
+      /* ACTIVITĂȚI EXISTENTE ÎN ORAR */
+
+      for (const entry of scheduleEntries) {
+
+        getActivity(
+          entry.course_id,
+          entry.type
+        );
+
+      }
+
+
+      /* REGULI CONFIGURATE */
+
+      for (const rule of rules) {
+
+        const activity = getActivity(
+          rule.courseId,
+          rule.activityType
+        );
+
+        if (activity) {
+          activity.rule = rule;
+        }
+
+      }
+
+
+      /* PREZENȚE, ABSENȚE ȘI RECUPERĂRI */
+
+      for (const session of sessions) {
+
+        const activity = getActivity(
+          session.courseId,
+          session.activityType
+        );
+
+        if (!activity) continue;
+
+        if (session.status === "present") {
+
+          activity.present++;
+
+        } else if (session.status === "absent") {
+
+          activity.absent++;
+
+          if (session.recoveryDate) {
+            activity.recovered++;
+          }
+
+        }
+
+      }
+
+
+      /* CALCUL FINAL */
+
+      const overview = Array.from(
+        courseMap.values()
+      ).map(course => {
+
+        const activities = Array.from(
+          course.activities.values()
+        ).map(calculateAttendanceStats);
+
+
+        const requiredActivities =
+          activities.filter(
+            activity => activity.requiredForExam
+          );
+
+
+        let examAttendanceStatus = "not_required";
+
+        if (
+          requiredActivities.some(
+            activity =>
+              activity.examConditionStatus === "not_met"
+          )
+        ) {
+
+          examAttendanceStatus = "not_met";
+
+        } else if (
+          activities.length === 0 ||
+          activities.some(
+            activity =>
+              !activity.ruleConfigured ||
+              activity.examConditionStatus === "unknown"
+          )
+        ) {
+
+          examAttendanceStatus = "incomplete";
+
+        } else if (requiredActivities.length > 0) {
+
+          examAttendanceStatus = "met";
+
+        }
+
+
+        return {
+          id: course.id,
+          name: course.name,
+          color: course.color,
+          period: course.period,
+
+          legacyAttendance: course.legacyAttendance,
+
+          examAttendanceStatus,
+
+          activities
+        };
+
+      });
+
+
+      res.json({
+        ok: true,
+        courses: overview
+      });
+
+
+    } catch (err) {
+
+      console.error(
+        "GET Attendance V2 overview error:",
+        err
+      );
+
+      res.status(500).json({
+        error: "Eroare la calcularea statisticilor de prezență."
+      });
+
+    }
+
+  }
+);
 /* ===================== FLASHCARDS ===================== */
 router.post(
   "/courses/:courseId/flashcard-decks",
@@ -1813,7 +2850,128 @@ router.get("/schedule", async (req, res) => {
     });
   }
 });
+/* ===================== SMART SCHEDULE ===================== */
+/* ===================== SCHEDULE EDITOR 3.0 ===================== */
 
+router.post("/schedule/changes", async (req, res) => {
+
+  try {
+
+    const result = await db.saveScheduleChangesPg(
+      req.userId,
+      req.body
+    );
+
+    const errors = {
+
+      invalid_payload: {
+        status: 400,
+        message: "Cererea de salvare este invalidă."
+      },
+
+      invalid_entry: {
+        status: 400,
+        message: "Una dintre activități conține date invalide."
+      },
+
+      duplicate_operation: {
+        status: 400,
+        message: "Există operațiuni duplicate."
+      },
+
+      user_not_found: {
+        status: 404,
+        message: "Utilizator inexistent."
+      },
+
+      schedule_conflict: {
+        status: 409,
+        message: "Orarul a fost modificat între timp. Reîncarcă orarul înainte de salvare."
+      },
+
+      duplicate_schedule_entry: {
+        status: 409,
+        message: "Una dintre modificări generează o activitate duplicată."
+      }
+
+    };
+
+    if (result.error) {
+
+      const details = errors[result.error];
+
+      return res.status(details?.status || 400).json({
+        error: details?.message || "Modificările nu au putut fi salvate.",
+        code: result.error,
+        entryId: result.entryId || null
+      });
+
+    }
+
+    return res.status(200).json(result);
+
+  } catch (error) {
+
+    console.error(
+      "POST /schedule/changes error:",
+      error
+    );
+
+    return res.status(500).json({
+      error: "Orarul nu a putut fi actualizat.",
+      code: "schedule_changes_failed"
+    });
+
+  }
+
+});
+router.post("/schedule/bulk", async (req, res) => {
+  try {
+
+    const { entries } = req.body || {};
+
+    const result = await db.bulkCreateSchedulePg(
+      req.userId,
+      entries
+    );
+
+    if (result.error === "invalid_entries") {
+      return res.status(400).json({
+        error: "Lista de activități este invalidă.",
+        code: "invalid_entries"
+      });
+    }
+
+    if (result.error === "invalid_entry") {
+      return res.status(400).json({
+        error: "Una dintre activități conține date invalide.",
+        code: "invalid_entry"
+      });
+    }
+
+    if (result.error === "user_not_found") {
+      return res.status(404).json({
+        error: "Utilizator inexistent.",
+        code: "user_not_found"
+      });
+    }
+
+    res.status(201).json(result);
+
+  } catch (error) {
+
+    console.error(
+      "POST /schedule/bulk error:",
+      error
+    );
+
+    res.status(500).json({
+      error: "Activitățile nu au putut fi salvate.",
+      code: "bulk_schedule_failed"
+    });
+
+  }
+});
 router.post("/schedule", async (req, res) => {
   try {
     const {

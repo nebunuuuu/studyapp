@@ -587,8 +587,12 @@ async function listScheduleEntriesPg(userId) {
   return rows.map(mapScheduleRow);
 }
 
-async function findScheduleEntryPg(id, userId) {
-  const { rows } = await pool.query(
+async function findScheduleEntryPg(
+  id,
+  userId,
+  executor = pool
+) {
+  const { rows } = await executor.query(
     `SELECT *
      FROM schedule_entries
      WHERE id = $1 AND user_id = $2
@@ -611,9 +615,10 @@ async function insertScheduleEntryPg(
     type,
     parity,
     color
-  }
+  },
+  executor = pool
 ) {
-  const { rows } = await pool.query(
+  const { rows } = await executor.query(
     `INSERT INTO schedule_entries (
        id,
        user_id,
@@ -647,8 +652,17 @@ async function insertScheduleEntryPg(
   return mapScheduleRow(rows[0]);
 }
 
-async function updateScheduleEntryPg(id, userId, patch) {
-  const current = await findScheduleEntryPg(id, userId);
+async function updateScheduleEntryPg(
+  id,
+  userId,
+  patch,
+  executor = pool
+) {
+  const current = await findScheduleEntryPg(
+  id,
+  userId,
+  executor
+);
   if (!current) return null;
 
   const updated = {
@@ -658,7 +672,7 @@ async function updateScheduleEntryPg(id, userId, patch) {
 
   const courseId = patch.courseId ?? patch.course_id ?? current.course_id;
 
-  const { rows } = await pool.query(
+  const { rows } = await executor.query(  
     `UPDATE schedule_entries
      SET
        course_id = $3,
@@ -691,8 +705,12 @@ async function updateScheduleEntryPg(id, userId, patch) {
   return mapScheduleRow(rows[0]);
 }
 
-async function deleteScheduleEntryPg(id, userId) {
-  const result = await pool.query(
+async function deleteScheduleEntryPg(
+  id,
+  userId,
+  executor = pool
+) {
+  const result = await executor.query(
     `DELETE FROM schedule_entries
      WHERE id = $1 AND user_id = $2`,
     [id, userId]
@@ -893,8 +911,12 @@ async function findCoursePg(id, userId) {
   return mapCourseRow(rows[0]);
 }
 
-async function insertCoursePg(userId, { name, professor, color, period }) {
-  const { rows } = await pool.query(
+async function insertCoursePg(
+  userId,
+  { name, professor, color, period },
+  executor = pool
+) {
+  const { rows } = await executor.query(
     `INSERT INTO courses (
        id, user_id, name, professor, color, period
      )
@@ -2172,7 +2194,1043 @@ async function claimOnboardingRewardPg(userId, stepKey) {
     client.release();
   }
 }
+function normalizeScheduleName(value) {
+  return String(value || "")
+    .normalize("NFC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+async function bulkCreateSchedulePg(userId, entries) {
+
+  /* Validarea datelor */
+
+  if (
+    !Array.isArray(entries) ||
+    entries.length === 0 ||
+    entries.length > 100
+  ) {
+    return { error: "invalid_entries" };
+  }
+
+  const allowedTypes = ["curs", "seminar", "lab", "ora"];
+  const allowedParity = ["all", "odd", "even"];
+  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  for (const entry of entries) {
+
+    if (
+      !entry ||
+      typeof entry.name !== "string" ||
+      !entry.name.trim() ||
+      entry.name.length > 150 ||
+      !Number.isInteger(entry.day) ||
+      entry.day < 0 ||
+      entry.day > 6 ||
+      !allowedTypes.includes(entry.type) ||
+      !allowedParity.includes(entry.parity) ||
+      typeof entry.startTime !== "string" ||
+      typeof entry.endTime !== "string" ||
+      !timePattern.test(entry.startTime) ||
+      !timePattern.test(entry.endTime) ||
+      entry.startTime >= entry.endTime ||
+      typeof entry.room !== "string" ||
+      entry.room.length > 100
+    ) {
+      return { error: "invalid_entry" };
+    }
+
+  }
+
+  const client = await pool.connect();
+
+  try {
+
+    await client.query("BEGIN");
+
+    /* Blocăm operațiunile simultane de import
+       pentru același utilizator. */
+
+    const userResult = await client.query(
+      `SELECT id FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (!userResult.rows.length) {
+      await client.query("ROLLBACK");
+      return { error: "user_not_found" };
+    }
+
+    /* Citim materiile existente */
+
+    const courseResult = await client.query(
+      `SELECT * FROM courses
+       WHERE user_id = $1
+       ORDER BY created_at ASC, id ASC`,
+      [userId]
+    );
+
+    const courseMap = new Map();
+
+    for (const course of courseResult.rows) {
+      const key = normalizeScheduleName(course.name);
+
+      if (!courseMap.has(key)) {
+        courseMap.set(key, course);
+      }
+    }
+
+    /* Citim orarul existent */
+
+    const scheduleResult = await client.query(
+      `SELECT * FROM schedule_entries
+       WHERE user_id = $1`,
+      [userId]
+    );
+
+    const existingEntries =
+      scheduleResult.rows.map(mapScheduleRow);
+
+    const colors = [
+      "#6c5ce7",
+      "#0ea5e9",
+      "#10b981",
+      "#f59e0b",
+      "#ec4899",
+      "#8b5cf6",
+      "#14b8a6",
+      "#ef4444"
+    ];
+
+    const createdCourses = [];
+    const createdEntries = [];
+
+    let skippedEntries = 0;
+
+    /* Procesăm fiecare activitate */
+
+    for (const entry of entries) {
+
+      const name = entry.name
+        .trim()
+        .replace(/\s+/g, " ");
+
+      const key = normalizeScheduleName(name);
+
+      let course = courseMap.get(key);
+
+      /* Creăm materia doar dacă nu există */
+
+      if (!course) {
+
+        course = await insertCoursePg(
+          userId,
+          {
+            name,
+            professor: "",
+            color: colors[
+              courseMap.size % colors.length
+            ],
+            period: null
+          },
+          client
+        );
+
+        courseMap.set(key, course);
+        createdCourses.push(course);
+
+      }
+
+      /* Verificăm dacă activitatea există deja */
+
+      const duplicate = existingEntries.some(existing =>
+        (
+          existing.course_id === course.id ||
+          (
+            !existing.course_id &&
+            normalizeScheduleName(existing.title) === key
+          )
+        ) &&
+        Number(existing.day) === entry.day &&
+        String(existing.startTime).slice(0, 5) === entry.startTime &&
+        String(existing.endTime).slice(0, 5) === entry.endTime &&
+        existing.type === entry.type &&
+        existing.parity === entry.parity &&
+        normalizeScheduleName(existing.room) ===
+          normalizeScheduleName(entry.room)
+      );
+
+      if (duplicate) {
+        skippedEntries++;
+        continue;
+      }
+
+      /* Creăm activitatea */
+
+      const created = await insertScheduleEntryPg(
+        userId,
+        {
+          courseId: course.id,
+          title: course.name,
+          day: entry.day,
+          startTime: entry.startTime,
+          endTime: entry.endTime,
+          room: entry.room.trim(),
+          type: entry.type,
+          parity: entry.parity,
+          color: course.color
+        },
+        client
+      );
+
+      existingEntries.push(created);
+      createdEntries.push(created);
+
+    }
+
+    await client.query("COMMIT");
+
+    return {
+      success: true,
+      createdCourses: createdCourses.length,
+      createdEntries: createdEntries.length,
+      skippedEntries,
+      courses: createdCourses,
+      entries: createdEntries
+    };
+
+  } catch (error) {
+
+    await client.query("ROLLBACK");
+
+    throw error;
+
+  } finally {
+
+    client.release();
+
+  }
+
+}
+/* ===================== SCHEDULE EDITOR 3.0 ===================== */
+
+function scheduleEntryFingerprint(entry) {
+  return JSON.stringify([
+    entry.id,
+    entry.course_id || null,
+    entry.title || "",
+    Number(entry.day),
+    entry.startTime,
+    entry.endTime,
+    entry.room || "",
+    entry.type || "ora",
+    entry.parity || "all",
+    entry.color || "#5b5bf0",
+    entry.updated_at || null
+  ]);
+}
+
+function validateScheduleEditorEntry(entry) {
+
+  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  return Boolean(
+    entry &&
+    typeof entry.name === "string" &&
+    entry.name.trim() &&
+    entry.name.length <= 150 &&
+    Number.isInteger(entry.day) &&
+    entry.day >= 0 &&
+    entry.day <= 6 &&
+    ["curs", "seminar", "lab", "ora"].includes(entry.type) &&
+    ["all", "odd", "even"].includes(entry.parity) &&
+    typeof entry.startTime === "string" &&
+    typeof entry.endTime === "string" &&
+    timePattern.test(entry.startTime) &&
+    timePattern.test(entry.endTime) &&
+    entry.startTime < entry.endTime &&
+    typeof entry.room === "string" &&
+    entry.room.length <= 100
+  );
+
+}
+
+async function saveScheduleChangesPg(userId, payload) {
+
+  const {
+    additions = [],
+    updates = [],
+    deletions = []
+  } = payload || {};
+
+  /* Validarea cererii */
+
+  if (
+    !Array.isArray(additions) ||
+    !Array.isArray(updates) ||
+    !Array.isArray(deletions) ||
+    additions.length + updates.length + deletions.length > 200
+  ) {
+    return { error: "invalid_payload" };
+  }
+
+  if (
+    !additions.every(validateScheduleEditorEntry) ||
+    !updates.every(item =>
+      item &&
+      typeof item.id === "string" &&
+      item.expected &&
+      item.expected.id === item.id &&
+      validateScheduleEditorEntry(item.entry)
+    ) ||
+    !deletions.every(item =>
+      item &&
+      typeof item.id === "string" &&
+      item.expected &&
+      item.expected.id === item.id
+    )
+  ) {
+    return { error: "invalid_entry" };
+  }
+
+  const affectedIds = [
+    ...updates.map(item => item.id),
+    ...deletions.map(item => item.id)
+  ];
+
+  if (new Set(affectedIds).size !== affectedIds.length) {
+    return { error: "duplicate_operation" };
+  }
+
+  const client = await pool.connect();
+
+  try {
+
+    await client.query("BEGIN");
+
+    /* Blocăm salvările simultane ale editorului */
+
+    const userResult = await client.query(
+      `SELECT id
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (!userResult.rows.length) {
+      await client.query("ROLLBACK");
+      return { error: "user_not_found" };
+    }
+
+    /* Citim și blocăm activitățile existente */
+
+    const scheduleResult = await client.query(
+      `SELECT *
+       FROM schedule_entries
+       WHERE user_id = $1
+       ORDER BY id
+       FOR UPDATE`,
+      [userId]
+    );
+
+    const scheduleMap = new Map(
+      scheduleResult.rows.map(row => {
+        const entry = mapScheduleRow(row);
+        return [entry.id, entry];
+      })
+    );
+
+    /* Verificăm dacă activitățile au fost
+       modificate între timp pe alt dispozitiv */
+
+    for (const operation of [...updates, ...deletions]) {
+
+      const current = scheduleMap.get(operation.id);
+
+      if (
+        !current ||
+        scheduleEntryFingerprint(current) !==
+          scheduleEntryFingerprint(operation.expected)
+      ) {
+
+        await client.query("ROLLBACK");
+
+        return {
+          error: "schedule_conflict",
+          entryId: operation.id
+        };
+
+      }
+
+    }
+
+    /* Încărcăm materiile existente */
+
+    const courseResult = await client.query(
+      `SELECT *
+       FROM courses
+       WHERE user_id = $1
+       ORDER BY created_at ASC, id ASC`,
+      [userId]
+    );
+
+    const courseById = new Map();
+    const courseByName = new Map();
+
+    for (const course of courseResult.rows) {
+
+      courseById.set(course.id, course);
+
+      const key = normalizeScheduleName(course.name);
+
+      if (!courseByName.has(key)) {
+        courseByName.set(key, course);
+      }
+
+    }
+
+    const colors = [
+      "#6c5ce7",
+      "#0ea5e9",
+      "#10b981",
+      "#f59e0b",
+      "#ec4899",
+      "#8b5cf6",
+      "#14b8a6",
+      "#ef4444"
+    ];
+
+    let createdCourses = 0;
+    let createdEntries = 0;
+    let updatedEntries = 0;
+    let deletedEntries = 0;
+    let skippedEntries = 0;
+
+    /* Creăm sau reutilizăm materia */
+
+    async function resolveCourse(name) {
+
+      const cleanName = name.trim().replace(/\s+/g, " ");
+      const key = normalizeScheduleName(cleanName);
+
+      let course = courseByName.get(key);
+
+      if (!course) {
+
+        course = await insertCoursePg(
+          userId,
+          {
+            name: cleanName,
+            professor: "",
+            color: colors[
+              courseById.size % colors.length
+            ],
+            period: null
+          },
+          client
+        );
+
+        courseById.set(course.id, course);
+        courseByName.set(key, course);
+
+        createdCourses++;
+
+      }
+
+      return course;
+    }
+
+    /* 1. Ștergem activitățile selectate */
+
+    for (const item of deletions) {
+
+      const deleted = await deleteScheduleEntryPg(
+        item.id,
+        userId,
+        client
+      );
+
+      if (!deleted) {
+        throw new Error("schedule_delete_failed");
+      }
+
+      scheduleMap.delete(item.id);
+      deletedEntries++;
+
+    }
+
+    /* 2. Actualizăm activitățile existente */
+
+    for (const item of updates) {
+
+      const entry = item.entry;
+      const current = scheduleMap.get(item.id);
+
+      const currentCourse =
+        courseById.get(current.course_id);
+
+      const sameName =
+        normalizeScheduleName(entry.name) ===
+        normalizeScheduleName(
+          currentCourse?.name || current.title
+        );
+
+      let courseId = current.course_id;
+      let title = current.title;
+      let color = current.color;
+
+      /* Păstrăm asocierea existentă dacă
+         materia nu a fost schimbată */
+
+      if (!sameName) {
+
+        const course = await resolveCourse(entry.name);
+
+        courseId = course.id;
+        title = course.name;
+        color = course.color;
+
+      }
+
+      const updated = await updateScheduleEntryPg(
+        item.id,
+        userId,
+        {
+          courseId,
+          title,
+          day: entry.day,
+          startTime: entry.startTime,
+          endTime: entry.endTime,
+          room: entry.room.trim(),
+          type: entry.type,
+          parity: entry.parity,
+          color
+        },
+        client
+      );
+
+      if (!updated) {
+        throw new Error("schedule_update_failed");
+      }
+
+      scheduleMap.set(item.id, updated);
+      updatedEntries++;
+
+    }
+
+    /* Comparăm două activități */
+
+    function sameScheduleActivity(a, b) {
+
+      const sameCourse =
+        a.course_id && b.course_id
+          ? a.course_id === b.course_id
+          : normalizeScheduleName(
+              courseById.get(a.course_id)?.name || a.title
+            ) === normalizeScheduleName(
+              courseById.get(b.course_id)?.name || b.title
+            );
+
+      return (
+        sameCourse &&
+        Number(a.day) === Number(b.day) &&
+        String(a.startTime).slice(0, 5) ===
+          String(b.startTime).slice(0, 5) &&
+        String(a.endTime).slice(0, 5) ===
+          String(b.endTime).slice(0, 5) &&
+        a.type === b.type &&
+        a.parity === b.parity &&
+        normalizeScheduleName(a.room) ===
+          normalizeScheduleName(b.room)
+      );
+
+    }
+
+    /* Verificăm duplicatele rezultate
+       din modificarea activităților */
+
+    for (const item of updates) {
+
+      const updated = scheduleMap.get(item.id);
+
+      const duplicate = [...scheduleMap.values()].some(
+        existing =>
+          existing.id !== item.id &&
+          sameScheduleActivity(updated, existing)
+      );
+
+      if (duplicate) {
+
+        await client.query("ROLLBACK");
+
+        return {
+          error: "duplicate_schedule_entry",
+          entryId: item.id
+        };
+
+      }
+
+    }
+
+    /* 3. Adăugăm activitățile noi */
+
+    for (const entry of additions) {
+
+      const existingCourse = courseByName.get(
+        normalizeScheduleName(entry.name)
+      );
+
+      const candidate = {
+        ...entry,
+        course_id: existingCourse?.id || null,
+        title: entry.name
+      };
+
+      const duplicate = [...scheduleMap.values()].some(
+        existing =>
+          sameScheduleActivity(candidate, existing)
+      );
+
+      if (duplicate) {
+        skippedEntries++;
+        continue;
+      }
+
+      const course = await resolveCourse(entry.name);
+
+      const created = await insertScheduleEntryPg(
+        userId,
+        {
+          courseId: course.id,
+          title: course.name,
+          day: entry.day,
+          startTime: entry.startTime,
+          endTime: entry.endTime,
+          room: entry.room.trim(),
+          type: entry.type,
+          parity: entry.parity,
+          color: course.color
+        },
+        client
+      );
+
+      scheduleMap.set(created.id, created);
+      createdEntries++;
+
+    }
+
+    await client.query("COMMIT");
+
+    return {
+      success: true,
+      createdCourses,
+      createdEntries,
+      updatedEntries,
+      deletedEntries,
+      skippedEntries
+    };
+
+  } catch (error) {
+
+    await client.query("ROLLBACK");
+
+    throw error;
+
+  } finally {
+
+    client.release();
+
+  }
+
+}
+/* ===================== ATTENDANCE TRACKER 2.0 ===================== */
+
+function mapAttendanceRuleRow(row) {
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    activityType: row.activity_type,
+    totalSessions: row.total_sessions,
+    minPresent: row.min_present,
+    recoveryAllowed: row.recovery_allowed,
+    requiredForExam: row.required_for_exam,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+async function listAttendanceRulesPg(userId) {
+  const { rows } = await pool.query(
+    `SELECT *
+     FROM attendance_rules
+     WHERE user_id = $1
+     ORDER BY course_id, activity_type`,
+    [userId]
+  );
+
+  return rows.map(mapAttendanceRuleRow);
+}
+
+async function saveAttendanceRulePg(
+  userId,
+  courseId,
+  rule
+) {
+  const { rows } = await pool.query(
+    `INSERT INTO attendance_rules (
+       id,
+       user_id,
+       course_id,
+       activity_type,
+       total_sessions,
+       min_present,
+       recovery_allowed,
+       required_for_exam
+     )
+     SELECT
+       $1, $2, c.id, $4, $5, $6, $7, $8
+     FROM courses c
+     WHERE c.user_id = $2
+       AND c.id = $3
+
+     ON CONFLICT (
+       user_id,
+       course_id,
+       activity_type
+     )
+     DO UPDATE SET
+       total_sessions = EXCLUDED.total_sessions,
+       min_present = EXCLUDED.min_present,
+       recovery_allowed = EXCLUDED.recovery_allowed,
+       required_for_exam = EXCLUDED.required_for_exam,
+       updated_at = NOW()
+
+     RETURNING *`,
+    [
+      uid(),
+      userId,
+      courseId,
+      rule.activityType,
+      rule.totalSessions,
+      rule.minPresent,
+      rule.recoveryAllowed,
+      rule.requiredForExam
+    ]
+  );
+
+  return mapAttendanceRuleRow(rows[0]);
+}
+
+async function deleteAttendanceRulePg(userId, ruleId) {
+  const result = await pool.query(
+    `DELETE FROM attendance_rules
+     WHERE id = $1 AND user_id = $2`,
+    [ruleId, userId]
+  );
+
+  return result.rowCount > 0;
+}
+/* ===================== ATTENDANCE SESSIONS ===================== */
+
+function mapAttendanceSessionRow(row) {
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    scheduleEntryId: row.schedule_entry_id,
+    activityType: row.activity_type,
+    sessionDate: row.session_date,
+    startTime: row.start_time,
+    endTime: row.end_time,
+    title: row.title,
+    status: row.status,
+    notes: row.notes,
+    recoveryDate: row.recovery_date || null,
+    recoveryNotes: row.recovery_notes || "",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+async function listAttendanceSessionsPg(
+  userId,
+  courseId = null
+) {
+  const { rows } = await pool.query(
+    `SELECT
+   s.*,
+   r.recovery_date,
+   r.notes AS recovery_notes
+     FROM attendance_sessions s
+     LEFT JOIN attendance_recoveries r
+       ON r.session_id = s.id
+       AND r.user_id = s.user_id
+     WHERE s.user_id = $1
+       AND ($2::TEXT IS NULL OR s.course_id = $2)
+     ORDER BY
+       s.session_date DESC,
+       s.start_time DESC NULLS LAST`,
+    [userId, courseId]
+  );
+
+  return rows.map(mapAttendanceSessionRow);
+}
+
+async function insertAttendanceSessionPg(
+  userId,
+  courseId,
+  session
+) {
+  const { rows } = await pool.query(
+    `INSERT INTO attendance_sessions (
+       id,
+       user_id,
+       course_id,
+       schedule_entry_id,
+       activity_type,
+       session_date,
+       start_time,
+       end_time,
+       title,
+       status,
+       notes
+     )
+     SELECT
+       $1, $2, c.id, $4, $5, $6, $7, $8,
+       COALESCE(NULLIF($9, ''), c.name),
+       $10, $11
+     FROM courses c
+     WHERE c.user_id = $2
+       AND c.id = $3
+
+     ON CONFLICT DO NOTHING
+
+     RETURNING *`,
+    [
+      uid(),
+      userId,
+      courseId,
+      session.scheduleEntryId,
+      session.activityType,
+      session.sessionDate,
+      session.startTime,
+      session.endTime,
+      session.title,
+      session.status,
+      session.notes
+    ]
+  );
+
+  return mapAttendanceSessionRow(rows[0]);
+}
+
+async function updateAttendanceSessionPg(
+  userId,
+  sessionId,
+  status,
+  notes
+) {
+  const { rows } = await pool.query(
+    `UPDATE attendance_sessions
+     SET status = $3,
+         notes = COALESCE($4, notes),
+         updated_at = NOW()
+     WHERE id = $1
+       AND user_id = $2
+     RETURNING *`,
+    [
+      sessionId,
+      userId,
+      status,
+      notes
+    ]
+  );
+
+  return mapAttendanceSessionRow(rows[0]);
+}
+
+async function deleteAttendanceSessionPg(
+  userId,
+  sessionId
+) {
+  const result = await pool.query(
+    `DELETE FROM attendance_sessions
+     WHERE id = $1
+       AND user_id = $2`,
+    [sessionId, userId]
+  );
+
+  return result.rowCount > 0;
+}
+/* ===================== ATTENDANCE RECOVERIES ===================== */
+
+function mapAttendanceRecoveryRow(row) {
+  if (!row) return null;
+
+  return {
+    sessionId: row.session_id,
+    originalDate: row.original_date,
+    recoveryDate: row.recovery_date,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+async function createAttendanceRecoveryPg(
+  userId,
+  sessionId,
+  recoveryDate,
+  notes = ""
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Verificăm proprietarul și blocăm ședința
+    // pe durata operațiunii.
+
+    const sessionResult = await client.query(
+      `SELECT *
+       FROM attendance_sessions
+       WHERE id = $1 AND user_id = $2
+       FOR UPDATE`,
+      [sessionId, userId]
+    );
+
+    const session = sessionResult.rows[0];
+
+    if (!session) {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "session_not_found"
+      };
+    }
+
+    if (session.status !== "absent") {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "session_not_absent"
+      };
+    }
+
+    if (recoveryDate < session.session_date) {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "invalid_recovery_date"
+      };
+    }
+
+    // Verificăm dacă recuperarea este permisă
+    // pentru această materie și activitate.
+
+    const ruleResult = await client.query(
+      `SELECT recovery_allowed
+       FROM attendance_rules
+       WHERE user_id = $1
+         AND course_id = $2
+         AND activity_type = $3
+       FOR SHARE`,
+      [
+        userId,
+        session.course_id,
+        session.activity_type
+      ]
+    );
+
+    const rule = ruleResult.rows[0];
+
+    if (!rule || !rule.recovery_allowed) {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "recovery_not_allowed"
+      };
+    }
+
+    const { rows } = await client.query(
+      `INSERT INTO attendance_recoveries (
+         session_id,
+         user_id,
+         original_status,
+         original_date,
+         recovery_date,
+         notes
+       )
+       VALUES ($1, $2, 'absent', $3, $4, $5)
+
+       ON CONFLICT (session_id) DO NOTHING
+
+       RETURNING *`,
+      [
+        sessionId,
+        userId,
+        session.session_date,
+        recoveryDate,
+        notes
+      ]
+    );
+
+    if (!rows.length) {
+      await client.query("ROLLBACK");
+
+      return {
+        error: "already_recovered"
+      };
+    }
+
+    await client.query("COMMIT");
+
+    return {
+      ok: true,
+      recovery: mapAttendanceRecoveryRow(rows[0])
+    };
+
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+
+  } finally {
+    client.release();
+  }
+}
+
+async function deleteAttendanceRecoveryPg(
+  userId,
+  sessionId
+) {
+  const result = await pool.query(
+    `DELETE FROM attendance_recoveries
+     WHERE session_id = $1
+       AND user_id = $2`,
+    [sessionId, userId]
+  );
+
+  return result.rowCount > 0;
+}
 module.exports = {
+    createAttendanceRecoveryPg,
+    deleteAttendanceRecoveryPg,
+    listAttendanceSessionsPg,
+    insertAttendanceSessionPg,
+    updateAttendanceSessionPg,
+    deleteAttendanceSessionPg,
+    listAttendanceRulesPg,
+    saveAttendanceRulePg,
+    deleteAttendanceRulePg,
+    saveScheduleChangesPg,
+    bulkCreateSchedulePg,
   uid, loadDB, saveDB, ensureAdmin, findUserByIdPg,
   findUserByIdentifierPg, insertUserPg, updateUserPg,
   findUserById, findUserByIdentifier, insertUser, updateUser,

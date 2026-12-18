@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="smart-schedule.css">
+  <link rel="stylesheet" href="attendance-v2.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <script src="/pwa-install.js" defer></script>
 </head>
@@ -506,6 +508,14 @@
                     <span class="schedule-tools-item-icon" aria-hidden="true">＋</span>
                     <span data-i18n="new_schedule_entry_btn"></span>
                   </button>
+                  <button
+  type="button"
+  id="smart-schedule-btn"
+  class="schedule-tools-item"
+>
+  <span class="schedule-tools-item-icon" aria-hidden="true">⚡</span>
+  <span data-i18n="smart_schedule_open">Editor rapid</span>
+</button>
 
                   <div class="schedule-tools-divider" aria-hidden="true"></div>
 
@@ -2115,6 +2125,8 @@
   <script src="themes.js"></script>
   <script src="app.js"></script>
   <script src="ui-rebuild.js"></script>
+  <script src="smart-schedule.js"></script> 
+  <script src="attendance-v2.js"></script>
   <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
 
   <div class="pwa-dialog-handle"></div>

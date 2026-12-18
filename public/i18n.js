@@ -6,6 +6,7 @@
 
 const I18N = {
   ro: {
+    smart_schedule_open: "Editează",
     schedule_scan: "Scanează orarul",
     schedule_options: "Acțiuni",
     university_scan_unavailable_title:
@@ -410,6 +411,7 @@ shop_preview_expired: "Preview-ul a expirat. Tema inițială a fost restaurată.
   },
 
   en: {
+    smart_schedule_open: "Edit",
     university_scan_unavailable_title:
       "Automatic university timetable scanning is under development.",
 
@@ -1046,6 +1048,199 @@ pwa_ios_step3: "Tap Add",
 pwa_ios_step3_text: "Enable Open as Web App, if available.",
 pwa_ios_understood: "Got it",
 pwa_settings_description: "Use Orbivyx as an app, without the browser bar.",
+});
+/* ================= ATTENDANCE TRACKER 2.0 ================= */
+
+Object.assign(I18N.ro, {
+  att_v2_title: "Prezențe",
+  att_v2_present: "Prezențe",
+  att_v2_absent: "Absențe active",
+  att_v2_recovered: "Recuperări",
+  att_v2_mark_present: "Prezent",
+  att_v2_mark_absent: "Absent",
+
+  att_v2_curs: "Curs",
+  att_v2_lab: "Laborator",
+  att_v2_seminar: "Seminar",
+  att_v2_ora: "Oră",
+
+  att_v2_configure: "Configurează",
+  att_v2_add_activity: "Adaugă activitate",
+  att_v2_history: "Istoric și recuperări",
+
+  att_v2_in_progress: "În progres",
+  att_v2_target_met: "Prag atins",
+  att_v2_recovery_needed: "Necesită recuperare",
+  att_v2_target_unreachable: "Prag imposibil de atins",
+  att_v2_not_configured: "Neconfigurat",
+  att_v2_configuration_mismatch: "Verifică regulile",
+
+  att_v2_exam_required: "Obligatoriu pentru examen",
+  att_v2_exam_met: "Condiție de prezență îndeplinită",
+  att_v2_exam_not_met: "Condiție încă neîndeplinită",
+  att_v2_exam_not_required: "Prezență neobligatorie",
+
+  att_v2_remaining: "Ședințe rămase",
+  att_v2_remaining_min: "Prezențe necesare",
+  att_v2_allowed_absences: "Absențe disponibile",
+  att_v2_credited: "Prezențe validate",
+  att_v2_minimum: "Prag minim",
+  att_v2_total: "Total ședințe",
+
+  att_v2_legacy_title: "Istoric anterior",
+  att_v2_legacy_description:
+    "Prezențe înregistrate înainte de noul sistem.",
+
+  att_v2_empty: "Nu ai încă activități configurate.",
+  att_v2_loading: "Se încarcă prezențele...",
+  att_v2_error: "Prezențele nu au putut fi încărcate.",
+  att_v2_retry: "Încearcă din nou"
+});
+
+Object.assign(I18N.en, {
+  att_v2_title: "Attendance",
+  att_v2_present: "Present",
+  att_v2_absent: "Active absences",
+  att_v2_recovered: "Make-ups",
+  att_v2_mark_present: "Present",
+  att_v2_mark_absent: "Absent",
+
+  att_v2_curs: "Lecture",
+  att_v2_lab: "Laboratory",
+  att_v2_seminar: "Seminar",
+  att_v2_ora: "Class",
+
+  att_v2_configure: "Configure",
+  att_v2_add_activity: "Add activity",
+  att_v2_history: "History and make-ups",
+
+  att_v2_in_progress: "In progress",
+  att_v2_target_met: "Target met",
+  att_v2_recovery_needed: "Make-up needed",
+  att_v2_target_unreachable: "Target unreachable",
+  att_v2_not_configured: "Not configured",
+  att_v2_configuration_mismatch: "Check requirements",
+
+  att_v2_exam_required: "Required for exam",
+  att_v2_exam_met: "Attendance requirement met",
+  att_v2_exam_not_met: "Requirement not yet met",
+  att_v2_exam_not_required: "Attendance not required",
+
+  att_v2_remaining: "Remaining sessions",
+  att_v2_remaining_min: "Attendance needed",
+  att_v2_allowed_absences: "Remaining allowed absences",
+  att_v2_credited: "Credited attendance",
+  att_v2_minimum: "Minimum required",
+  att_v2_total: "Total sessions",
+
+  att_v2_legacy_title: "Previous attendance",
+  att_v2_legacy_description:
+    "Attendance recorded before the new system.",
+
+  att_v2_empty: "No activities configured yet.",
+  att_v2_loading: "Loading attendance...",
+  att_v2_error: "Attendance could not be loaded.",
+  att_v2_retry: "Try again"
+});
+Object.assign(I18N.ro, {
+  att_v2_recovery_allowed: "Permite recuperarea absențelor",
+  att_v2_required_for_exam: "Obligatoriu pentru examen",
+  att_v2_save: "Salvează configurarea",
+  att_v2_cancel: "Anulează",
+  att_v2_saved: "Configurarea a fost salvată.",
+  att_v2_save_error: "Configurarea nu a putut fi salvată.",
+  att_v2_invalid_rule: "Verifică numărul de ședințe și pragul minim.",
+  att_v2_max_absences: "Absențe permise"
+});
+
+Object.assign(I18N.en, {
+  att_v2_recovery_allowed: "Allow absence make-ups",
+  att_v2_required_for_exam: "Required for exam",
+  att_v2_save: "Save requirements",
+  att_v2_cancel: "Cancel",
+  att_v2_saved: "Requirements saved.",
+  att_v2_save_error: "Requirements could not be saved.",
+  att_v2_invalid_rule: "Check the total sessions and minimum attendance.",
+  att_v2_max_absences: "Allowed absences"
+});
+Object.assign(I18N.ro, {
+  att_v2_record: "Înregistrează prezența",
+  att_v2_date: "Data activității",
+  att_v2_start: "Ora de început",
+  att_v2_end: "Ora de sfârșit (opțional)",
+  att_v2_notes: "Observații (opțional)",
+  att_v2_record_save: "Salvează",
+  att_v2_session_saved: "Prezența a fost înregistrată.",
+  att_v2_session_error: "Înregistrarea nu a putut fi salvată.",
+  att_v2_session_conflict: "Ședința există deja sau materia nu mai este disponibilă.",
+  att_v2_invalid_session: "Verifică data și intervalul orar."
+});
+
+Object.assign(I18N.en, {
+  att_v2_record: "Record attendance",
+  att_v2_date: "Session date",
+  att_v2_start: "Start time",
+  att_v2_end: "End time (optional)",
+  att_v2_notes: "Notes (optional)",
+  att_v2_record_save: "Save",
+  att_v2_session_saved: "Attendance recorded.",
+  att_v2_session_error: "Attendance could not be saved.",
+  att_v2_session_conflict: "Session already exists or course is unavailable.",
+  att_v2_invalid_session: "Check the date and time interval."
+});
+Object.assign(I18N.ro, {
+  att_v2_history_empty: "Nu există încă înregistrări.",
+  att_v2_history_error: "Operațiunea nu a putut fi finalizată.",
+  att_v2_recovered_status: "Recuperat",
+  att_v2_recovery_date: "Data recuperării",
+  att_v2_recover: "Recuperează",
+  att_v2_undo_recovery: "Anulează recuperarea",
+  att_v2_change_present: "Marchează prezent",
+  att_v2_change_absent: "Marchează absent",
+  att_v2_delete_session: "Șterge",
+  att_v2_confirm_undo: "Anulezi această recuperare?",
+  att_v2_confirm_change: "Modifici statusul acestei ședințe?",
+  att_v2_confirm_delete: "Ștergi definitiv această înregistrare?"
+});
+
+Object.assign(I18N.en, {
+  att_v2_history_empty: "No attendance records yet.",
+  att_v2_history_error: "The operation could not be completed.",
+  att_v2_recovered_status: "Recovered",
+  att_v2_recovery_date: "Make-up date",
+  att_v2_recover: "Make up",
+  att_v2_undo_recovery: "Undo make-up",
+  att_v2_change_present: "Mark present",
+  att_v2_change_absent: "Mark absent",
+  att_v2_delete_session: "Delete",
+  att_v2_confirm_undo: "Undo this make-up?",
+  att_v2_confirm_change: "Change this session's status?",
+  att_v2_confirm_delete: "Permanently delete this record?"
+});
+Object.assign(I18N.ro, {
+  home_av2_present_saved: "Prezență înregistrată",
+  home_av2_absent_saved: "Absență înregistrată",
+  home_av2_legacy: "înregistrare veche",
+  home_av2_saving: "Se salvează…",
+  home_av2_undo: "Anulează",
+  home_av2_confirm_undo: "Anulezi înregistrarea acestei ședințe?",
+  home_av2_undone: "Înregistrare anulată.",
+  home_av2_finished: "Ai participat la {activity}?",
+  home_av2_current: "Prezență · {activity}",
+  home_av2_dismiss: "Ascunde pentru azi"
+});
+
+Object.assign(I18N.en, {
+  home_av2_present_saved: "Attendance recorded",
+  home_av2_absent_saved: "Absence recorded",
+  home_av2_legacy: "legacy record",
+  home_av2_saving: "Saving…",
+  home_av2_undo: "Undo",
+  home_av2_confirm_undo: "Undo attendance for this session?",
+  home_av2_undone: "Attendance removed.",
+  home_av2_finished: "Did you attend {activity}?",
+  home_av2_current: "Attendance · {activity}",
+  home_av2_dismiss: "Dismiss for today"
 });
 
 function t(key, vars) {

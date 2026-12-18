@@ -409,6 +409,7 @@ closePurchaseDialog();
 previewPurchaseBusy = false;
 stopPreviewTimer();
   token = null;
+  homeAttendanceCache = null;
   localStorage.removeItem("studyapp_token");
   state = { user: null, courses: [], notes: [], tasks: [], wallet: null, shopCatalog: [], spPackages: [], scheduleEntries: [] };
   applyColorTheme(null);
@@ -4988,6 +4989,9 @@ async function renderCourseResources(courseId) {
 }
 /* ================= ATTENDANCE (absence tracker) ================= */
 function renderAttendanceWidget(course) {
+    if (window.OrbivyxAttendance) {
+    return window.OrbivyxAttendance.render(course);
+  }
   const box = document.getElementById("attendance-widget");
   const att = course.attendance || { present: 0, absent: 0 };
   const total = att.present + att.absent;
@@ -7451,140 +7455,279 @@ function renderHomeParityPrompt() {
     </div>`;
 }
 
-/* ---- prezență cu memorie locală, pe zi ---- */
+/* ---- Home attendance V2: server sessions, legacy markers kept separate ---- */
+let homeAttendanceCache = null;
+const HOME_ATTENDANCE_TTL = 30000;
+
 function homeAttendanceKey(now) {
   return `studyapp_attendance_${state.user?.id}_${toLocalISO(now)}`;
 }
 
 function readHomeAttendance(now) {
   try {
-    return JSON.parse(localStorage.getItem(homeAttendanceKey(now)) || "{}");
-  } catch {
-    return {};
+    const value = JSON.parse(localStorage.getItem(homeAttendanceKey(now)) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
+
+function homeAttendanceScope(now) {
+  if (!state.user || !token) return null;
+  const date = toLocalISO(now);
+  if (!homeAttendanceCache || homeAttendanceCache.token !== token ||
+      homeAttendanceCache.userId !== state.user.id || homeAttendanceCache.date !== date) {
+    homeAttendanceCache = { token, userId: state.user.id, date, sessions: [],
+      loadedAt: 0, pending: false, error: false, busy: false, version: 0 };
   }
+  return homeAttendanceCache;
 }
 
-function writeHomeAttendance(now, data) {
-  localStorage.setItem(homeAttendanceKey(now), JSON.stringify(data));
+function homeAttendanceValid(cache) {
+  return cache && cache === homeAttendanceCache && cache.token === token &&
+    cache.userId === state.user?.id && cache.date === toLocalISO(getHomeNow());
 }
 
-function updateCourseFromAttendance(updated) {
-  const index = state.courses.findIndex(item => item.id === updated.id);
-  if (index !== -1) state.courses[index] = updated;
+function homeAttendanceVisible() {
+  return !document.hidden && document.getElementById("tab-home")?.classList.contains("active");
 }
 
-async function recordHomeAttendance(entryId, type) {
+function homeAttendanceRender() {
+  if (state.user && homeAttendanceVisible()) renderHomeContextual();
+}
+
+function refreshHomeAttendance(cache) {
+  if (!homeAttendanceValid(cache) || cache.pending || cache.busy || !homeAttendanceVisible()) return;
+  if (cache.loadedAt && Date.now() - cache.loadedAt < HOME_ATTENDANCE_TTL) return;
+  cache.pending = true;
+  cache.error = false;
+  const version = ++cache.version;
+  (async () => {
+    try {
+      const result = await api("GET", "/attendance/v2/sessions");
+      if (!Array.isArray(result?.sessions)) throw new Error("Invalid attendance response");
+      if (!homeAttendanceValid(cache) || version !== cache.version) return;
+      cache.sessions = result.sessions.filter(s => String(s.sessionDate).slice(0, 10) === cache.date);
+      cache.loadedAt = Date.now();
+    } catch {
+      if (!homeAttendanceValid(cache) || version !== cache.version) return;
+      cache.error = true;
+      cache.loadedAt = Date.now();
+    } finally {
+      if (homeAttendanceValid(cache) && version === cache.version) {
+        cache.pending = false;
+        homeAttendanceRender();
+      }
+    }
+  })();
+}
+
+function invalidateHomeAttendance() {
+  const cache = homeAttendanceCache;
+  if (homeAttendanceValid(cache)) {
+    cache.loadedAt = 0;
+    cache.error = false;
+    cache.pending = false;
+    cache.version++;
+  }
+  homeAttendanceRender();
+}
+
+window.invalidateHomeAttendance = invalidateHomeAttendance;
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && homeAttendanceVisible()) invalidateHomeAttendance();
+});
+window.addEventListener("focus", () => {
+  if (homeAttendanceVisible()) invalidateHomeAttendance();
+});
+
+function homeAttendanceType(value) {
+  const type = String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return type === "laborator" ? "lab" : type;
+}
+
+function homeAttendanceSession(cache, entry) {
+  const course = getCourseForEntry(entry);
+  if (!course) return null;
+  const sessions = cache.sessions.filter(s => s.courseId === course.id);
+  return sessions.find(s => s.scheduleEntryId === entry.id) ||
+    sessions.find(s => homeAttendanceType(s.activityType) === homeAttendanceType(entry.type) &&
+      formatHomeTime(s.startTime) === formatHomeTime(entry.startTime)) || null;
+}
+
+function homeAttendanceEligible(entry, now) {
+  if (!entry || !getCourseForEntry(entry) || Number(entry.day) !== now.getDay()) return false;
+  const parity = normalizeScheduleParity(entry.parity);
+  if (parity !== "all" && parity !== getWeekParityForDate(now)) return false;
+  const start = homeToMinutes(entry.startTime);
+  const end = homeToMinutes(entry.endTime);
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  return toLocalISO(now) <= today && Number.isFinite(start) && Number.isFinite(end) &&
+    end > start && start <= now.getHours() * 60 + now.getMinutes();
+}
+
+function homeAttendanceEntry(entryId, now) {
   const entry = state.scheduleEntries.find(item => item.id === entryId);
-  const course = entry ? getCourseForEntry(entry) : null;
+  return homeAttendanceEligible(entry, now) ? entry : null;
+}
+
+function homeAttendanceLegacy(now, id) {
+  const status = readHomeAttendance(now)[id];
+  return ["present", "absent"].includes(status) ? status : null;
+}
+
+function homeAttendanceReady(cache) {
+  return homeAttendanceValid(cache) && cache.loadedAt && !cache.pending &&
+    !cache.error && !cache.busy && Date.now() - cache.loadedAt < HOME_ATTENDANCE_TTL;
+}
+
+async function recordHomeAttendance(entryId, status) {
   const now = getHomeNow();
-  const answered = readHomeAttendance(now);
-
-   if (!course || ["present", "absent"].includes(answered[entryId])) return;
-
-  try {
-    const updated = await api("POST", `/courses/${course.id}/attendance/${type}`);
-    updateCourseFromAttendance(updated);
-    answered[entryId] = type;
-    writeHomeAttendance(now, answered);
-    renderHomeContextual();
-    showToast(type === "present"
-      ? (homeIsEn() ? "Attendance saved." : "Prezență înregistrată.")
-      : (homeIsEn() ? "Absence saved." : "Absență înregistrată."));
-  } catch (error) {
-    showToast(error.message || "Error");
+  const entry = homeAttendanceEntry(entryId, now);
+  const cache = homeAttendanceScope(now);
+  if (!entry || !["present", "absent"].includes(status) || !homeAttendanceReady(cache) ||
+      homeAttendanceSession(cache, entry) || homeAttendanceLegacy(now, entryId)) {
+    homeAttendanceRender(); return;
   }
+  const course = getCourseForEntry(entry);
+  cache.busy = true;
+  homeAttendanceRender();
+  try {
+    const result = await api("POST", `/attendance/v2/courses/${encodeURIComponent(course.id)}/sessions`,
+      { scheduleEntryId: entry.id, sessionDate: cache.date, status });
+    if (!result?.ok || !result.session?.id) throw new Error("Save not confirmed");
+    if (homeAttendanceValid(cache)) {
+      cache.visualFeedback = { sessionId: result.session.id, status, at: Date.now() };
+      showToast(t(status === "present" ? "home_av2_present_saved" : "home_av2_absent_saved"));
+    }
+  } catch (error) {
+    if (homeAttendanceValid(cache)) showToast(t(error.data?.code === "session_conflict"
+      ? "att_v2_session_conflict" : "att_v2_session_error"));
+  } finally {
+    if (homeAttendanceValid(cache)) {
+      cache.busy = false;
+      invalidateHomeAttendance();
+    }
+  }
+}
+
+function homeAttendanceCanUndo(session, entry) {
+  return session && session.scheduleEntryId === entry.id &&
+    !session.recoveryDate && !String(session.notes || "").trim() &&
+    ["present", "absent"].includes(session.status);
 }
 
 async function undoHomeAttendance(entryId) {
-  const entry = state.scheduleEntries.find(item => item.id === entryId);
-  const course = entry ? getCourseForEntry(entry) : null;
   const now = getHomeNow();
-  const answered = readHomeAttendance(now);
-  const type = answered[entryId];
-
-  if (!course || !["present", "absent"].includes(type)) return;
-
+  const entry = homeAttendanceEntry(entryId, now);
+  const cache = homeAttendanceScope(now);
+  if (!entry || !homeAttendanceReady(cache)) { homeAttendanceRender(); return; }
+  const session = homeAttendanceSession(cache, entry);
+  if (!homeAttendanceCanUndo(session, entry) || !confirm(t("home_av2_confirm_undo"))) return;
+  cache.busy = true;
+  homeAttendanceRender();
   try {
-    const updated = await api("POST", `/courses/${course.id}/attendance/${type}/undo`);
-    updateCourseFromAttendance(updated);
-    delete answered[entryId];
-    writeHomeAttendance(now, answered);
-    renderHomeContextual();
-  } catch (error) {
-    showToast(error.message || "Error");
+    // Recheck before deletion to avoid undoing a record modified elsewhere.
+    const result = await api("GET", `/attendance/v2/sessions?courseId=${encodeURIComponent(session.courseId)}`);
+    if (!homeAttendanceValid(cache)) return;
+    if (!Array.isArray(result?.sessions)) throw new Error("Invalid attendance response");
+    const fresh = result.sessions.find(s => s.id === session.id);
+    if (!homeAttendanceCanUndo(fresh, entry) || fresh.status !== session.status ||
+        fresh.updatedAt !== session.updatedAt) throw new Error("Session changed");
+    const deleted = await api("DELETE", `/attendance/v2/sessions/${encodeURIComponent(session.id)}`);
+    if (!deleted?.ok) throw new Error("Delete not confirmed");
+    if (homeAttendanceValid(cache)) showToast(t("home_av2_undone"));
+  } catch {
+    if (homeAttendanceValid(cache)) showToast(t("att_v2_history_error"));
+  } finally {
+    if (homeAttendanceValid(cache)) {
+      cache.busy = false;
+      invalidateHomeAttendance();
+    }
   }
 }
 
 function skipHomeAttendance(entryId) {
   const now = getHomeNow();
+  const entry = homeAttendanceEntry(entryId, now);
+  if (!entry || homeToMinutes(entry.endTime) > now.getHours() * 60 + now.getMinutes()) return;
   const answered = readHomeAttendance(now);
-  answered[entryId] = "skip";
-  writeHomeAttendance(now, answered);
-  renderHomeContextual();
+  if (["present", "absent"].includes(answered[entryId])) return;
+  try {
+    answered[entryId] = "skip";
+    localStorage.setItem(homeAttendanceKey(now), JSON.stringify(answered));
+  } catch { return; }
+  homeAttendanceRender();
 }
 
 function getHomeAttendanceHTML(context, now, en) {
+  const cache = homeAttendanceScope(now);
+  if (!cache) return "";
   const answered = readHomeAttendance(now);
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const finished = getEntriesForDate(now).filter(entry =>
+    homeAttendanceEligible(entry, now) &&
+    homeToMinutes(entry.endTime) <= now.getHours() * 60 + now.getMinutes());
+  let entry = homeAttendanceEligible(context.active, now) ? context.active : null;
+  if (!entry && !finished.length) return "";
+  refreshHomeAttendance(cache);
 
-  let entry = context.active;
-  let ended = false;
-
+  const message = (key, retry = false) => `
+    <div class="home-attendance-bar${retry ? "" : " is-loading"}">
+      <span class="home-attendance-label" role="status">${retry ? "" : '<span class="home-attendance-loading-dot" aria-hidden="true"></span>'}${homeEscape(t(key))}</span>
+      ${retry ? `<button type="button" class="home-attendance-undo" data-att-retry>${homeEscape(t("att_v2_retry"))}</button>` : ""}
+    </div>`;
+  if (cache.busy) return message("home_av2_saving");
+  if (cache.pending || !cache.loadedAt) return message("att_v2_loading");
+  if (cache.error) return message("att_v2_error", true);
   if (!entry) {
-    const finished = getEntriesForDate(now).filter(item =>
-      homeToMinutes(item.endTime) <= nowMinutes &&
-      !answered[item.id] &&
-      getCourseForEntry(item)
-    );
-    entry = finished[finished.length - 1];
-    ended = Boolean(entry);
+    const visible = finished.filter(item => answered[item.id] !== "skip" || homeAttendanceSession(cache, item));
+    const unanswered = visible.filter(item => !homeAttendanceSession(cache, item) && !homeAttendanceLegacy(now, item.id));
+    entry = unanswered.at(-1) || visible.at(-1);
   }
-
-  const course = entry ? getCourseForEntry(entry) : null;
-  if (!entry || !course) return "";
-
-  const status = answered[entry.id];
-    if (status === "skip" && !context.active) return "";
-
-  const attendance = course.attendance || { present: 0, absent: 0 };
-  const total = attendance.present + attendance.absent;
-  const percent = total ? Math.round((attendance.present / total) * 100) : null;
-
-  if (status === "present" || status === "absent") {
-    const text = status === "present"
-      ? (en ? "✓ Present saved" : "✓ Prezent înregistrat")
-      : (en ? "Absence saved" : "Absență înregistrată");
-    const warn = percent !== null && percent < 75 ? " home-attendance-warn" : "";
-    const percentText = percent !== null
-      ? ` · <span class="${warn.trim()}">${percent}%</span>`
-      : "";
-
+  if (!entry) return "";
+  const ended = homeToMinutes(entry.endTime) <= now.getHours() * 60 + now.getMinutes();
+  const session = homeAttendanceSession(cache, entry);
+  const legacy = homeAttendanceLegacy(now, entry.id);
+  const course = getCourseForEntry(entry);
+  const type = homeAttendanceType(entry.type);
+  const typeKey = `att_v2_${type}`;
+  const typeName = t(typeKey) === typeKey ? type : t(typeKey);
+  const activity = [course.name || entry.title, typeName].filter(Boolean).join(" · ");
+  if (session || legacy) {
+    const key = session?.recoveryDate ? "att_v2_recovered_status" :
+      (session?.status || legacy) === "present" ? "home_av2_present_saved" : "home_av2_absent_saved";
+    const outcome = session?.recoveryDate ? "recovered" :
+      (session?.status || legacy) === "present" ? "present" : "absent";
+    const styleState = session ? outcome : "legacy";
+    const detail = [ended ? activity : typeName, !session ? t("home_av2_legacy") : ""].filter(Boolean).join(" · ");
+    const feedback = cache.visualFeedback;
+    const fresh = !!(session && feedback?.sessionId === session.id && feedback.status === outcome &&
+      Date.now() - feedback.at < 8000 && homeAttendanceVisible());
+    if (fresh) cache.visualFeedback = null;
     return `
       <div class="home-attendance-bar is-done">
-        <span class="home-attendance-label">${text}${percentText}</span>
-        <button type="button" class="home-attendance-undo" data-att-undo data-entry="${homeEscape(entry.id)}">
-          ${en ? "Undo" : "Anulează"}
-        </button>
+        <div class="home-attendance-result${fresh ? " is-fresh" : ""}" data-state="${styleState}" role="status">
+          <span class="home-attendance-icon" aria-hidden="true">${outcome === "absent" ? "×" : "✓"}</span>
+          <span class="home-attendance-result-text">
+            <strong>${homeEscape(t(key))}</strong>
+            ${detail ? `<small>${homeEscape(detail)}</small>` : ""}
+          </span>
+        </div>
+        ${homeAttendanceCanUndo(session, entry) ? `<button type="button" class="home-attendance-undo" data-att-undo data-entry="${homeEscape(entry.id)}">${homeEscape(t("home_av2_undo"))}</button>` : ""}
       </div>`;
   }
-
-  const courseName = course.name || entry.title || "";
-  const label = ended
-    ? (en ? `Were you at ${courseName}?` : `Ai fost la ${courseName}?`)
-    : (en ? "Attendance" : "Prezență");
-
+  const label = t(ended ? "home_av2_finished" : "home_av2_current", {activity: ended ? activity : typeName});
   return `
     <div class="home-attendance-bar">
       <span class="home-attendance-label">${homeEscape(label)}</span>
-      <div class="home-attendance-seg" role="group">
-        <button type="button" data-att-record="present" data-entry="${homeEscape(entry.id)}">${en ? "Present" : "Prezent"}</button>
-        <button type="button" data-att-record="absent" data-entry="${homeEscape(entry.id)}">${en ? "Absent" : "Absent"}</button>
+      <div class="home-attendance-seg" role="group" aria-label="${homeEscape(label)}">
+        <button type="button" data-att-record="present" data-entry="${homeEscape(entry.id)}"><span class="home-attendance-icon" aria-hidden="true">✓</span><span>${homeEscape(t("att_v2_mark_present"))}</span></button>
+        <button type="button" data-att-record="absent" data-entry="${homeEscape(entry.id)}"><span class="home-attendance-icon" aria-hidden="true">×</span><span>${homeEscape(t("att_v2_mark_absent"))}</span></button>
       </div>
-      ${ended ? `<button type="button" class="home-attendance-skip" data-att-skip data-entry="${homeEscape(entry.id)}" aria-label="${en ? "Dismiss" : "Ascunde"}">×</button>` : ""}
+      ${ended ? `<button type="button" class="home-attendance-skip" data-att-skip data-entry="${homeEscape(entry.id)}" aria-label="${homeEscape(t("home_av2_dismiss"))}">×</button>` : ""}
     </div>`;
 }
 
 document.addEventListener("click", event => {
+  if (event.target.closest("[data-att-retry]")) return invalidateHomeAttendance();
   const record = event.target.closest("[data-att-record]");
   if (record) return recordHomeAttendance(record.dataset.entry, record.dataset.attRecord);
 
