@@ -1,0 +1,381 @@
+/* Orbivyx Schedule Sharing — scoped, responsive and intentionally low-GPU. */
+#orbivyx-sharing-btn.osh-trigger {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;
+  min-height:40px;padding:8px 11px;border:1px solid var(--border);border-radius:14px;
+  color:var(--text);background:linear-gradient(180deg,rgba(255,255,255,.07),transparent),var(--surface);
+  font-size:12px;font-weight:750;line-height:1.2;box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+  transition:transform .16s ease,background-color .16s ease,border-color .16s ease;
+}
+#orbivyx-sharing-btn svg {width:17px;height:17px;color:var(--primary-light);flex-shrink:0}
+#orbivyx-sharing-btn:active {transform:scale(.97)}
+#orbivyx-sharing-dialog {
+  box-sizing:border-box;width:min(600px,calc(100% - 24px));max-width:none;max-height:min(840px,calc(100dvh - 26px));
+  padding:0;margin:auto;overflow:hidden;border:1px solid var(--border);border-radius:26px;
+  background:var(--surface);color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.32);font-size:13px;
+}
+#orbivyx-sharing-dialog[open] {display:flex;flex-direction:column;animation:osh-enter .2s ease-out}
+#orbivyx-sharing-dialog::backdrop {background:rgba(9,8,18,.62)}
+@keyframes osh-enter {from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+#orbivyx-sharing-dialog h2,#orbivyx-sharing-dialog h3,#orbivyx-sharing-dialog p {margin:0}
+#orbivyx-sharing-dialog h2 {font-size:21px;letter-spacing:-.045em;line-height:1.25}
+#orbivyx-sharing-dialog h3 {font-size:16px;letter-spacing:-.025em;line-height:1.35}
+#orbivyx-sharing-dialog p {color:var(--text-muted);font-size:13px;line-height:1.5}
+#orbivyx-sharing-dialog button {font-family:inherit}
+#orbivyx-sharing-dialog button:disabled {opacity:.55;cursor:not-allowed}
+#orbivyx-sharing-dialog svg {width:18px;height:18px;flex-shrink:0}
+.osh-header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px 9px;min-height:60px}
+.osh-close {display:grid;place-items:center;min-width:40px;width:40px;height:40px;border-radius:13px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text-muted);padding:0}
+.osh-tabs {display:grid;grid-template-columns:1fr 1fr;margin:0 16px 10px;padding:4px;gap:4px;border:1px solid var(--border);border-radius:15px;background:var(--bg-soft)}
+.osh-tabs button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:7px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text-muted);font-size:12px;font-weight:740;line-height:1.25}
+.osh-tabs button[aria-pressed="true"] {background:linear-gradient(180deg,rgba(255,255,255,.07),transparent),var(--surface);border-color:var(--border);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.08)}
+.osh-tabs button[aria-pressed="true"] svg {color:var(--primary-light)}
+.osh-body {overflow:auto;overscroll-behavior:contain;min-height:0;padding:4px 16px 18px;display:grid;align-content:start;gap:12px;scrollbar-width:thin}
+.osh-panel,.osh-preview,.osh-code-card {display:grid;gap:12px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:19px;background:linear-gradient(155deg,rgba(108,92,231,.045),transparent 60%),var(--surface)}
+.osh-section-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.osh-section-head>span {font-size:11px;color:var(--text-muted);white-space:nowrap}
+.osh-label {display:grid;gap:5px;font-weight:700;font-size:12px}
+#orbivyx-sharing-dialog input:not([type="checkbox"]) {min-height:44px;border-radius:12px;padding:9px 11px;font-size:16px;background:var(--bg-soft);color:var(--text)}
+#orbivyx-sharing-dialog input[type="checkbox"] {width:18px;height:18px;min-height:18px;flex:0 0 18px;accent-color:var(--primary)}
+.osh-select-actions {display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:-8px;margin-bottom:-7px}
+.osh-course-list {display:grid;gap:5px;max-height:228px;overflow:auto;overscroll-behavior:contain}
+.osh-course,.osh-check {display:flex;align-items:center;gap:11px;padding:10px 11px;min-height:43px;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:var(--bg-soft);overflow-wrap:anywhere}
+.osh-course>span,.osh-check>span {display:grid;gap:2px;min-width:0}
+.osh-course b,.osh-check b,.osh-share-row b,.osh-detail-row b {font-weight:720;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.osh-course small,.osh-check small,.osh-share-row small,.osh-detail-row small,.osh-preview small,.osh-code-card small {font-size:11px;color:var(--text-muted);line-height:1.4}
+.osh-check-disabled {opacity:.55;cursor:not-allowed}
+.osh-btn {display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;min-height:43px;border-radius:13px;border:1px solid transparent;font-size:12px;font-weight:760;line-height:1.35;text-align:center;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.osh-btn:active:not(:disabled) {transform:scale(.98)}
+.osh-primary {color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.18),transparent 56%),linear-gradient(120deg,var(--primary),var(--primary-dark));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 13px rgba(91,74,210,.17);border-color:rgba(255,255,255,.11)}
+.osh-secondary {background:linear-gradient(180deg,rgba(255,255,255,.07),transparent),var(--bg-soft);color:var(--text);border-color:var(--border)}
+.osh-text-btn {background:transparent;color:var(--text-muted);padding:7px 8px;min-height:34px;font-size:11px}
+.osh-revoke {color:var(--danger)}
+.osh-wide {width:100%}
+.osh-security {display:flex;align-items:flex-start;gap:9px;color:var(--text-muted);font-size:11px;line-height:1.5;padding:9px 10px;background:var(--bg-soft);border-radius:12px}
+.osh-security svg {color:var(--success);margin-top:1px}
+.osh-inline-actions {display:flex;gap:8px;flex-wrap:wrap}
+.osh-inline-actions>button {flex:1}
+.osh-code-card {text-align:center;justify-items:center;gap:11px;background:radial-gradient(ellipse at 50% 0,rgba(108,92,231,.16),transparent 65%),var(--surface)}
+.osh-code-card .osh-inline-actions,.osh-code-card .osh-stats {width:100%}
+.osh-feature-icon {display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent),var(--primary);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 10px rgba(91,74,210,.18)}
+#orbivyx-sharing-dialog .osh-feature-icon svg {width:23px;height:23px}
+#orbivyx-sharing-dialog .osh-code-value,#orbivyx-sharing-dialog .osh-code-input {text-align:center;font-family:ui-monospace,Consolas,monospace;font-size:clamp(14px,4vw,20px);font-weight:700;letter-spacing:.015em}
+.osh-share-list,.osh-options,.osh-detail-list {display:grid;gap:7px}
+.osh-share-row {display:flex;justify-content:space-between;gap:9px;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--bg-soft)}
+.osh-share-info {display:grid;gap:4px;min-width:0}
+.osh-share-actions {display:flex;gap:5px;flex-direction:column;align-items:flex-end;flex-shrink:0}
+.osh-status {padding:3px 8px;border-radius:999px;font-size:10px;font-weight:780;background:var(--surface);color:var(--text-muted)}
+.osh-status.osh-active {color:var(--success);border:1px solid currentColor}
+.osh-empty {text-align:center;padding:13px 7px;font-size:12px;color:var(--text-muted)}
+.osh-enter {justify-items:center;text-align:center;padding:22px 15px}
+.osh-preview {grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px}
+.osh-preview .osh-stats,.osh-preview .osh-details {grid-column:1/-1}
+.osh-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.osh-stat {display:grid;gap:2px;min-width:0;padding:11px 9px;border-radius:13px;background:var(--bg-soft);border:1px solid var(--border);text-align:left}
+.osh-stat strong {font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--text)}
+.osh-stat span {font-size:11px;line-height:1.35;color:var(--text-muted);overflow-wrap:anywhere}
+.osh-details {border:1px solid var(--border);border-radius:13px;padding:9px 11px;background:var(--bg-soft)}
+.osh-details>summary {cursor:pointer;font-size:12px;font-weight:720;line-height:1.5}
+.osh-details[open]>summary {margin-bottom:9px}
+.osh-detail-list {max-height:245px;overflow:auto;overscroll-behavior:contain}
+.osh-detail-row {display:flex;justify-content:space-between;align-items:start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);min-width:0}
+.osh-detail-row:last-child {border-bottom:0}
+.osh-detail-row>div {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.osh-detail-row>span {font-size:10px;font-weight:750;flex-shrink:0}
+.osh-action-create {color:var(--success)}.osh-action-skip,.osh-action-reuse {color:var(--text-muted)}
+.osh-alert,.osh-notice,.osh-progress,.osh-note {display:flex;align-items:start;gap:8px;padding:9px 11px;border-radius:12px;background:var(--bg-soft);font-size:12px;line-height:1.5}
+.osh-alert {color:var(--danger);border:1px solid var(--danger)}
+.osh-notice,.osh-note {color:var(--success)}
+.osh-progress {color:var(--text-muted)}
+.osh-warn {color:var(--text);border:1px solid var(--border);border-left:3px solid #d5a545}
+.osh-warn svg {color:#d5a545}
+@media(min-width:540px){.osh-stats {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#orbivyx-sharing-btn span{display:none}#orbivyx-sharing-btn.osh-trigger{width:39px;padding:0;min-height:39px}#orbivyx-sharing-dialog h2{font-size:19px}.osh-header{padding:10px 13px 6px}.osh-tabs{margin:0 12px 8px}.osh-body{padding:4px 12px 14px}.osh-panel,.osh-preview,.osh-code-card{padding:13px}}
+@media(max-width:360px){#orbivyx-sharing-dialog{width:calc(100% - 12px);border-radius:20px}.osh-tabs button{font-size:11px;gap:4px;padding:7px 5px}}
+@media(prefers-reduced-motion:reduce){#orbivyx-sharing-dialog[open]{animation:none}#orbivyx-sharing-dialog *,#orbivyx-sharing-btn{transition:none!important}}
+
+/* 28.3 · Schedule sharing */
+#orbivyx-sharing-dialog {
+  --ink:var(--text);--dim:var(--text-muted);
+  --tint:color-mix(in srgb,var(--primary) 11%,var(--surface));
+  --line:color-mix(in srgb,var(--text) 10%,transparent);
+  --violet:color-mix(in srgb,var(--primary) 60%,var(--text));
+  --gutter:clamp(16px,4.6vw,26px);
+  width:min(514px,calc(100vw - 24px));max-height:calc(100vh - 32px);max-height:min(810px,calc(100dvh - 32px));
+  border:1px solid var(--line);border-radius:29px;
+  background:radial-gradient(ellipse 75% 175px at 8% 0%,color-mix(in srgb,var(--primary) 15%,transparent),transparent),
+    radial-gradient(ellipse 45% 120px at 98% 0%,color-mix(in srgb,var(--accent) 7%,transparent),transparent),var(--surface);
+  box-shadow:inset 0 1px 0 #ffffff12,0 30px 90px #07041952,0 8px 24px #07041926;
+}
+#orbivyx-sharing-dialog::backdrop{background:rgba(7,6,18,.64)}
+#orbivyx-sharing-dialog .osh-header{padding:18px var(--gutter) 14px;min-height:auto;flex:none}
+#orbivyx-sharing-dialog h2{font-size:clamp(19px,4.5vw,23px);font-weight:720;letter-spacing:-.04em}
+#orbivyx-sharing-dialog h3{font-size:15px;letter-spacing:-.02em;font-weight:700}
+.osh-close{width:38px;height:38px;min-width:38px;border-radius:50%;border:0;background:var(--line);color:var(--ink)}
+.osh-tabs{flex:none;padding:4px;margin:0 var(--gutter) 4px;background:color-mix(in srgb,var(--text) 6%,transparent);border:0;border-radius:16px}
+.osh-tabs button{font-size:13px;border:0;border-radius:13px;gap:8px;min-height:40px;transition:background-color .18s,color .18s}
+.osh-tabs button[aria-pressed=true]{background:linear-gradient(180deg,#ffffff10,transparent),var(--surface);color:var(--ink);box-shadow:0 2px 6px #10092c15,inset 0 1px 0 #ffffff12}
+.osh-tabs button[aria-pressed=true] svg{color:var(--violet)}
+.osh-body{display:block;padding:0 var(--gutter) 16px;scroll-padding:14px;overflow-x:hidden}
+.osh-body:has(.osh-pick){padding-bottom:0}
+.osh-body>.osh-panel,.osh-body>.osh-preview,.osh-body>.osh-code-card{background:none;border:0;border-radius:0;padding:17px 0 3px;gap:14px}
+.osh-body>.osh-preview{border-bottom:1px solid var(--line);padding-bottom:15px}
+.osh-body>.osh-pick{gap:4px;padding-top:10px}
+.osh-pick .osh-section-head{justify-content:flex-start;gap:9px;min-height:44px;flex-wrap:wrap}
+.osh-pick .osh-section-head>span{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;border-radius:30px;padding:2px 8px;background:var(--tint);color:var(--violet)}
+.osh-pick .osh-section-head button{margin-left:auto;color:var(--violet);padding:4px 0;min-height:36px;font-size:12px}
+.osh-course-list,.osh-options,.osh-share-list{display:block;max-height:none;overflow:visible}
+.osh-course-list{padding-bottom:8px}
+.osh-course,.osh-check,.osh-share-row{display:flex;padding:13px 10px;gap:12px;background:none;border:0;border-radius:14px;min-height:52px;align-items:center;transition:background-color .15s ease}
+.osh-course+.osh-course,.osh-check+.osh-check,.osh-share-row+.osh-share-row{margin-top:3px}
+.osh-course:has(:checked),.osh-check:has(:checked){background:color-mix(in srgb,var(--primary) 8%,transparent)}
+.osh-course .osh-dot{display:block;width:11px;height:11px;border-radius:50%;flex:none;background:var(--course);box-shadow:0 0 0 4px color-mix(in srgb,var(--course) 15%,transparent);margin:0 3px}
+.osh-course .osh-name,.osh-check span{flex:1}
+.osh-course b,.osh-check b,.osh-share-row b,.osh-detail-row b{font-size:13px;line-height:1.55;font-weight:620;letter-spacing:0}
+.osh-check small,.osh-course small,.osh-share-info small,.osh-detail-row small{font-size:12px}
+#orbivyx-sharing-dialog :is(.osh-course,.osh-check) input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;order:3;display:grid;place-content:center;
+  height:22px;width:22px;min-height:22px;flex:0 0 22px;padding:0;margin:0;border-radius:50%;
+  border:1.5px solid color-mix(in srgb,var(--text) 28%,transparent);background:transparent;
+  transition:background-color .15s,transform .15s;
+}
+#orbivyx-sharing-dialog :is(.osh-course,.osh-check) input:checked{background:linear-gradient(150deg,#ffffff30,transparent 58%),var(--primary);border-color:transparent;box-shadow:inset 0 1px 0 #ffffff24}
+#orbivyx-sharing-dialog :is(.osh-course,.osh-check) input:checked::after{content:"";width:10px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+#orbivyx-sharing-dialog input:focus-visible,#orbivyx-sharing-dialog button:focus-visible,#orbivyx-sharing-dialog summary:focus-visible{outline:2px solid var(--primary-light);outline-offset:2px}
+.osh-fold,.osh-details{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:0}
+.osh-fold summary,.osh-details>summary{display:flex;align-items:center;gap:9px;min-height:47px;font-size:13px;font-weight:630;line-height:1.35;cursor:pointer;list-style:none;color:var(--ink)}
+.osh-fold summary::-webkit-details-marker,.osh-details summary::-webkit-details-marker{display:none}
+.osh-fold summary:after,.osh-details summary:after{content:"";width:7px;height:7px;border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 4px auto;transition:transform .18s}
+.osh-fold[open] summary:after,.osh-details[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+.osh-fold summary small{color:var(--dim);font-size:11px;font-weight:500}
+.osh-fold[open]{padding-bottom:9px}
+.osh-history summary svg{color:var(--violet)}
+.osh-body .osh-details[open]>summary{margin-bottom:2px}
+.osh-body .osh-detail-list{overflow:visible;max-height:none}
+.osh-dock{flex:none;padding:10px var(--gutter) max(19px,env(safe-area-inset-bottom));display:grid;gap:13px}
+.osh-security{font-size:12px;line-height:1.5;background:none;padding:0;color:var(--dim);gap:8px;align-items:flex-start}
+#orbivyx-sharing-dialog .osh-security svg{height:16px;width:16px}
+.osh-btn{font-size:13px;min-height:44px;border-radius:15px}
+.osh-text-btn{min-height:36px;font-size:12px}
+.osh-primary{min-height:48px;letter-spacing:.005em;color:white;background:linear-gradient(180deg,#ffffff23,transparent 55%),linear-gradient(115deg,var(--primary),var(--primary-dark));box-shadow:inset 0 1px 0 #ffffff35,0 5px 14px #5233ca29;border-color:#ffffff1a}
+#orbivyx-sharing-dialog .osh-primary:disabled{background:var(--bg-soft);color:var(--dim);box-shadow:none;border-color:transparent;opacity:1}
+#orbivyx-sharing-dialog .osh-enter{padding:26px 0 5px;gap:11px}
+#orbivyx-sharing-dialog :is(.osh-enter,.osh-code-card) h3{font-size:19px;letter-spacing:-.035em}
+.osh-feature-icon{width:46px;height:46px;background:linear-gradient(140deg,#ffffff29,transparent),var(--primary);border-radius:16px}
+.osh-enter .osh-feature-icon,.osh-code-card .osh-feature-icon{width:54px;height:54px;border-radius:19px;transform:rotate(-5deg);margin-bottom:5px}
+.osh-enter .osh-feature-icon svg,.osh-code-card .osh-feature-icon svg{transform:rotate(5deg)}
+.osh-paste{width:100%;display:flex;align-items:center;background:var(--bg-soft);border-radius:16px;border:1px solid var(--line);padding:3px 6px;margin:8px 0 0;gap:2px}
+#orbivyx-sharing-dialog .osh-paste input{border:0;box-shadow:none;background:none;min-width:0;flex:1;padding:8px 2px;letter-spacing:.02em;font-size:clamp(14px,3.8vw,18px)}
+.osh-paste .osh-text-btn{color:var(--violet);background:var(--surface);border-radius:10px;font-size:12px;padding:6px 10px}
+.osh-paste:focus-within{border-color:var(--primary-light)}
+.osh-code-card .osh-code-value{width:100%}
+.osh-preview .osh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.osh-stat{padding:12px;background:var(--tint);border:0;border-radius:15px}
+.osh-stat strong{font-size:21px}
+.osh-stat span{font-size:12px}
+.osh-stats .osh-stat:last-child:nth-child(odd){grid-column:span 2}
+.osh-note,.osh-warn{background:none;border:none;padding:0 2px;line-height:1.5;color:var(--dim)}
+.osh-note svg{color:var(--success)}.osh-warn svg{color:#d5a545}
+.osh-alert,.osh-notice,.osh-progress{margin-top:12px}
+@media(min-width:540px){.osh-stats .osh-stat:last-child:nth-child(odd){grid-column:span 2}}
+@media(hover:hover){.osh-course:hover,.osh-check:hover,.osh-course:has(:checked):hover,.osh-check:has(:checked):hover{background:var(--tint)}.osh-primary:enabled:hover{box-shadow:inset 0 1px 0 #ffffff47,0 6px 16px #563cd94a}.osh-close:hover{color:var(--violet)}}
+@media(max-width:420px){
+ #orbivyx-sharing-dialog{width:calc(100vw - 16px);border-radius:24px;--gutter:16px}
+ #orbivyx-sharing-dialog .osh-header{padding-top:12px;padding-bottom:10px}
+ .osh-pick .osh-section-head{gap:5px}
+ .osh-pick .osh-section-head button{font-size:11px}
+ .osh-course,.osh-check{gap:9px;padding:11px 9px}
+ .osh-body>.osh-preview{gap:8px}
+ .osh-preview .osh-feature-icon{display:none}
+ .osh-body>.osh-preview{grid-template-columns:minmax(0,1fr) auto}
+ .osh-paste{flex-wrap:wrap}
+}
+@media(max-width:350px){.osh-paste input{flex-basis:100%!important}.osh-paste button{width:100%}.osh-paste{padding-bottom:6px}}
+@media(max-height:500px){#orbivyx-sharing-dialog[open]{display:block;overflow:auto;overscroll-behavior:contain}.osh-body{overflow:visible}}
+@media(forced-colors:active){#orbivyx-sharing-dialog :is(.osh-course,.osh-check) input[type=checkbox]{appearance:auto}#orbivyx-sharing-dialog input:checked:after{display:none}}
+
+/* Orbivyx 28.4 | Mobile schedule typography */
+@media (max-width: 600px), (max-height: 500px) and (pointer:coarse) {
+  #orbivyx-sharing-dialog {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-shadow: none;
+    font-synthesis: none;
+    --osh-secondary: color-mix(in srgb,var(--text-muted) 72%,var(--text));
+    --osh-label: color-mix(in srgb,var(--violet) 62%,var(--text));
+  }
+  #orbivyx-sharing-dialog[open] { animation-name: osh-mobile-fade; }
+  #orbivyx-sharing-dialog :is(h2,h3) {
+    font-family: "Sora","Plus Jakarta Sans",sans-serif;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.35;
+  }
+  #orbivyx-sharing-dialog h2 { font-size: 20px; }
+  #orbivyx-sharing-dialog h3 { font-size: 15px; }
+  #orbivyx-sharing-dialog :is(.osh-enter,.osh-code-card) h3 {font-size:18px;letter-spacing:-.02em}
+  #orbivyx-sharing-dialog :is(.osh-course b,.osh-check b,.osh-share-row b,.osh-detail-row b,.osh-fold summary,.osh-details summary,.osh-tabs button,.osh-btn) {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.45;
+  }
+  #orbivyx-sharing-dialog .osh-primary {font-weight:700;font-size:15px}
+  #orbivyx-sharing-dialog :is(.osh-text-btn,.osh-pick .osh-section-head button,.osh-detail-row>span,.osh-status,.osh-stat span,.osh-fold summary small,.osh-section-head>span) {
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:normal;
+    line-height:1.45;
+  }
+  #orbivyx-sharing-dialog :is(.osh-security,.osh-note,.osh-alert,.osh-notice,.osh-progress,.osh-empty,.osh-check small,.osh-course small,.osh-share-info small,.osh-detail-row small,.osh-preview small,.osh-code-card small) {
+    font-size:13px;
+    font-weight:400;
+    line-height:1.5;
+  }
+  #orbivyx-sharing-dialog :is(.osh-security,.osh-note,.osh-empty,.osh-check small,.osh-course small,.osh-share-info small,.osh-detail-row small,.osh-preview small,.osh-code-card small,.osh-fold summary small,.osh-stat span,.osh-tabs button[aria-pressed=false]) {
+    color:var(--osh-secondary);
+  }
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head :is(button,[data-selected]) {color:var(--osh-label)}
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head {gap:4px 7px;min-height:44px}
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head button {min-height:40px}
+  #orbivyx-sharing-dialog .osh-name {min-width:0;overflow-wrap:anywhere}
+  #orbivyx-sharing-dialog .osh-paste input,
+  #orbivyx-sharing-dialog .osh-code-value {font-size:16px;font-weight:600;letter-spacing:0}
+  #orbivyx-sharing-dialog .osh-dock {gap:10px}
+  #orbivyx-sharing-dialog .osh-btn:active:not(:disabled) {transform:none;box-shadow:inset 0 2px 6px #0002}
+}
+@keyframes osh-mobile-fade {from{opacity:0}to{opacity:1}}
+@media(max-width:380px){
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;padding:7px 0}
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head h3 {grid-column:1;grid-row:1}
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head [data-selected] {grid-column:1;grid-row:2;justify-self:start;background:none;padding:0;color:var(--osh-secondary)}
+  #orbivyx-sharing-dialog .osh-pick .osh-section-head button {grid-column:2;grid-row:1/3}
+  #orbivyx-sharing-dialog .osh-paste {flex-wrap:wrap}
+  #orbivyx-sharing-dialog .osh-paste input {flex-basis:100%}
+  #orbivyx-sharing-dialog .osh-paste button {width:100%;margin-bottom:3px}
+}
+@media(prefers-reduced-motion:reduce){#orbivyx-sharing-dialog[open]{animation:none}}
+/* Refined code input focus */
+
+#orbivyx-sharing-dialog .osh-paste:focus-within {
+    border-color: var(--line);
+}
+
+#orbivyx-sharing-dialog .osh-paste:has(input:focus) {
+    border-color: color-mix(
+        in srgb,
+        var(--primary) 55%,
+        transparent
+    );
+}
+
+#orbivyx-sharing-dialog .osh-paste input:focus,
+#orbivyx-sharing-dialog .osh-paste input:focus-visible {
+    outline: none;
+    box-shadow: none;
+    border: 0;
+}
+/* 28.6 — Compact mobile import actions */
+
+@media (max-width: 600px) {
+  #orbivyx-sharing-dialog .osh-inline-actions:has(
+    [data-action="confirm"]
+  ) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #orbivyx-sharing-dialog .osh-inline-actions
+  :is([data-action="back"], [data-action="confirm"]) {
+    min-height: 46px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  #orbivyx-sharing-dialog [data-action="back"] {
+    background: transparent;
+    border-color: var(--border);
+  }
+}
+/* 28.6 — Discoverable sharing action */
+
+#orbivyx-sharing-btn.osh-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 46px;
+  margin: 8px 0 12px;
+  padding: 10px 15px;
+  gap: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(
+    in srgb,
+    var(--primary) 8%,
+    var(--surface)
+  );
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#orbivyx-sharing-btn.osh-trigger span {
+  display: block;
+}
+
+#orbivyx-sharing-btn.osh-trigger::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-top: 1.5px solid var(--text-muted);
+  border-right: 1.5px solid var(--text-muted);
+  transform: rotate(45deg);
+}
+/* 28.7 — Glossy feature icons */
+
+#orbivyx-sharing-dialog .osh-feature-icon {
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255,255,255,.13),
+            transparent 65%
+        ),
+        color-mix(
+            in srgb,
+            var(--primary) 16%,
+            transparent
+        );
+
+    border: 1px solid color-mix(
+        in srgb,
+        var(--primary) 30%,
+        transparent
+    );
+
+    color: var(--violet);
+
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.18),
+        inset 0 -1px 0 rgba(255,255,255,.03),
+        0 4px 12px rgba(0,0,0,.12);
+
+    border-radius: 17px;
+    transform: none;
+}
+
+#orbivyx-sharing-dialog .osh-feature-icon svg {
+    transform: none;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.7;
+}

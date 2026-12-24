@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Orbivyx</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon-32.png">
+  <link
+  rel="apple-touch-icon"
+  sizes="180x180"
+  href="icons/apple-touch-icon.png?v=2"
+>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbivyx">
+  <meta name="theme-color" content="#5b5bf0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="smart-schedule.css">
+  <link rel="stylesheet" href="attendance-v2.css">
+  <link rel="stylesheet" href="course-hub.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="/pwa-install.js" defer></script>
+  <link rel="stylesheet" href="schedule-sharing-ui.css">
+</head>
+
+<body>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login-screen" class="screen">
+    <div class="login-bg">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+    </div>
+
+    <button id="lang-toggle-login" class="lang-toggle">🌐 EN</button>
+
+    <div class="login-shell">
+      <div class="login-showcase">
+        <div class="showcase-badge">✨ v0.5.5-development</div>
+        <h1 class="showcase-title" data-i18n-html="showcase_title"></h1>
+        <p class="showcase-text" data-i18n="showcase_text"></p>
+        <div class="showcase-stats">
+          <div class="showcase-stat"><strong>5</strong><span data-i18n="stat_modules"></span></div>
+          <div class="showcase-stat"><strong>1</strong><span data-i18n="stat_click"></span></div>
+          <div class="showcase-stat"><strong>0</strong><span data-i18n="stat_ads"></span></div>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="logo login-brand-mark orbit-logo" aria-hidden="true"></div>
+        <h1 data-i18n="app_name"></h1>
+        <p class="subtitle" data-i18n="login_subtitle"></p>
+
+        <div class="auth-tabs">
+          <button class="auth-tab-btn active" data-auth="login" data-i18n="login_tab"></button>
+          <button class="auth-tab-btn" data-auth="register" data-i18n="register_tab"></button>
+        </div>
+
+        <form id="login-form" class="auth-form active">
+          <input type="text" id="login-identifier" data-i18n-ph="login_identifier_ph" required autocomplete="username">
+          <input type="password" id="login-password" data-i18n-ph="login_password_ph" required
+            autocomplete="current-password">
+          <div id="login-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="login_submit"></button>
+        </form>
+
+        <form id="register-form" class="auth-form">
+          <input type="text" id="register-name" data-i18n-ph="register_name_ph" required autocomplete="name">
+          <input type="email" id="register-email" data-i18n-ph="register_email_ph" required autocomplete="email">
+          <input type="password" id="register-password" data-i18n-ph="register_password_ph" required
+            autocomplete="new-password">
+
+          <select id="register-level">
+            <option value="facultate" data-i18n="level_university"></option>
+            <option value="liceu" data-i18n="level_highschool"></option>
+            <option value="scoala" data-i18n="level_school"></option>
+          </select>
+          <div id="register-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="register_submit"></button>
+        </form>
+        <div class="divider">
+          <span data-i18n="or_divider"></span>
+        </div>
+        <div id="oauth-error" class="form-error hidden"></div>
+        <div class="oauth-buttons">
+          <button type="button" id="google-login-btn" class="btn btn-oauth">
+            <span class="oauth-icon">G</span>
+            <span data-i18n="google_btn"></span>
+          </button>
+
+          <button type="button" id="apple-login-btn" class="btn btn-oauth btn-oauth-disabled">
+            <span class="oauth-icon">🍎</span>
+            <span data-i18n="apple_btn"></span>
+          </button>
+        </div>
+      </div> <!-- login-card -->
+    </div> <!-- login-shell -->
+  </div> <!-- login-screen -->
+
+  <!-- ===== APP SHELL ===== -->
+  <div id="app" class="screen hidden">
+
+    <aside class="sidebar">
+      <button id="logo-home-sidebar" class="sidebar-logo logo-link" title="Home">
+        <span class="logo-sm">📘</span>
+        <span class="app-name" data-i18n="app_name"></span>
+      </button>
+      <nav class="sidebar-nav">
+        <button class="tab-btn active" data-tab="home"><span>🏠</span><small data-i18n="nav_home"></small></button>
+        <button class="tab-btn" data-tab="notes"><span>📝</span><small data-i18n="nav_notes"></small></button>
+        <button class="tab-btn" data-tab="courses"><span>📚</span><small data-i18n="nav_courses"></small></button>
+        <button class="tab-btn" data-tab="tasks"><span>✅</span><small data-i18n="nav_tasks"></small></button>
+        <button class="tab-btn" data-tab="grades"><span>🎓</span><small data-i18n="nav_grades"></small></button>
+        <button class="tab-btn" data-tab="summary"><span>📊</span><small data-i18n="nav_summary"></small></button>
+        <button class="tab-btn" data-tab="schedule"><span>🗓️</span><small data-i18n="nav_schedule"></small></button>
+        <button class="tab-btn" data-tab="utilities">
+  <span class="nav-utility-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path
+        d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M14.5 3.8v3.3h3.2"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M8 13.5h8M8 16.5h5"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+      <circle
+        cx="15.8"
+        cy="15.8"
+        r="2.4"
+        stroke="currentColor"
+        stroke-width="1.8"
+      />
+      <path
+        d="m17.2 17.2 1.9 1.9"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+    </svg>
+  </span>
+
+ <small data-i18n="utilities_title">Utilitare</small>
+</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="lang-toggle-sb" class="btn-icon" title="Language">🌐</button>
+        <button id="theme-toggle-sb" class="btn-icon" title="Theme">🌙</button>
+        <button id="settings-btn-sb" class="btn-icon" title="Settings">⚙</button>
+        <button id="logout-btn-sb" class="btn-icon" title="Logout">⎋</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+  <button id="menu-toggle-btn" class="btn-icon mobile-only" type="button"
+    title="Meniu" aria-label="Meniu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round"></path>
+    </svg>
+  </button>
+
+  <button id="logo-home-topbar" class="logo-link mobile-only" title="Home">
+    <span class="logo-sm">📘</span>
+    <span class="app-name" data-i18n="app_name"></span>
+  </button>
+</div>
+        <div class="topbar-right">
+          <button id="wallet-pill" class="wallet-pill" title="Shop">
+            <span class="wallet-icon">🪙</span>
+            <span id="wallet-balance">—</span>
+          </button>
+          <span id="role-badge" class="role-badge hidden">Admin</span>
+          <span id="greeting" class="greeting"></span>
+          <div id="user-avatar-wrap" class="user-avatar-wrap">
+            <div id="user-avatar" class="user-avatar"></div>
+          </div>
+          <button id="lang-toggle" class="btn-icon" title="Language">🌐</button>
+          <button id="theme-toggle" class="btn-icon" title="Theme">🌙</button>
+          <button id="settings-btn" class="btn-icon" title="Settings">⚙</button>
+          <button id="logout-btn" class="btn-icon" title="Logout">⎋</button>
+        </div>
+      </header>
+      <!-- COSMETIC THEME PREVIEW -->
+
+<div id="theme-preview-bar" class="theme-preview-bar hidden">
+
+  <div class="theme-preview-info">
+
+    <div class="theme-preview-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+        <circle cx="12" cy="12" r="3"/>
+
+      </svg>
+    </div>
+
+    <div class="theme-preview-text">
+
+      <span class="theme-preview-label"
+        data-i18n="shop_preview_label">
+      </span>
+
+      <strong id="theme-preview-name"></strong>
+
+    </div>
+
+  </div>
+  <div class="theme-preview-countdown">
+
+  <div class="theme-preview-clock">
+
+    <svg viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true">
+
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3 2"/>
+
+    </svg>
+
+    <span id="theme-preview-timer">00:30</span>
+
+  </div>
+
+  <div class="theme-preview-progress-track">
+
+    <div id="theme-preview-progress"
+      class="theme-preview-progress">
+    </div>
+
+  </div>
+
+</div>
+  <div class="theme-preview-actions">
+
+    <button
+      type="button"
+      id="theme-preview-close"
+      class="btn btn-secondary"
+      data-i18n="shop_preview_end">
+    </button>
+
+    <button
+      type="button"
+      id="theme-preview-buy"
+      class="btn btn-primary">
+    </button>
+
+  </div>
+
+</div>
+      <main class="content" id="swipe-area">
+
+        <!-- ---- HOME ---- -->
+        <section id="tab-home" class="tab active">
+          <!-- PWA Install Banner -->
+<div id="pwa-install-banner" class="pwa-install-banner" hidden>
+  <div class="pwa-install-header">
+   <div class="pwa-install-icon orbit-logo" aria-hidden="true">
+  <svg viewBox="0 0 64 64" fill="none">
+    <ellipse cx="32" cy="32" rx="28" ry="12"
+      transform="rotate(-27 32 32)"
+      stroke="var(--accent)" stroke-width="1.5"/>
+    <ellipse cx="32" cy="32" rx="24" ry="15"
+      transform="rotate(38 32 32)"
+      stroke="var(--primary-light)" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="8" fill="var(--accent)"/>
+  </svg>
+</div>
+
+    <div class="pwa-install-copy">
+      <h3 data-i18n="pwa_install_title">
+        Instalează Orbivyx
+      </h3>
+      <p data-i18n="pwa_install_description">
+        Universul tău academic, mereu la îndemână.
+      </p>
+    </div>
+  </div>
+
+  <div class="pwa-install-actions">
+    <button
+      type="button"
+      id="pwa-install-btn"
+      class="btn btn-primary"
+      data-i18n="pwa_install_button">
+      Instalează
+    </button>
+
+    <button
+      type="button"
+      id="pwa-dismiss-btn"
+      class="btn btn-ghost"
+      data-i18n="pwa_install_later">
+      Poate mai târziu
+    </button>
+  </div>
+</div>
+          <div class="hero-card">
+  <div class="hero-text">
+    <span class="hero-eyebrow" id="home-date"></span>
+    <h2 class="hero-title" id="hero-greeting"></h2>
+    <p class="hero-sub" id="hero-sub"></p>
+  </div>
+  <div class="hero-stats" id="hero-stats"></div>
+
+  <div id="daily-bonus-card" class="daily-bonus-card hidden">
+    <button id="claim-daily-bonus-btn" class="daily-bonus-chip" type="button"
+      data-i18n-title="daily_bonus_claim" aria-label="Bonus zilnic">
+      <span aria-hidden="true">🎁</span>
+      <span>+20</span>
+    </button>
+  </div>
+</div>
+
+          <div class="section-block">
+            <div class="section-heading">
+              <h3 data-i18n="section_my_courses"></h3>
+              <div class="carousel-arrows">
+                <button class="arrow-btn" id="courses-carousel-prev">‹</button>
+                <button class="arrow-btn" id="courses-carousel-next">›</button>
+              </div>
+            </div>
+            <div class="carousel" id="home-courses-carousel"></div>
+          </div>
+
+          <div class="card schedule-preview-card">
+            <h3 data-i18n="schedule_preview_title"></h3>
+            <div id="home-schedule-preview" class="list"></div>
+          </div>
+
+          <div class="bento-grid">
+            <div class="card bento-tall">
+              <h3 data-i18n="section_today_tasks"></h3>
+              <div id="home-today-tasks" class="list"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="section_recent_notes"></h3>
+              <div id="home-recent-notes" class="list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---- NOTES (notebook) ---- -->
+        <section id="tab-notes" class="tab">
+          <div class="notes-layout">
+            <aside class="notes-sidebar">
+              <button id="new-note-btn" class="btn btn-primary btn-block" data-i18n="new_note_btn"></button>
+              <div id="notes-list" class="list scrollable"></div>
+            </aside>
+            <div class="notes-canvas-wrap">
+              <div class="canvas-toolbar">
+                <input type="text" id="note-title" data-i18n-ph="note_title_ph">
+                <select id="note-course"></select>
+                <button id="delete-note-btn" class="btn-icon" title="Delete">🗑</button>
+              </div>
+              <textarea id="note-content" class="canvas"></textarea>
+              <div class="save-indicator" id="save-indicator"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---- COURSES ---- -->
+        <section id="tab-courses" class="tab">
+          <div class="page-header">
+            <h2 class="page-title" data-i18n="page_courses"></h2>
+            <button id="new-course-btn" class="btn btn-primary" data-i18n="new_course_btn"></button>
+          </div>
+          <div id="courses-grid" class="card-grid"></div>
+        </section>
+
+        <!-- ---- TASKS ---- -->
+        <section id="tab-tasks" class="tab">
+          <div class="page-header">
+            <h2 class="page-title" data-i18n="page_tasks"></h2>
+            <div class="header-actions">
+              <button id="sync-moodle-btn" class="btn btn-secondary" data-i18n="sync_moodle_btn"></button>
+              <button id="import-ics-btn" class="btn btn-secondary" data-i18n="import_ics_btn"></button>
+              <button id="new-task-btn" class="btn btn-primary" data-i18n="new_task_btn"></button>
+            </div>
+          </div>
+          <div class="filters">
+            <select id="task-filter-course">
+              <option value="all" data-i18n="filter_all_courses"></option>
+            </select>
+            <select id="task-filter-status">
+              <option value="all" data-i18n="filter_all"></option>
+              <option value="todo" data-i18n="filter_todo"></option>
+              <option value="done" data-i18n="filter_done"></option>
+            </select>
+          </div>
+          <div id="tasks-list" class="list"></div>
+        </section>
+
+        <!-- ---- GRADES (note ponderate) ---- -->
+        <section id="tab-grades" class="tab">
+          <div class="page-header">
+            <h2 class="page-title" data-i18n="nav_grades"></h2>
+            <select id="grades-course-select" class="grades-course-select"></select>
+          </div>
+          <div id="grades-empty-state" class="empty-state hidden" data-i18n="empty_no_courses_full"></div>
+          <div id="grades-body" class="hidden">
+            <div class="card grades-summary-card">
+              <div class="grades-summary-left">
+                <span class="muted" data-i18n="weighted_average"></span>
+                <div class="grades-average" id="grades-average">—</div>
+              </div>
+              <div class="grades-summary-right" id="grades-weight-warning"></div>
+            </div>
+
+            <div class="card chart-card">
+              <h3 data-i18n="chart_evolution_title"></h3>
+              <div id="chart-empty-state" class="empty-state hidden" data-i18n="chart_no_data"></div>
+              <div class="chart-wrap"><canvas id="grades-chart"></canvas></div>
+            </div>
+
+            <div class="page-header">
+              <h3 style="margin:0;font-size:15px" data-i18n="grading_section_title"></h3>
+              <button id="add-category-btn" class="btn btn-secondary" data-i18n="add_category_btn"></button>
+            </div>
+            <div id="categories-list" class="categories-list"></div>
+          </div>
+        </section>
+
+        <!-- ---- SUMMARY (rezumat pe perioadă) ---- -->
+        <section id="tab-summary" class="tab">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title" data-i18n="page_summary" style="margin-bottom:4px"></h2>
+              <p class="muted" data-i18n="summary_subtitle"></p>
+            </div>
+          </div>
+          <div id="summary-empty-state" class="empty-state hidden" data-i18n="no_periods_yet"></div>
+          <div id="summary-body"></div>
+        </section>
+        <!-- ---- SCHEDULE (orar) ---- -->
+        <section id="tab-schedule" class="tab">
+          <div class="page-header schedule-page-header">
+            <h2 class="page-title" data-i18n="page_schedule"></h2>
+
+            <div class="header-actions schedule-header-actions">
+              <div class="schedule-view-switch">
+                <button type="button" class="btn btn-secondary schedule-view-btn" data-schedule-view="classic"
+                  data-i18n="schedule_view_classic">
+                </button>
+
+                <button type="button" class="btn btn-secondary schedule-view-btn active" data-schedule-view="dynamic"
+                  data-i18n="schedule_view_dynamic">
+                </button>
+              </div>
+
+              <!-- Meniu: Oră nouă, Import JSON, Export JSON -->
+              <details id="schedule-tools" class="schedule-tools">
+                <summary class="schedule-tools-trigger">
+                  <svg class="schedule-tools-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+                    <path d="M8 2v4M16 2v4M3 10h18M12 14v4M10 16h4"></path>
+                  </svg>
+
+                  <span id="schedule-tools-label" data-i18n="schedule_options">
+                    Acțiuni
+                  </span>
+
+                  <svg class="schedule-tools-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </summary>
+
+                <div class="schedule-tools-panel">
+                  <button type="button" id="new-schedule-entry-btn" class="schedule-tools-item schedule-tools-primary">
+                    <span class="schedule-tools-item-icon" aria-hidden="true">＋</span>
+                    <span data-i18n="new_schedule_entry_btn"></span>
+                  </button>
+                  <button
+  type="button"
+  id="smart-schedule-btn"
+  class="schedule-tools-item"
+>
+  <span class="schedule-tools-item-icon" aria-hidden="true">⚡</span>
+  <span data-i18n="smart_schedule_open">Editor rapid</span>
+</button>
+
+                  <div class="schedule-tools-divider" aria-hidden="true"></div>
+
+                  <label class="schedule-tools-item" for="import-schedule-input">
+                    <span class="schedule-tools-item-icon" aria-hidden="true">↑</span>
+                    <span data-i18n="schedule_import"></span>
+                  </label>
+
+                  <button type="button" id="export-schedule-btn" class="schedule-tools-item">
+                    <span class="schedule-tools-item-icon" aria-hidden="true">↓</span>
+                    <span data-i18n="schedule_export"></span>
+                  </button>
+                </div>
+              </details>
+
+              <!-- Liceu/școală: devine vizibil prin JavaScript.
+           Facultate: rămâne ascuns. -->
+              <button type="button" id="scan-schedule-btn" class="btn btn-primary schedule-header-scan-btn hidden">
+                <span aria-hidden="true">📷</span>
+                <span data-i18n="schedule_scan">Scanează orarul</span>
+              </button>
+
+              <input id="import-schedule-input" type="file" accept="application/json" hidden>
+            </div>
+          </div>
+
+          <!-- Facultate: mesaj de dezvoltare.
+       Liceu/școală: card cu buton de scanare. -->
+          <div id="university-scan-notice" class="schedule-scan-notice hidden">
+            <div class="schedule-notice-content">
+              <strong id="schedule-scan-notice-title" data-i18n="university_scan_unavailable_title">
+                Scanarea automată pentru facultate este în dezvoltare.
+              </strong>
+
+              <span id="schedule-scan-notice-text" data-i18n="university_scan_unavailable_text">
+                Orarele universitare pot avea serii, grupe, laboratoare și săptămâni alternative.
+                Deocamdată poți adăuga activitățile manual.
+              </span>
+            </div>
+
+            <!-- Vizibil numai pentru liceu/școală. -->
+            <button id="schedule-notice-scan-btn" type="button" class="btn btn-primary schedule-notice-scan-btn hidden">
+              <span aria-hidden="true">📷</span>
+              <span data-i18n="schedule_scan">Scanează orarul</span>
+            </button>
+          </div>
+
+          <div id="schedule-filters" class="schedule-filters">
+            <button class="schedule-filter-btn active" data-schedule-filter="all" data-i18n="schedule_filter_all">
+            </button>
+
+            <button class="schedule-filter-btn" data-schedule-filter="curs" data-i18n="schedule_filter_curs">
+            </button>
+
+            <button class="schedule-filter-btn" data-schedule-filter="seminar" data-i18n="schedule_filter_seminar">
+            </button>
+
+            <button class="schedule-filter-btn" data-schedule-filter="lab" data-i18n="schedule_filter_lab">
+            </button>
+
+            <button class="schedule-filter-btn" data-schedule-filter="ora" data-i18n="schedule_filter_ora">
+            </button>
+          </div>
+
+          <div id="schedule-carousel-nav" class="schedule-carousel-nav hidden">
+            <button type="button" id="schedule-prev-day-btn" class="btn-icon schedule-day-arrow"
+              data-i18n-title="schedule_prev_day" data-i18n-aria-label="schedule_prev_day" aria-label="Ziua anterioară"
+              title="Ziua anterioară">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M14.5 6.5 9 12l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                </path>
+              </svg>
+            </button>
+
+            <div id="schedule-current-day-label" class="schedule-current-day-label" aria-live="polite"
+              aria-atomic="true">
+            </div>
+
+            <button type="button" id="schedule-next-day-btn" class="btn-icon schedule-day-arrow"
+              data-i18n-title="schedule_next_day" data-i18n-aria-label="schedule_next_day" aria-label="Ziua următoare"
+              title="Ziua următoare">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m9.5 6.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                </path>
+              </svg>
+            </button>
+          </div>
+
+          <div id="ad-banner-slot" class="ad-banner-slot">
+            <span data-i18n="ad_banner_placeholder"></span>
+          </div>
+
+          <div id="schedule-grid" class="schedule-grid"></div>
+        </section>
+        <!-- ---- UTILITIES ---- -->
+<section id="tab-utilities" class="tab">
+  <div class="utilities-page-header">
+    <div>
+      <span class="utilities-kicker" data-i18n="utilities_kicker">
+  STUDY TOOLKIT
+</span>
+
+<h2 data-i18n="utilities_title">Utilitare</h2>
+
+<p class="muted" data-i18n="utilities_subtitle">
+  Instrumente rapide pentru documentele și fluxul tău de studiu.
+</p>
+    </div>
+
+    <div class="utilities-header-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M14.5 3.8v3.3h3.2"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M8 13.5h8M8 16.5h5"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle
+          cx="15.8"
+          cy="15.8"
+          r="2.4"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="m17.2 17.2 1.9 1.9"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <section class="utility-scanner-card">
+    <div class="utility-scanner-glow" aria-hidden="true"></div>
+
+    <div class="utility-scanner-copy">
+      <span class="utilities-kicker" data-i18n="scanner_no_ads">
+  FĂRĂ RECLAME
+</span>
+
+<h3 data-i18n="scanner_title">Scanner PDF</h3>
+
+<p data-i18n="scanner_card_description">
+  Fotografiază pagini, aranjează-le și exportă un PDF gata de încărcat
+  în Moodle.
+</p>
+
+      <button
+        id="open-document-scanner-btn"
+        type="button"
+        class="btn btn-primary utility-scanner-btn"
+      >
+        <span class="utility-scanner-btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+            <path
+              d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+            <path
+              d="m16.7 16.7 2 2"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+            <circle
+              cx="15.2"
+              cy="15.2"
+              r="2.5"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+          </svg>
+        </span>
+
+        <span data-i18n="scanner_open">Scanează document</span>
+      </button>
+    </div>
+
+    <div class="utility-scanner-visual" aria-hidden="true">
+      <div class="scanner-sheet scanner-sheet-back"></div>
+      <div class="scanner-sheet scanner-sheet-middle"></div>
+
+      <div class="scanner-sheet scanner-sheet-front">
+        <div class="scanner-sheet-lines">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div class="scanner-sheet-corner scanner-sheet-corner-tl"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-tr"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-bl"></div>
+        <div class="scanner-sheet-corner scanner-sheet-corner-br"></div>
+      </div>
+
+      <div class="scanner-orbit-dot scanner-orbit-dot-one"></div>
+      <div class="scanner-orbit-dot scanner-orbit-dot-two"></div>
+    </div>
+  </section>
+
+  <section class="utilities-recent-section">
+    <div class="utilities-section-heading">
+      <div>
+        <span class="utilities-kicker" data-i18n="utilities_coming_soon">
+  ÎN CURÂND
+</span>
+
+<h3 data-i18n="utilities_recent_documents">
+  Documente recente
+</h3>
+      </div>
+
+      <span class="utilities-soon-badge" data-i18n="scanner_title">
+  Scanner PDF
+</span>
+    </div>
+
+    <div class="utilities-empty-state">
+      <div class="utilities-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M7.2 3.5h7.4l3.2 3.2v10.1a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M14.5 3.8v3.3h3.2"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M8 13.5h8M8 16.5h5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
+      <strong>Aici vor apărea documentele scanate.</strong>
+
+      <span>
+        Vei putea să le salvezi la o materie, să le descarci și să le pregătești
+        pentru Moodle.
+      </span>
+    </div>
+  </section>
+</section>
+
+        <!-- Inputul real pentru uploadul imaginii/PDF-ului de orar -->
+        <input type="file" id="schedule-file-input" accept="image/*,.pdf" class="hidden">
+
+        <!-- Preview scanare orar -->
+        <div id="schedule-scan-preview" class="modal-overlay hidden">
+          <div class="modal" style="max-width: 720px;">
+            <h3 id="scan-preview-title">Previzualizare orar</h3>
+
+            <div class="scan-preview-section">
+              <h4>Materii detectate</h4>
+              <div id="scan-courses-list" class="scan-courses-list"></div>
+            </div>
+
+            <div class="scan-preview-section">
+              <h4>Intrări detectate</h4>
+              <div id="scan-entries-list" class="scan-entries-list"></div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="cancel-scan-btn" class="btn btn-ghost" data-i18n="modal_cancel">
+              </button>
+
+              <button id="confirm-scan-btn" class="btn btn-primary">
+                Confirmă și salvează
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <nav class="tabbar">
+      <button class="tab-btn" data-tab="courses">
+        <span>📚</span>
+        <small data-i18n="nav_courses"></small>
+      </button>
+
+      <button class="tab-btn active" data-tab="home">
+        <span>🏠</span>
+        <small data-i18n="nav_home"></small>
+      </button>
+
+      <button class="tab-btn" data-tab="schedule">
+        <span>🗓️</span>
+        <small data-i18n="nav_schedule"></small>
+      </button>
+     
+    </nav>
+  </div>
+  <!-- ===== MODALS ===== -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <!-- ===== DOCUMENT SCANNER MODAL ===== -->
+<div id="modal-document-scanner" class="modal modal-wide document-scanner-modal hidden">
+    <div class="document-scanner-modal-head">
+  <div>
+  <span
+    class="document-scanner-kicker"
+    data-i18n="scanner_modal_kicker"
+  >
+    Orbivyx UTILITARE
+  </span>
+
+  <h3 data-i18n="scanner_title">Scanner PDF</h3>
+
+  <p class="muted" data-i18n="scanner_modal_description">
+    Fotografiază documente, aranjează paginile și exportă un PDF fără reclame.
+  </p>
+</div>
+    <div class="document-scanner-head-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <circle
+          cx="15.4"
+          cy="15.4"
+          r="2.4"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="m17.1 17.1 2 2"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <section class="document-scanner-start-card">
+    <div class="document-scanner-start-glow" aria-hidden="true"></div>
+
+    <div class="document-scanner-start-visual" aria-hidden="true">
+      <div class="document-scanner-sheet document-scanner-sheet-back"></div>
+      <div class="document-scanner-sheet document-scanner-sheet-middle"></div>
+
+      <div class="document-scanner-sheet document-scanner-sheet-front">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+
+        <i class="document-scanner-corner document-scanner-corner-tl"></i>
+        <i class="document-scanner-corner document-scanner-corner-tr"></i>
+        <i class="document-scanner-corner document-scanner-corner-bl"></i>
+        <i class="document-scanner-corner document-scanner-corner-br"></i>
+      </div>
+    </div>
+
+    <div class="document-scanner-start-copy">
+      <span
+  class="document-scanner-kicker"
+  data-i18n="scanner_new_document"
+>
+  DOCUMENT NOU
+</span>
+
+<h4 data-i18n="scanner_start_title">Începe o scanare</h4>
+
+<p data-i18n="scanner_start_description">
+  Adaugă mai multe pagini, verifică ordinea lor și creează un singur PDF
+  gata de descărcat sau salvat la o materie.
+</p>
+
+      <div class="document-scanner-choice-list">
+        <button
+          id="document-scanner-camera-btn"
+          type="button"
+          class="document-scanner-choice document-scanner-choice-primary"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4.5 8.2h3l1.3-2h6.4l1.3 2h3a2.5 2.5 0 0 1 2.5 2.5v7.1a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.8v-7.1a2.5 2.5 0 0 1 2.5-2.5Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <circle
+                cx="12"
+                cy="14.1"
+                r="3.1"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+            </svg>
+          </span>
+
+          <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_camera">
+    Scanează cu camera
+  </strong>
+
+  <small data-i18n="scanner_camera_description">
+    Fotografiază o pagină cu camera telefonului
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button
+          id="document-scanner-images-btn"
+          type="button"
+          class="document-scanner-choice"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="3"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <circle cx="8.2" cy="9.1" r="1.4" fill="currentColor" />
+              <path
+                d="m5.5 17 4.2-4.2 3 2.8 2.2-2.2 3.6 3.6"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+
+          <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_choose_images">
+    Alege imagini
+  </strong>
+
+  <small data-i18n="scanner_choose_images_description">
+    Selectează una sau mai multe fotografii existente
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button
+          id="document-scanner-import-pdf-btn"
+          type="button"
+          class="document-scanner-choice"
+        >
+          <span class="document-scanner-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M7 3.5h6.5l3.5 3.5v10A3 3 0 0 1 14 20H7a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.5 3.8V7H16.7"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M8 15.5h8M8 12.5h5"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+
+         <span class="document-scanner-choice-copy">
+  <strong data-i18n="scanner_import_pdf">
+    Importă un PDF existent
+  </strong>
+
+  <small data-i18n="scanner_import_pdf_description">
+    Adaugă sau păstrează un PDF pe care îl ai deja
+  </small>
+</span>
+
+          <span class="document-scanner-choice-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <!-- Editor pagini — devine vizibil după alegerea imaginilor -->
+<section
+  id="document-scanner-editor"
+  class="document-scanner-editor hidden"
+>
+  <div class="document-scanner-editor-head">
+    <div>
+      <span
+  class="document-scanner-kicker"
+  data-i18n="scanner_new_document"
+>
+  DOCUMENT NOU
+</span>
+
+<h4 data-i18n="scanner_editor_title">Pagini scanate</h4>
+      <p id="document-scanner-page-count" class="muted">
+        0 pagini selectate
+      </p>
+    </div>
+
+    <button
+      id="document-scanner-reset-btn"
+      type="button"
+      class="btn btn-ghost document-scanner-reset-btn"
+      data-i18n="scanner_reset"
+    >
+      Începe din nou
+    </button>
+  </div>
+
+  <div class="document-scanner-editor-layout">
+    <aside class="document-scanner-pages-panel">
+      <div class="document-scanner-pages-panel-head">
+        <strong data-i18n="scanner_pages">Pagini</strong>
+        <span id="document-scanner-pages-badge">0</span>
+      </div>
+
+      <div
+        id="document-scanner-pages-list"
+        class="document-scanner-pages-list"
+      >
+        <!-- Miniaturile paginilor sunt adăugate din JavaScript -->
+      </div>
+
+      <button
+        id="document-scanner-add-page-btn"
+        type="button"
+        class="document-scanner-add-page-btn"
+      >
+        <span aria-hidden="true">+</span>
+        <span data-i18n="scanner_add_page">Adaugă pagină</span>
+      </button>
+    </aside>
+
+    <section class="document-scanner-preview-panel">
+      <div
+        id="document-scanner-preview-empty"
+        class="document-scanner-preview-empty"
+      >
+        <div class="document-scanner-preview-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="16"
+              rx="3"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+            <circle cx="8.2" cy="9.1" r="1.4" fill="currentColor" />
+            <path
+              d="m5.5 17 4.2-4.2 3 2.8 2.2-2.2 3.6 3.6"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <strong data-i18n="scanner_select_page">
+  Selectează o pagină
+</strong>
+
+<span data-i18n="scanner_preview_empty">
+  Previzualizarea documentului va apărea aici.
+</span>
+      </div>
+
+      <img
+        id="document-scanner-preview-image"
+        class="document-scanner-preview-image hidden"
+        alt="Previzualizare pagină scanată"
+      >
+
+      <div
+        id="document-scanner-preview-actions"
+        class="document-scanner-preview-actions hidden"
+      >
+      <button
+  id="document-scanner-auto-crop-btn"
+  type="button"
+  class="btn btn-secondary"
+  data-i18n="scanner_auto_crop"
+>
+  Auto-crop
+</button>
+
+<button
+  id="document-scanner-original-btn"
+  type="button"
+  class="btn btn-secondary"
+  data-i18n="scanner_original"
+>
+  Original
+</button>
+<button
+  id="document-scanner-move-earlier-btn"
+  type="button"
+  class="btn btn-secondary"
+  title="Mută pagina spre începutul documentului"
+  disabled
+  data-i18n-title="scanner_move_earlier_title"
+  data-i18n="scanner_move_earlier"
+>
+  ← Mută înainte
+</button>
+
+<button
+  id="document-scanner-move-later-btn"
+  type="button"
+  class="btn btn-secondary"
+  title="Mută pagina spre finalul documentului"
+  disabled
+  data-i18n-title="scanner_move_later_title"
+  data-i18n="scanner_move_later"
+>
+  Mută după →
+</button>
+        <button
+          id="document-scanner-rotate-left-btn"
+          type="button"
+          class="btn btn-secondary"
+          data-i18n="scanner_rotate_left"
+        >
+          ↺ Rotește stânga
+        </button>
+
+        <button
+          id="document-scanner-rotate-right-btn"
+          type="button"
+          class="btn btn-secondary"
+          	data-i18n="scanner_rotate_right"
+        >
+          Rotește dreapta ↻
+        </button>
+
+        <button
+          id="document-scanner-delete-page-btn"
+          type="button"
+          class="btn btn-ghost document-scanner-delete-page-btn"
+          data-i18n="scanner_delete_page"
+
+        >
+          Șterge pagina
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="document-scanner-editor-footer">
+   <p class="muted" data-i18n="scanner_editor_hint">
+  Verifică paginile înainte de a crea PDF-ul.
+</p>
+
+    <button
+      id="document-scanner-continue-btn"
+      type="button"
+      class="btn btn-primary"
+       data-i18n="scanner_continue"
+      disabled
+     
+    >
+      Continuă
+    </button>
+  </div>
+</section>
+ <p
+  class="document-scanner-privacy-note"
+  data-i18n="scanner_privacy"
+>
+  Documentele rămân private. Vei alege când și unde le salvezi.
+</p>
+
+  <div class="modal-actions document-scanner-actions">
+   <button
+  class="btn btn-ghost"
+  data-close-modal
+  data-i18n="modal_close"
+>
+  Închide
+</button>
+  </div>
+  <!-- Input real: fotografie cu camera din spate -->
+<input
+  id="document-scanner-camera-input"
+  type="file"
+  accept="image/*"
+  capture="environment"
+  class="hidden"
+>
+
+<!-- Input real: una sau mai multe imagini existente -->
+<input
+  id="document-scanner-images-input"
+  type="file"
+  accept="image/*"
+  multiple
+  class="hidden"
+>
+
+<!-- Input real: PDF existent -->
+<input
+  id="document-scanner-pdf-input"
+  type="file"
+  accept="application/pdf,.pdf"
+  class="hidden"
+>
+</div>
+
+    <!-- ===== FIRST GOOGLE ACCOUNT SETUP ===== -->
+    <div id="modal-onboarding" class="modal hidden">
+      <h3 data-i18n="onboarding_title"></h3>
+
+      <p class="muted" data-i18n="onboarding_text"></p>
+
+      <input type="text" id="onboarding-username" data-i18n-ph="onboarding_username_ph" autocomplete="username"
+        required>
+
+      <input type="password" id="onboarding-password" data-i18n-ph="onboarding_password_ph" autocomplete="new-password"
+        required>
+
+      <select id="onboarding-level">
+        <option value="facultate" data-i18n="level_university"></option>
+        <option value="liceu" data-i18n="level_highschool"></option>
+        <option value="scoala" data-i18n="level_school"></option>
+      </select>
+
+      <div id="onboarding-group-field">
+        <input type="text" id="onboarding-group" data-i18n-ph="onboarding_group_ph">
+      </div>
+
+      <div id="onboarding-subgroup-field">
+        <input type="text" id="onboarding-subgroup" data-i18n-ph="onboarding_subgroup_ph">
+      </div>
+
+      <div id="onboarding-class-field" class="hidden">
+        <input type="text" id="onboarding-class" data-i18n-ph="onboarding_class_ph">
+      </div>
+
+      <div id="onboarding-error" class="form-error hidden"></div>
+
+      <div class="modal-actions">
+        <button id="complete-onboarding-btn" class="btn btn-primary" data-i18n="onboarding_continue"></button>
+      </div>
+    </div>
+    <!-- ONBOARDING FLOW -->
+<div id="modal-onboarding-flow" class="modal hidden">
+
+  <div class="onboarding-flow-head">
+    <span class="onboarding-flow-kicker" data-i18n="onboarding_flow_kicker">
+      Configurare
+    </span>
+
+    <h3 data-i18n="onboarding_flow_title">
+      Hai să-ți pregătim Orbivyx
+    </h3>
+
+    <div class="onboarding-progress">
+      <div class="onboarding-progress-bar">
+        <div id="onboarding-progress-fill" class="onboarding-progress-fill"></div>
+      </div>
+
+      <span id="onboarding-progress-label" class="onboarding-progress-label">
+        Pasul 1 din 4
+      </span>
+    </div>
+  </div>
+
+  <div class="onboarding-flow-body">
+
+    <!-- STEP 1: WELCOME -->
+    <section id="onboarding-step-welcome" class="onboarding-step active">
+            <h3 class="onboarding-short-title" data-i18n="onboarding_short_title"></h3>
+      <h4 data-i18n="onboarding_welcome_title">
+        Bine ai venit la Orbivyx
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_welcome_text">
+        În câțiva pași rapizi, îți pregătim materiile, orarul și prima activitate.
+      </p>
+            <div class="onboarding-language">
+        <span class="onboarding-language-label" data-i18n="onboarding_language_label"></span>
+        <div class="onboarding-language-options">
+          <button type="button" class="onboarding-lang-btn" data-onboarding-lang="ro">Română</button>
+          <button type="button" class="onboarding-lang-btn" data-onboarding-lang="en">English</button>
+        </div>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_profile">Profil completat</span>
+        <strong>+20 OP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 2: PROFILE -->
+    <section id="onboarding-step-profile" class="onboarding-step">
+      <h4 data-i18n="onboarding_profile_title">
+        Spune-ne despre tine
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_profile_text">
+        Astfel personalizăm aplicația pentru nivelul tău de studiu.
+      </p>
+
+      <input
+        type="text"
+        id="onboarding-flow-username"
+        data-i18n-ph=	"onboarding_username_ph"
+        autocomplete="username"
+        required
+      >
+
+      <input
+        type="password"
+        id="onboarding-flow-password"
+        data-i18n-ph=	"onboarding_password_ph"
+        autocomplete="new-password"
+        required
+      >
+
+      <select id="onboarding-flow-level">
+        <option value="facultate" data-i18n="level_university"></option>
+        <option value="liceu" data-i18n="level_highschool"></option>
+        <option value="scoala" data-i18n=	"level_school"></option>
+      </select>
+
+      <div id="onboarding-flow-group-field">
+        <input
+          type="text"
+          id="onboarding-flow-group"
+          data-i18n-ph="onboarding_group_ph"
+        >
+      </div>
+
+      <div id="onboarding-flow-subgroup-field">
+        <input
+          type="text"
+          id="onboarding-flow-subgroup"
+          data-i18n-ph="onboarding_subgroup_ph"
+        >
+      </div>
+
+      <div id="onboarding-flow-class-field" class="hidden">
+        <input
+          type="text"
+          id="onboarding-flow-class"
+          data-i18n-ph="onboarding_class_ph"
+        >
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_profile">Profil completat</span>
+        <strong>+20 OP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 3: SUBJECTS -->
+    <section id="onboarding-step-subjects" class="onboarding-step">
+      <h4 data-i18n="onboarding_subjects_title">
+        Adaugă materiile tale
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_subjects_text">
+        Poți începe cu 2–5 materii. Le poți adăuga și mai târziu.
+      </p>
+
+      <div id="onboarding-flow-subjects-list"></div>
+
+      <button
+        type="button"
+        id="onboarding-add-subject-btn"
+        class="btn btn-secondary btn-block"
+      >
+        + Adaugă materie
+      </button>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_first_subject">Prima materie</span>
+        <strong>+15 OP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 4: SCHEDULE -->
+    <section id="onboarding-step-schedule" class="onboarding-step">
+      <h4 data-i18n="onboarding_schedule_title">
+        Configurează-ți orarul
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_schedule_text">
+        Poți să-l introduci manual sau să-l scanezi, dacă este disponibil.
+      </p>
+
+      <div class="onboarding-choice-list">
+        <button
+          type="button"
+          id="onboarding-manual-schedule-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_manual_schedule">
+            Introdu manual
+          </strong>
+          <span data-i18n="onboarding_manual_schedule_hint">
+            Adaugă activitățile tale
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="onboarding-scan-schedule-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_scan_schedule">
+            Scanează orarul
+          </strong>
+          <span data-i18n="onboarding_scan_schedule_hint">
+            Folosește o imagine sau un PDF
+          </span>
+        </button>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_schedule">Orar configurat</span>
+        <strong>+30 OP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 5: FIRST ACTIVITY -->
+    <section id="onboarding-step-first-activity" class="onboarding-step">
+      <h4 data-i18n="onboarding_first_activity_title">
+        Creează prima notiță sau task
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_first_activity_text">
+        Opțional, dar util pentru a începe să organizezi munca.
+      </p>
+
+      <div class="onboarding-choice-list">
+        <button
+          type="button"
+          id="onboarding-create-note-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_create_note">
+            Creează o notiță
+          </strong>
+          <span data-i18n="onboarding_create_note_hint">
+            Salvează informații importante
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="onboarding-create-task-btn"
+          class="onboarding-choice"
+        >
+          <strong data-i18n="onboarding_create_task">
+            Creează un task
+          </strong>
+          <span data-i18n="onboarding_create_task_hint">
+            Adaugă o temă, examen sau proiect
+          </span>
+        </button>
+      </div>
+
+      <div class="onboarding-reward">
+        <span data-i18n="onboarding_reward_first_activity">
+          Prima activitate
+        </span>
+        <strong>+10 OP</strong>
+      </div>
+    </section>
+
+    <!-- STEP 6: DONE -->
+    <section id="onboarding-step-done" class="onboarding-step">
+      <h4 data-i18n="onboarding_done_title">
+        Gata, Orbivyx e pregătită
+      </h4>
+
+      <p class="muted" data-i18n="onboarding_done_text">
+        Ai câștigat OrbitPoints pentru progresul tău.
+      </p>
+
+      <div class="onboarding-total">
+        <span data-i18n="onboarding_total_earned">
+          Total câștigat
+        </span>
+        <strong id="onboarding-total-sp">0 OP</strong>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="onboarding-flow-error" class="form-error hidden"></div>
+
+  <div class="modal-actions onboarding-flow-actions">
+    <button
+      type="button"
+      id="onboarding-back-btn"
+      class="btn btn-ghost"
+    >
+      Înapoi
+    </button>
+
+    <button
+      type="button"
+      id="onboarding-skip-btn"
+      class="btn btn-ghost"
+    >
+      Mai târziu
+    </button>
+
+    <button
+      type="button"
+      id="onboarding-next-btn"
+      class="btn btn-primary"
+    >
+      Continuă
+    </button>
+  </div>
+
+</div>
+
+    <!-- ===== COURSE MODAL ===== -->
+    <div id="modal-course" class="modal hidden">
+
+      <h3 id="course-modal-title" data-i18n="new_course_btn"></h3>
+      <input type="text" id="course-name" data-i18n-ph="course_name_ph">
+      <input type="text" id="course-professor" data-i18n-ph="course_professor_ph">
+      <label class="color-label"><span data-i18n="color_label"></span>
+        <input type="color" id="course-color" value="#5b5bf0">
+      </label>
+      <label class="color-label"><span data-i18n="period_label"></span></label>
+      <select id="course-period"></select>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-course-btn" class="btn btn-primary" data-i18n="modal_save"></button>
+      </div>
+    </div>
+
+    <div id="modal-task" class="modal hidden">
+      <h3 data-i18n="new_task_btn"></h3>
+      <input type="text" id="task-title" data-i18n-ph="task_title_ph">
+      <select id="task-course"></select>
+      <select id="task-type">
+        <option value="tema" data-i18n="task_type_homework"></option>
+        <option value="examen" data-i18n="task_type_exam"></option>
+        <option value="proiect" data-i18n="task_type_project"></option>
+        <option value="checklist" data-i18n="task_type_checklist"></option>
+      </select>
+      <input type="date" id="task-due-date">
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-task-btn" class="btn btn-primary" data-i18n="modal_save"></button>
+      </div>
+    </div>
+
+    <div id="modal-course-detail" class="modal ch-hub hidden" aria-labelledby="course-detail-name">
+      <header class="ch-head"><button type="button" class="ch-back" data-close-modal>← <span data-i18n="modal_close"></span></button><h3 id="course-detail-name"></h3><p id="course-detail-professor"></p><small id="ch-period-summary" class="muted"></small></header>
+      <nav id="ch-nav" class="ch-nav" role="tablist" aria-label="Course"></nav>
+      <div id="ch-scroll">
+<section class="ch-panel" id="ch-general" role="tabpanel" aria-labelledby="ch-tab-general"><div class="ch-grid"><button type="button" class="ch-tile" data-ch-go="grades"><small data-ch-ro="Media curentă" data-ch-en="Current average"></small><strong id="ch-average">—</strong></button><button type="button" class="ch-tile" data-ch-go="grades"><small data-ch-ro="Note înregistrate" data-ch-en="Recorded grades"></small><strong id="ch-grade-count">—</strong></button><button type="button" class="ch-tile" data-ch-go="settings"><small data-ch-ro="Activități în orar" data-ch-en="Scheduled activities"></small><strong id="ch-activity-count">—</strong></button><button type="button" class="ch-tile" data-ch-go="study"><small data-ch-ro="Deck-uri" data-ch-en="Decks"></small><strong id="ch-deck-count">—</strong></button></div><button type="button" class="ch-row" data-ch-go="attendance"><strong data-ch-ro="Prezențe" data-ch-en="Attendance"></strong><small data-ch-ro="Vezi progresul și istoricul" data-ch-en="View progress and history"></small></button></section>
+<section class="ch-panel" id="ch-grades" role="tabpanel" aria-labelledby="ch-tab-grades" hidden><h4 data-ch-ro="Note și evaluări" data-ch-en="Grades and assessments"></h4><button type="button" class="ch-row" data-ch-action="grades"><strong data-ch-ro="Deschide catalogul" data-ch-en="Open gradebook"></strong><small data-ch-ro="Gestionează notele și ponderile existente" data-ch-en="Manage existing grades and weights"></small></button></section>
+<section class="ch-panel" id="ch-attendance" role="tabpanel" aria-labelledby="ch-tab-attendance" hidden><h4 data-i18n="attendance_title"></h4><div id="attendance-widget"></div></section>
+<section class="ch-panel" id="ch-study" role="tabpanel" aria-labelledby="ch-tab-study" hidden><h4 data-i18n="flashcards_title"></h4>      <div class="flashcards-actions">
+        <button id="new-deck-btn" class="btn btn-secondary" data-i18n="flashcards_new_deck"></button>
+        <button id="generate-ai-deck-btn" class="btn btn-secondary" data-i18n="flashcards_generate_ai"></button>
+      </div>
+      <div id="ai-generate-form" class="ai-generate-form hidden">
+        <input type="text" id="ai-topic-input" data-i18n-ph="flashcards_ai_topic_ph">
+        <input type="number" id="ai-count-input" min="3" max="20" value="8" style="max-width:80px">
+        <button id="ai-generate-confirm-btn" class="btn btn-primary" data-i18n="flashcards_generate_ai"></button>
+      </div>
+      <div id="flashcard-decks-list" class="flashcard-decks-list"></div>
+</section>
+<section class="ch-panel" id="ch-settings" role="tabpanel" aria-labelledby="ch-tab-settings" hidden><h4 data-ch-ro="Informații generale" data-ch-en="General information"></h4><label class="color-label" for="course-detail-period" data-i18n="period_label"></label><select id="course-detail-period"></select><button type="button" class="ch-row" data-ch-action="schedule"><strong data-ch-ro="Activități și orar" data-ch-en="Activities and schedule"></strong><small data-ch-ro="Deschide editorul de orar" data-ch-en="Open schedule editor"></small></button><button type="button" class="ch-row" data-ch-action="grades"><strong data-ch-ro="Sistem de evaluare" data-ch-en="Grading system"></strong><small data-ch-ro="Configurează ponderile existente" data-ch-en="Configure existing weights"></small></button><button type="button" class="ch-row" data-ch-go="attendance"><strong data-ch-ro="Reguli de prezență" data-ch-en="Attendance rules"></strong><small data-ch-ro="Configurează din cardurile activităților" data-ch-en="Configure from activity cards"></small></button><button type="button" class="btn btn-danger" id="delete-course-btn" data-i18n="delete_course_btn"></button></section>
+</div><div class="ch-legacy-pdf" hidden>      <div class="pdf-import">
+        <label class="btn btn-secondary btn-block" for="pdf-input" data-i18n="import_pdf_btn"></label>
+        <input type="file" id="pdf-input" accept="application/pdf" hidden>
+      </div>
+      <div id="course-detail-resources" class="list scrollable"></div>
+</div></div>
+
+    <div id="modal-ics" class="modal hidden">
+      <h3 data-i18n="ics_modal_title"></h3>
+      <p class="muted" data-i18n="ics_modal_text"></p>
+      <textarea id="ics-paste" class="ics-textarea"></textarea>
+      <select id="ics-course"></select>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="import-ics-confirm-btn" class="btn btn-primary" data-i18n="import_events_btn"></button>
+      </div>
+    </div>
+
+    <div id="modal-settings" class="modal modal-settings-hub hidden">
+      <h3 data-i18n="settings_title"></h3>
+      <p class="settings-hub-intro" data-i18n="settings_hub_intro"></p>
+
+      <!-- Aspect -->
+      <section class="settings-section settings-appearance">
+        <div class="settings-section-heading">
+          <div>
+            <span class="settings-kicker" data-i18n="settings_visual_preferences"></span>
+            <h4 data-i18n="settings_appearance"></h4>
+            <p class="muted" data-i18n="settings_appearance_text"></p>
+          </div>
+          <span class="settings-section-icon" aria-hidden="true">✦</span>
+        </div>
+
+        <div class="theme-choice-group" role="group" aria-label="Aspect aplicație">
+          <button type="button" class="theme-choice-btn" data-theme-choice="light">
+            <span class="theme-choice-icon" aria-hidden="true">☀</span>
+            <span data-i18n="settings_light"></span>
+          </button>
+
+          <button type="button" class="theme-choice-btn" data-theme-choice="dark">
+            <span class="theme-choice-icon" aria-hidden="true">☾</span>
+            <span data-i18n="settings_dark"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Limbă -->
+      <section class="settings-section settings-hub-card">
+        <div class="settings-section-heading">
+          <div>
+            <span class="settings-kicker" data-i18n="settings_language_kicker"></span>
+            <h4 data-i18n="settings_language_title"></h4>
+            <p class="muted" data-i18n="settings_language_text"></p>
+          </div>
+          <span class="settings-section-icon" aria-hidden="true">◎</span>
+        </div>
+
+        <label class="settings-hub-field">
+          <span data-i18n="settings_interface"></span>
+          <select id="settings-language">
+            <option value="ro">Română</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- Studiu -->
+      <section class="settings-section settings-hub-card">
+        <div class="settings-section-heading">
+          <div>
+            <span class="settings-kicker" data-i18n="settings_academic_kicker"></span>
+            <h4 data-i18n="settings_study_title"></h4>
+            <p class="muted" data-i18n="settings_study_text"></p>
+          </div>
+          <span class="settings-section-icon" aria-hidden="true">⌁</span>
+        </div>
+
+        <label class="settings-hub-field">
+          <span data-i18n="settings_education_level_label"></span>
+          <select id="settings-education-level">
+            <option value="facultate" data-i18n="level_university"></option>
+            <option value="liceu" data-i18n="level_highschool"></option>
+            <option value="scoala" data-i18n="level_school"></option>
+          </select>
+        </label>
+
+        <div id="settings-group-field">
+          <label class="settings-hub-field">
+            <span data-i18n="settings_group_label"></span>
+            <input type="text" id="settings-study-group" data-i18n-ph="onboarding_group_ph">
+          </label>
+        </div>
+
+        <div id="settings-subgroup-field">
+          <label class="settings-hub-field">
+            <span data-i18n="settings_subgroup_label"></span>
+            <input type="text" id="settings-study-subgroup" data-i18n-ph="onboarding_subgroup_ph">
+          </label>
+        </div>
+
+        <div id="settings-class-field" class="hidden">
+          <label class="settings-hub-field">
+            <span data-i18n="settings_class_label"></span>
+            <input type="text" id="settings-class-name" data-i18n-ph="onboarding_class_ph">
+          </label>
+        </div>
+      </section>
+
+      <!-- Calendar -->
+      <section class="settings-section settings-hub-card">
+        <div class="settings-section-heading">
+          <div>
+            <span class="settings-kicker" data-i18n="settings_calendar_kicker"></span>
+            <h4 data-i18n="settings_calendar_title"></h4>
+            <p class="muted" data-i18n="settings_calendar_text"></p>
+          </div>
+          <span class="settings-section-icon" aria-hidden="true">◫</span>
+        </div>
+
+        <label class="settings-hub-field">
+          <span data-i18n="settings_moodle_label"></span>
+          <input type="text" id="settings-moodle-url" placeholder="https://moodle.../calendar/export_execute.php?...">
+        </label>
+      </section>
+
+      <!-- Notificări -->
+      <section class="settings-section settings-hub-card">
+        <div class="settings-section-heading">
+          <div>
+            <span class="settings-kicker" data-i18n="settings_notifications_kicker"></span>
+            <h4 data-i18n="settings_notifications_title"></h4>
+            <p class="muted" data-i18n="settings_notifications_text"></p>
+          </div>
+          <span class="settings-section-icon" aria-hidden="true">◉</span>
+        </div>
+
+        <div class="reminder-options" id="reminder-options">
+          <label><input type="checkbox" value="48"> <span>48 h</span></label>
+          <label><input type="checkbox" value="24"> <span>24 h</span></label>
+          <label><input type="checkbox" value="12"> <span>12 h</span></label>
+          <label><input type="checkbox" value="1"> <span>1 h</span></label>
+        </div>
+      </section>
+      <section
+  id="pwa-settings-section"
+  class="settings-section settings-hub-card"
+  hidden
+>
+  <div class="settings-section-heading">
+    <div>
+      <h4 data-i18n="pwa_install_title"></h4>
+      <p class="muted" data-i18n="pwa_settings_description"></p>
+    </div>
+
+    <span class="settings-section-icon" aria-hidden="true">
+      ↓
+    </span>
+  </div>
+
+  <button
+    type="button"
+    id="pwa-settings-install-btn"
+    class="btn btn-primary btn-block"
+    data-i18n="pwa_install_button"
+  ></button>
+</section>
+      <div class="modal-actions settings-hub-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-settings-btn" class="btn btn-primary" data-i18n="save_settings_btn"></button>
+      </div>
+    </div>
+
+    <div id="modal-category" class="modal hidden">
+      <h3 data-i18n="add_category_btn"></h3>
+      <input type="text" id="category-name" data-i18n-ph="category_name_ph">
+      <input type="number" id="category-weight" data-i18n-ph="category_weight_ph" min="1" max="100">
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-category-btn" class="btn btn-primary" data-i18n="modal_save"></button>
+      </div>
+    </div>
+
+    <div id="modal-grade" class="modal hidden">
+      <h3 data-i18n="add_grade_btn"></h3>
+      <input type="text" id="grade-label" data-i18n-ph="grade_label_ph">
+      <input type="number" id="grade-value" data-i18n-ph="grade_value_ph" step="0.01">
+      <input type="number" id="grade-max" data-i18n-ph="grade_max_ph" step="0.01">
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-grade-btn" class="btn btn-primary" data-i18n="modal_save"></button>
+      </div>
+    </div>
+
+    <div id="modal-flashcards-study" class="modal hidden">
+      <h3 id="study-deck-name"></h3>
+      <p class="muted" data-i18n="flashcards_flip_hint"></p>
+      <div class="flip-card-wrap">
+        <div id="flip-card" class="flip-card">
+          <div class="flip-card-face flip-card-front" id="flip-card-front"></div>
+          <div class="flip-card-face flip-card-back" id="flip-card-back"></div>
+        </div>
+      </div>
+      <div class="flip-card-nav">
+        <button id="flip-prev-btn" class="btn-icon">‹</button>
+        <span id="flip-position" class="flip-position"></span>
+        <button id="flip-next-btn" class="btn-icon">›</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="delete-deck-btn" data-i18n="flashcards_delete_deck"></button>
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_close"></button>
+      </div>
+    </div>
+    <div id="modal-schedule" class="modal hidden">
+      <h3 id="schedule-modal-title" data-i18n="new_schedule_entry_btn"></h3>
+      <input type="text" id="schedule-title" data-i18n-ph="schedule_title_ph">
+      <select id="schedule-course"></select>
+      <label class="schedule-check">
+        <input type="checkbox" id="schedule-use-course-color" checked>
+        <span data-i18n="schedule_use_course_color"></span>
+      </label>
+      <label class="schedule-check">
+        <input type="checkbox" id="schedule-auto-title" checked>
+        <span data-i18n="schedule_auto_title"></span>
+      </label>
+      <select id="schedule-day">
+        <option value="1" data-i18n="schedule_day_mon"></option>
+        <option value="2" data-i18n="schedule_day_tue"></option>
+        <option value="3" data-i18n="schedule_day_wed"></option>
+        <option value="4" data-i18n="schedule_day_thu"></option>
+        <option value="5" data-i18n="schedule_day_fri"></option>
+        <option value="6" data-i18n="schedule_day_sat"></option>
+        <option value="0" data-i18n="schedule_day_sun"></option>
+      </select>
+      <div class="schedule-time-row">
+        <input type="time" id="schedule-start-time">
+        <input type="time" id="schedule-end-time">
+      </div>
+      <input type="text" id="schedule-room" data-i18n-ph="schedule_room_ph">
+      <div id="schedule-type-group">
+        <select id="schedule-type">
+          <option value="curs" data-i18n="schedule_type_curs"></option>
+          <option value="seminar" data-i18n="schedule_type_seminar"></option>
+          <option value="lab" data-i18n="schedule_type_lab"></option>
+          <option value="ora" data-i18n="schedule_type_ora"></option>
+        </select>
+      </div>
+      <select id="schedule-parity">
+        <option value="all" data-i18n="schedule_parity_all"></option>
+        <option value="odd" data-i18n="schedule_parity_odd"></option>
+        <option value="even" data-i18n="schedule_parity_even"></option>
+      </select>
+      <label class="color-label"><span data-i18n="color_label"></span>
+        <input type="color" id="schedule-color" value="#5b5bf0">
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-danger hidden" id="delete-schedule-entry-btn"
+          data-i18n="delete_course_btn">Șterge</button>
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+        <button id="save-schedule-entry-btn" class="btn btn-primary" data-i18n="modal_save"></button>
+      </div>
+    </div>
+
+    <!-- ===== SHOP MODAL (OrbitPoints) ===== -->
+    <div id="modal-shop" class="modal modal-wide modal-shop-hub hidden">
+  <div class="shop-hub-heading">
+    <div>
+      <span class="shop-hub-kicker">ORBIT WALLET</span>
+      <h3 data-i18n="shop_title"></h3>
+      <p class="muted" data-i18n="shop_hub_subtitle">
+        Personalizează-ți experiența și câștigă puncte prin progres.
+      </p>
+    </div>
+  </div>
+
+  <!-- Sold + moduri de a câștiga -->
+  <section class="shop-wallet-hero">
+    <div class="shop-wallet-glow" aria-hidden="true"></div>
+
+    <div class="shop-wallet-balance-block">
+      <span class="shop-wallet-label" data-i18n="shop_balance_label">
+        SOLD DISPONIBIL
+      </span>
+
+      <div class="shop-balance">
+        <span class="shop-balance-orbit shop-sp-orbit" aria-hidden="true">
+  <span class="shop-sp-orbit-core"></span>
+  <span class="shop-sp-orbit-ring"></span>
+</span>
+        <span id="shop-balance-value">0</span>
+        <span class="shop-balance-unit">OP</span>
+      </div>
+
+      <p class="shop-wallet-text" data-i18n="shop_wallet_text">
+        Completează taskuri și păstrează progresul pentru a câștiga OrbitPoints.
+      </p>
+    </div>
+
+    <div class="shop-earn-actions">
+      <button id="shop-claim-daily-bonus-btn" class="btn btn-secondary shop-earn-btn">
+    
+        <span data-i18n="shop_daily_bonus_btn"></span>
+      </button>
+
+      <button id="shop-watch-ad-btn" class="btn btn-secondary shop-earn-btn">
+        
+        <span data-i18n="shop_watch_ad"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Taburi -->
+  <div class="shop-tabs shop-hub-tabs" role="tablist">
+
+  <button
+    class="shop-tab-btn active"
+    data-shop-tab="items"
+    role="tab"
+    aria-selected="true"
+    data-i18n="shop_tab_items">
+  </button>
+
+  <button
+    class="shop-tab-btn"
+    data-shop-tab="collection"
+    role="tab"
+    aria-selected="false"
+    data-i18n="shop_tab_collection">
+  </button>
+
+  <button
+    class="shop-tab-btn"
+    data-shop-tab="packages"
+    role="tab"
+    aria-selected="false"
+    data-i18n="shop_tab_packages">
+  </button>
+
+</div>
+
+  <!-- Personalizare -->
+  <section id="shop-panel-items" class="shop-panel">
+    <div class="shop-panel-heading">
+      <div>
+        <span class="shop-section-kicker" data-i18n="shop_personalize_kicker">
+          PERSONALIZEAZĂ
+        </span>
+        <h4 data-i18n="shop_personalize_title">Identitatea ta</h4>
+      </div>
+    
+    </div>
+
+    <p class="shop-section-text" data-i18n="shop_personalize_text">
+      Alege teme de culoare și frame-uri pentru avatar.
+    </p>
+
+    <div id="shop-items-grid" class="shop-items-grid"></div>
+  </section>
+  <!-- MY COLLECTION -->
+
+<section id="shop-panel-collection"
+  class="shop-panel hidden">
+
+  <div class="shop-panel-heading">
+    <div>
+
+      <span class="shop-section-kicker"
+        data-i18n="shop_collection_kicker">
+      </span>
+
+      <h4 data-i18n="shop_collection_title"></h4>
+
+    </div>
+  </div>
+
+  <p class="shop-section-text"
+    data-i18n="shop_collection_subtitle">
+  </p>
+
+  <div id="shop-collection-progress"></div>
+
+  <div id="shop-collection-themes"></div>
+
+  <div id="shop-collection-frames"></div>
+
+</section>
+  <!-- Pachete / Pro / Istoric -->
+  <section id="shop-panel-packages" class="shop-panel hidden">
+    <div class="shop-panel-heading">
+      <div>
+        <span class="shop-section-kicker" data-i18n="shop_packages_kicker">
+          ORBITPOINTS
+        </span>
+        <h4 data-i18n="shop_packages_title">Pachete de puncte</h4>
+      </div>
+      
+    </div>
+
+    <p class="shop-section-text" data-i18n="shop_packages_hub_text">
+      Folosește pachetele disponibile pentru a testa opțiunile din Shop.
+    </p>
+
+    <div id="shop-packages-grid" class="shop-packages-grid"></div>
+
+    <div class="shop-pro-section">
+      <div class="shop-panel-heading shop-pro-heading">
+        <div>
+          <span class="shop-section-kicker">ORBIVYX PRO</span>
+          <h4 class="shop-pro-title" data-i18n="shop_pro_title"></h4>
+        </div>
+        
+      </div>
+
+      <p class="muted shop-note" data-i18n="shop_pro_description"></p>
+
+      <div id="shop-pro-plans-grid" class="shop-packages-grid"></div>
+    </div>
+
+    <section class="shop-history">
+      <div class="shop-panel-heading shop-history-heading">
+        <div>
+          <span class="shop-section-kicker" data-i18n="shop_history_kicker">
+            ACTIVITATE
+          </span>
+          <h4 class="shop-history-title" data-i18n="shop_history_title"></h4>
+        </div>
+        
+      </div>
+
+      <div id="study-points-history-list">
+        <div class="shop-history-empty" data-i18n="shop_history_loading"></div>
+      </div>
+    </section>
+
+    <p class="muted shop-note shop-packages-note" data-i18n="shop_packages_note"></p>
+  </section>
+
+  <div class="modal-actions shop-hub-actions">
+    <button class="btn btn-ghost" data-close-modal data-i18n="modal_close"></button>
+  </div>
+</div>
+
+    <!-- ===== AD WATCH SIMULATION MODAL ===== -->
+    <div id="modal-ad-watch" class="modal hidden">
+      <h3 data-i18n="ad_modal_title"></h3>
+      <div class="ad-watch-box">
+        <div class="ad-watch-icon">📺</div>
+        <p class="muted" data-i18n="ad_modal_text"></p>
+        <div class="ad-progress-track">
+          <div class="ad-progress-fill" id="ad-progress-fill"></div>
+        </div>
+        <p id="ad-countdown" class="ad-countdown">5</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close-modal data-i18n="modal_cancel"></button>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="i18n.js"></script>
+  <script
+  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+  referrerpolicy="no-referrer"
+></script>
+<!-- OpenCV — procesare imagini pentru auto-crop -->
+<script
+  async
+  src="https://docs.opencv.org/4.x/opencv.js"
+  onload="console.log('[OpenCV] Script încărcat; cv:', typeof window.cv)"
+  onerror="console.error('[OpenCV] Încărcarea scriptului a eșuat.')"
+></script>
+  <script src="themes.js"></script>
+  <script src="app.js"></script>
+  <script src="ui-rebuild.js"></script>
+  <script src="smart-schedule.js"></script>
+  <script src="schedule-sharing-ui.js"></script> 
+  <script src="attendance-v2.js"></script>
+  <script src="course-hub.js"></script>
+  <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
+
+  <div class="pwa-dialog-handle"></div>
+
+  <h3 data-i18n="pwa_install_title"></h3>
+
+  <p class="muted" data-i18n="pwa_ios_description"></p>
+
+  <div class="pwa-ios-steps">
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V3M8 7l4-4 4 4"/>
+          <path d="M7 10H5v11h14V10h-2"/>
+        </svg>
+      </span>
+      <div>
+        <strong data-i18n="pwa_ios_step1"></strong>
+        <p data-i18n="pwa_ios_step1_text"></p>
+      </div>
+    </div>
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">⊞</span>
+      <div>
+        <strong data-i18n="pwa_ios_step2"></strong>
+        <p data-i18n="pwa_ios_step2_text"></p>
+      </div>
+    </div>
+
+    <div class="pwa-ios-step">
+      <span class="pwa-step-icon">✓</span>
+      <div>
+        <strong data-i18n="pwa_ios_step3"></strong>
+        <p data-i18n="pwa_ios_step3_text"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <form method="dialog">
+    <button class="btn btn-primary btn-block"
+      data-i18n="pwa_ios_understood">
+    </button>
+  </form>
+
+</dialog>
+</body>
+
+</html>
