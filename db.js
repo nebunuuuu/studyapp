@@ -3219,7 +3219,10 @@ async function deleteAttendanceRecoveryPg(
 
   return result.rowCount > 0;
 }
+const scheduleSharing = require("./schedule-sharing").createScheduleSharing(pool);
+
 module.exports = {
+  scheduleSharing,
     createAttendanceRecoveryPg,
     deleteAttendanceRecoveryPg,
     listAttendanceSessionsPg,

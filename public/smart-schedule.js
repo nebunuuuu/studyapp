@@ -102,7 +102,132 @@
   dialog.addEventListener('focusin',ev=>{const el=ev.target;if(el.dataset.field!=='startTime')return;const e=entries.find(x=>x.id===Number(el.closest('[data-card]')?.dataset.card));if(e&&validTime(e.startTime)&&validTime(e.endTime)&&mins(e.endTime)>mins(e.startTime))timeDurations.set(el,mins(e.endTime)-mins(e.startTime));});
   dialog.addEventListener('input',ev=>{const el=ev.target,f=el.dataset.field;if(!f||saving)return;const e=entries.find(x=>x.id===Number(el.closest('[data-card]')?.dataset.card));if(!e)return;pending=false;notice='';delete errors[e.id];e[f]=f==='day'?Number(el.value):el.value;if(f==='day'){day=e.day;changed();render();return;}el.removeAttribute('aria-invalid');const cardEl=el.closest('[data-card]');if(f==='startTime'&&validTime(e.startTime)){const duration=timeDurations.get(el)||lastDuration;if(mins(e.startTime)+duration<=1439){e.endTime=time(mins(e.startTime)+duration);cardEl.querySelector('[data-field="endTime"]').value=e.endTime;}}if(f==='endTime')rememberDuration(e);const adv=cardEl.querySelector('[data-advanced-summary]');if(adv)adv.textContent=[e.room||tr('Fără sală','No room'),parityName(e.parity),dayName(e.day)].join(' · ');cardEl.querySelector('[data-error]').hidden=true;const header=cardEl.querySelector('.smart-summary');header.innerHTML=summary(e)+icon('check');if(f==='name')cardEl.querySelector('[data-suggestions]').innerHTML=suggestions(e);if(f==='startTime'||f==='endTime')cardEl.querySelectorAll('[data-duration]').forEach(b=>b.classList.toggle('active',validTime(e.startTime)&&validTime(e.endTime)&&mins(e.endTime)-mins(e.startTime)===Number(b.dataset.duration)));dialog.querySelector('.smart-notice').hidden=true;dialog.querySelector('[data-back]')?.remove();dialog.querySelector('.smart-review')?.remove();dialog.querySelector('[data-save]').innerHTML=tr('Salvează orarul','Save schedule')+' '+icon('check');changed();});
   dialog.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||saving)return;const d=b.dataset;const e=entries.find(x=>x.id===Number(b.closest('[data-card]')?.dataset.card));if('close'in d){close();return;}if('save'in d){save();return;}if('back'in d){pending=false;notice='';render();return;}if('discard'in d){discardChanges();return;}if('restore'in d){const original=deletedOriginals().find(x=>x.local.id===Number(d.restore));if(original){entries.push({...original.local});pending=false;notice='';day=original.local.day;view='day';expanded=null;persist();render();dialog.querySelector(`[data-card="${original.local.id}"]`)?.scrollIntoView({block:'nearest'});}return;}if('view'in d){view=d.view;render();return;}if('day'in d){day=Number(d.day);view='day';expanded=null;persist();render();return;}if('weekEntry'in d){const a=entries.find(x=>x.id===Number(d.weekEntry));if(a){day=a.day;expanded=a.id;view='day';persist();render();}return;}if('add'in d){pending=false;add();return;}if('expand'in d){expanded=expanded===Number(d.expand)?null:Number(d.expand);persist();render();return;}if(!e)return;pending=false;notice='';if('subject'in d)e.name=d.subject;if('type'in d)e.type=d.type;if('duration'in d){if(!validTime(e.startTime)||mins(e.startTime)+Number(d.duration)>1439){reveal(e,{field:'startTime',message:tr('Alege o oră de început compatibilă cu durata.','Choose a start time compatible with this duration.')});return;}e.endTime=time(mins(e.startTime)+Number(d.duration));rememberDuration(e);}if('copy'in d){if(changes().additions.length>=100){notice=tr('Maximum 100 activități.','Maximum 100 activities.');render();return;}const copy={...e,id:next++};entries.push(copy);expanded=copy.id;}if('remove'in d){if(baseline.some(x=>x.local.id===e.id))removedOpen=true;entries=entries.filter(x=>x.id!==e.id);expanded=null;}if('done'in d||'next'in d){const err=errorFor(e);if(err){reveal(e,err);return;}rememberDuration(e);expanded=null;advancedOpen.delete(e.id);if('next'in d){delete errors[e.id];day=e.day;persist();add();return;}}delete errors[e.id];persist();render();if('done'in d)dialog.querySelector('[data-add]')?.scrollIntoView({block:'nearest'});});
-  trigger.addEventListener('click',async()=>{if(!state.user?.id||opening||dialog.open)return;opening=true;const userId=state.user.id;trigger.disabled=true;document.getElementById('schedule-tools')?.removeAttribute('open');try{const [courses,rows]=await Promise.all([api('GET','/courses'),api('GET','/schedule')]);if(state.user?.id!==userId)return;state.courses=courses;state.scheduleEntries=rows;fresh=fromServer(rows);legacyKey='orbivyx.scheduleDraft.v2.'+userId;key='orbivyx.scheduleDraft.v3.'+userId;restore();removedOpen=false;advancedOpen.clear();lastDuration=readDuration();view='day';notice='';errors={};pending=false;persist();render();dialog.showModal();}catch(e){showToast(e.message||tr('Nu am putut încărca orarul.','Could not load schedule.'));}finally{opening=false;trigger.disabled=false;}});
+ // Instant Schedule Editor
+let editorOpenVersion = 0;
+
+trigger.addEventListener('click', async () => {
+    if (!state.user?.id || opening || dialog.open || saving) return;
+
+    opening = true;
+
+    const userId = state.user.id;
+    const version = ++editorOpenVersion;
+
+    let interacted = false;
+
+    const markInteraction = () => {
+        interacted = true;
+    };
+
+    document.getElementById('schedule-tools')
+        ?.removeAttribute('open');
+
+    function initializeEditor(rows) {
+        fresh = fromServer(rows);
+
+        legacyKey = 'orbivyx.scheduleDraft.v2.' + userId;
+        key = 'orbivyx.scheduleDraft.v3.' + userId;
+
+        restore();
+
+        removedOpen = false;
+        advancedOpen.clear();
+        lastDuration = readDuration();
+
+        view = 'day';
+        notice = '';
+        errors = {};
+        pending = false;
+
+        persist();
+        render();
+    }
+
+    try {
+        // 1. Open immediately using existing application state.
+        if (
+            !Array.isArray(state.courses) ||
+            !Array.isArray(state.scheduleEntries)
+        ) {
+            throw new Error(
+                tr(
+                    'Orarul nu este încă disponibil.',
+                    'Schedule is not available yet.'
+                )
+            );
+        }
+
+        initializeEditor(state.scheduleEntries);
+
+        dialog.showModal();
+
+        dialog.addEventListener('pointerdown', markInteraction);
+        dialog.addEventListener('keydown', markInteraction);
+        dialog.addEventListener('input', markInteraction);
+
+    } catch (e) {
+        showToast(
+            e.message || tr(
+                'Nu am putut încărca orarul.',
+                'Could not load schedule.'
+            )
+        );
+
+        return;
+
+    } finally {
+        opening = false;
+        trigger.disabled = false;
+    }
+
+    // 2. Refresh in the background without blocking the UI.
+    try {
+        const [courses, rows] = await Promise.all([
+            api('GET', '/courses'),
+            api('GET', '/schedule')
+        ]);
+
+        if (
+            version !== editorOpenVersion ||
+            state.user?.id !== userId ||
+            !dialog.open ||
+            saving ||
+            interacted ||
+            countChanges(changes()) > 0
+        ) {
+            return;
+        }
+
+        if (
+            !Array.isArray(courses) ||
+            !Array.isArray(rows)
+        ) {
+            return;
+        }
+
+        // Do not render again if the data is unchanged.
+        const hasChanged =
+            JSON.stringify(state.courses) !== JSON.stringify(courses) ||
+            JSON.stringify(state.scheduleEntries) !== JSON.stringify(rows);
+
+        if (!hasChanged) return;
+
+        state.courses = courses;
+        state.scheduleEntries = rows;
+
+        initializeEditor(rows);
+        renderAll();
+
+    } catch (e) {
+        // A failed refresh must not close the editor.
+        console.warn('Schedule background refresh failed:', e.message);
+
+    } finally {
+        dialog.removeEventListener('pointerdown', markInteraction);
+        dialog.removeEventListener('keydown', markInteraction);
+        dialog.removeEventListener('input', markInteraction);
+    }
+});
 })();
 
 /* Orbivyx — Orar 3.3: timeline presentation; existing handlers and API unchanged. */

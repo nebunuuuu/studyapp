@@ -22,6 +22,7 @@ const { authMiddleware, publicUser } = require("./auth");
 
 const router = express.Router();
 router.use(authMiddleware);
+require("./schedule-sharing").attachScheduleSharingRoutes(router, db.scheduleSharing);
 
 const uploadDir = path.join(__dirname, "uploads");
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
