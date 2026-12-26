@@ -152,3 +152,152 @@
   #modal-course-detail .chg-config-row { gap:3px; }
   #modal-course-detail .chg-btn.chg-link { padding:6px; }
 }
+
+/* 30.3.3 Universal Grading — theme tokens, native controls, no animation/blur. */
+#modal-course-detail .ug-form { padding:14px; gap:14px; background:var(--surface); }
+#modal-course-detail .ug-form [hidden],#modal-course-detail .ug-preview[hidden] {display:none!important;}
+#modal-course-detail .ug-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;}
+#modal-course-detail .ug-heading h4 {font-size:15px;margin:0 0 3px;}
+#modal-course-detail .ug-heading .chg-count {white-space:nowrap;}
+#modal-course-detail .ug-modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+#modal-course-detail .ug-modes .ug-mode {display:flex;align-items:flex-start;gap:8px;cursor:pointer;min-width:0;background:var(--bg-soft);border:1px solid var(--border);border-radius:13px;padding:12px 10px;overflow-wrap:anywhere;}
+#modal-course-detail .ug-mode:has(input:checked) {background:color-mix(in srgb,var(--primary) 10%,var(--surface));border-color:var(--primary);}
+#modal-course-detail .ug-mode strong {display:block;color:var(--text);font-size:13px;line-height:1.35;margin-bottom:3px;}
+#modal-course-detail .ug-mode small {display:block;font-size:12px;}
+#modal-course-detail .ug-form input[type=radio],#modal-course-detail .ug-form input[type=checkbox] {width:18px;height:18px;min-height:18px;max-width:18px;flex:0 0 18px;accent-color:var(--primary);padding:0;margin:3px 0;appearance:auto;-webkit-appearance:auto;}
+#modal-course-detail .ug-form input[type=number] {background:var(--bg-soft);color:var(--text);border:1px solid var(--border);}
+#modal-course-detail .ug-rule {display:grid;gap:7px;padding:11px;border:1px solid var(--border);background:var(--bg-soft);border-radius:13px;min-width:0;}
+#modal-course-detail .ug-rule>strong {font-size:13px;color:var(--text);overflow-wrap:anywhere;}
+#modal-course-detail .ug-rule-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+#modal-course-detail .ug-rule-fields:not(:has(>label:not([hidden]))) {display:none;}
+#modal-course-detail .ug-rule-fields>label:only-of-type {grid-column:1/-1;}
+#modal-course-detail .ug-rule-fields:has(>label[hidden]) {grid-template-columns:minmax(0,1fr);}
+#modal-course-detail .ug-form .ug-check {display:flex;align-items:center;gap:9px;min-height:36px;font-size:13px;color:var(--text);cursor:pointer;}
+#modal-course-detail .ug-is-bonus {border-color:color-mix(in srgb,var(--primary) 35%,var(--border));}
+#modal-course-detail .ug-requirements,#modal-course-detail .ug-preview {display:grid;gap:7px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);padding:11px;min-width:0;}
+#modal-course-detail .ug-preview>strong {font-size:23px;font-variant-numeric:tabular-nums;}
+#modal-course-detail .ug-requirement {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:13px;}
+#modal-course-detail .ug-requirement>span:first-child {min-width:0;overflow-wrap:anywhere;}
+#modal-course-detail .ug-requirement>span:first-child small {display:block;}
+#modal-course-detail .ug-status {font-size:12px;font-weight:600;color:var(--text-muted);text-align:right;flex-shrink:0;}
+#modal-course-detail .ug-over,#modal-course-detail .ug-warning {color:var(--danger);}
+#modal-course-detail .ug-warning {font-size:12px;margin:0;}
+#modal-course-detail .ug-secondary {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;}
+#modal-course-detail .ug-category-heading {padding-top:6px;display:grid;gap:4px;}
+#modal-course-detail .ug-form :focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+#modal-course-detail .chg-cat-average {white-space:normal;text-align:right;overflow-wrap:anywhere;max-width:45%;}
+#modal-course-detail #ch-average {font-size:clamp(18px,4.2vw,25px);overflow-wrap:anywhere;}
+@media (max-width:600px) {
+  #modal-course-detail .ug-modes {grid-template-columns:1fr;}
+  #modal-course-detail .ug-form {padding:10px;gap:12px;}
+  #modal-course-detail .ug-modes .ug-mode {align-items:center;min-height:55px;}
+}
+@media(max-width:350px){#modal-course-detail .ug-form .chg-field-grid {grid-template-columns:1fr;} #modal-course-detail .ug-requirement {flex-wrap:wrap;}}
+
+/* 30.3.4 — compact grading editor. Uses Orbivyx theme variables only. */
+#modal-course-detail #ch-settings.ug-editor-open > .ug-main-settings {display:none!important;}
+#modal-course-detail #ch-settings.ug-editor-open {gap:0;}
+#modal-course-detail #ch-grading-setup:not([hidden]) {padding:0;border:0;background:transparent;gap:14px;}
+#modal-course-detail #ch-grading-setup [hidden] {display:none!important;}
+#modal-course-detail .ug-page-header {display:grid;gap:2px;min-width:0;}
+#modal-course-detail .ug-page-header .ug-back {justify-self:start;min-height:36px;color:var(--text-muted);font-weight:500;padding:0 6px;}
+#modal-course-detail .ug-page-header h3 {margin:0;font:inherit;font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.3;}
+#modal-course-detail .ug-simple {display:grid;gap:12px;padding:0;border:0;background:transparent;min-width:0;}
+#modal-course-detail .ug-simple .ug-block {display:grid;gap:12px;padding:15px 16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0;}
+#modal-course-detail .ug-simple h4 {font-size:15px;line-height:1.3;margin:0;}
+#modal-course-detail .ug-simple .ug-heading {align-items:center;}
+#modal-course-detail .ug-methods {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--bg-soft);border-radius:13px;border:1px solid var(--border);}
+#modal-course-detail .ug-simple .ug-method {display:grid;place-items:center;position:relative;min-width:0;min-height:42px;border:1px solid transparent;border-radius:10px;cursor:pointer;padding:7px 4px;line-height:1.25;text-align:center;color:var(--text-muted);font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+#modal-course-detail .ug-simple .ug-method:has(input:checked) {background:var(--surface);border-color:color-mix(in srgb,var(--primary) 36%,var(--border));color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+#modal-course-detail .ug-simple .ug-method:has(input:checked) span {color:var(--primary);}
+#modal-course-detail .ug-simple .ug-method:has(input:focus-visible) {outline:2px solid var(--primary);outline-offset:-2px;}
+#modal-course-detail .ug-simple .ug-method input {position:absolute;width:1px;max-width:1px;height:1px;min-height:1px;opacity:0;margin:0;padding:0;pointer-events:none;}
+#modal-course-detail .ug-example {margin-top:-4px;min-height:17px;font-size:12px;color:var(--text-muted);line-height:1.4;}
+#modal-course-detail .ug-scale-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;}
+#modal-course-detail .ug-scale-fields:has(>[hidden]) {grid-template-columns:minmax(0,1fr);}
+#modal-course-detail .ug-simple .ug-scale-fields:has(>[hidden]) > label {max-width:200px;}
+#modal-course-detail .ug-simple input[type=number] {height:42px;min-height:42px;font-size:16px;font-weight:500;border-radius:10px;padding:8px 10px;}
+#modal-course-detail .ug-simple .ug-small-action {background:transparent;border:0;color:var(--primary);min-height:40px;padding:5px 7px;font-size:13px;white-space:nowrap;box-shadow:none;}
+#modal-course-detail .ug-categories {display:grid;min-width:0;}
+#modal-course-detail .ug-category {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:57px;border-bottom:1px solid var(--border);padding:7px 0;}
+#modal-course-detail .ug-category:first-child {padding-top:0;}
+#modal-course-detail .ug-category:last-child {border-bottom:0;padding-bottom:0;}
+#modal-course-detail .ug-cat-name {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;}
+#modal-course-detail .ug-cat-name strong {font-size:14px;font-weight:600;line-height:1.35;}
+#modal-course-detail .ug-category .ug-weight-input {position:relative;display:flex;align-items:center;gap:0;max-width:86px;width:86px;}
+#modal-course-detail .ug-category .ug-weight-input input {padding:8px 22px 8px 8px;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;}
+#modal-course-detail .ug-category .ug-weight-input input::-webkit-inner-spin-button,#modal-course-detail .ug-category .ug-weight-input input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0;}
+#modal-course-detail .ug-category .ug-weight-input span:not(.ug-sr-only) {position:absolute;right:9px;color:var(--text-muted);font-size:13px;pointer-events:none;}
+#modal-course-detail .ug-category .ug-small-action {grid-column:3;}
+#modal-course-detail .ug-bonus-label {font-size:12px;color:var(--primary);font-weight:600;}
+#modal-course-detail .ug-sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+#modal-course-detail .ug-empty-cats {padding:14px 10px;border:1px dashed var(--border);border-radius:11px;color:var(--text-muted);font-size:13px;text-align:center;line-height:1.45;}
+#modal-course-detail .ug-weight-meter {display:grid;gap:6px;padding-top:4px;}
+#modal-course-detail .ug-meter-head {display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--text-muted);font-size:12px;}
+#modal-course-detail .ug-meter-head strong {font-size:12px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+#modal-course-detail .ug-meter-over > span {background:var(--danger);}
+#modal-course-detail .ug-advanced {border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0;}
+#modal-course-detail .ug-advanced > summary {display:flex;list-style:none;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 15px;cursor:pointer;font-size:14px;font-weight:600;}
+#modal-course-detail .ug-advanced > summary::-webkit-details-marker {display:none;}
+#modal-course-detail .ug-advanced > summary::marker {content:"";}
+#modal-course-detail .ug-advanced > summary small {margin-left:auto;text-align:right;font-size:12px;}
+#modal-course-detail .ug-chevron {color:var(--text-muted);font-size:18px;line-height:1;}
+#modal-course-detail .ug-advanced[open] .ug-chevron {transform:rotate(180deg);}
+#modal-course-detail .ug-advanced-body {display:grid;gap:12px;padding:12px 15px 15px;border-top:1px solid var(--border);}
+#modal-course-detail .ug-advanced-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,100px) auto;align-items:center;gap:9px;border-top:1px solid var(--border);padding-top:10px;min-width:0;}
+#modal-course-detail .ug-advanced-row > strong {overflow-wrap:anywhere;font-size:13px;font-weight:600;}
+#modal-course-detail .ug-advanced-row .ug-check {min-height:42px;font-size:12px;gap:5px;white-space:nowrap;}
+#modal-course-detail .ug-advanced-row .ug-check:last-child {grid-column:3;}
+#modal-course-detail .ug-simple .ug-reset {justify-self:start;color:var(--text-muted);font-size:12px;padding:4px 0;}
+#modal-course-detail .ug-footer {position:sticky;bottom:-1px;z-index:2;display:grid;gap:8px;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:15px;background:var(--surface);box-shadow:0 -4px 12px rgba(0,0,0,.07);}
+#modal-course-detail .ug-footer-main {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;}
+#modal-course-detail .ug-live {display:grid;gap:2px;min-width:0;}
+#modal-course-detail .ug-live small {font-size:11px;color:var(--text-muted);line-height:1.3;}
+#modal-course-detail .ug-live strong {font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#modal-course-detail .ug-simple .ug-save {min-width:126px;min-height:44px;padding:9px 16px;}
+#modal-course-detail .ug-simple .ug-save:disabled {cursor:default;opacity:.5;}
+#modal-course-detail .ug-footer-extra {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-muted);}
+#modal-course-detail .ug-footer-extra .chg-link {min-height:32px;padding:2px 6px;color:var(--text-muted);font-size:12px;}
+#modal-course-detail #ch-grading-setup .chg-form-slot > .chg-form {background:var(--surface);padding:16px;gap:14px;}
+#modal-course-detail .ug-delete {color:var(--danger);background:transparent;border-color:color-mix(in srgb,var(--danger) 30%,var(--border));}
+@media(min-width:700px){
+  #modal-course-detail .ug-simple {grid-template-columns:minmax(0,1fr);}
+  #modal-course-detail .ug-scale-fields:has(>[hidden]) > label {max-width:240px;}
+}
+@media(max-width:600px){
+  #modal-course-detail #ch-grading-setup:not([hidden]) {gap:10px;}
+  #modal-course-detail .ug-page-header h3 {font-size:19px;}
+  #modal-course-detail .ug-simple {gap:10px;}
+  #modal-course-detail .ug-simple .ug-block {padding:12px;gap:10px;border-radius:14px;}
+  #modal-course-detail .ug-simple .ug-method {font-size:13px;min-height:40px;}
+  #modal-course-detail .ug-advanced > summary {padding:10px 12px;min-height:48px;}
+  #modal-course-detail .ug-advanced-body {padding:10px 12px;}
+  #modal-course-detail .ug-category {gap:4px;}
+  #modal-course-detail .ug-category .ug-weight-input {width:77px;max-width:77px;}
+  #modal-course-detail .ug-category .ug-small-action {padding:5px 4px;}
+  #modal-course-detail .ug-footer {padding:10px 11px;}
+  #modal-course-detail .ug-simple .ug-save {min-width:112px;padding:9px 12px;}
+  #modal-course-detail .ug-live strong {font-size:22px;}
+}
+@media(max-width:355px){
+  #modal-course-detail .ug-simple .ug-block {padding:10px;}
+  #modal-course-detail .ug-methods {gap:2px;}
+  #modal-course-detail .ug-advanced-row {grid-template-columns:minmax(0,1fr) auto;}
+  #modal-course-detail .ug-advanced-row > strong {grid-column:1/-1;}
+  #modal-course-detail .ug-advanced-row .ug-check:last-child {grid-column:2;}
+  #modal-course-detail .ug-footer-main {grid-template-columns:minmax(0,1fr) minmax(0,auto);}
+  #modal-course-detail .ug-simple .ug-save {max-width:150px;min-width:94px;}
+}
+#modal-course-detail .ug-page-header h3:focus {outline:none;}
+@media(max-width:600px){.keyboard-open #modal-course-detail .ug-footer {position:static;}}
+#modal-course-detail .ug-rule-preview {display:grid;gap:7px;min-width:0;}
+
+/* 30.5.1 — shortcut to the dedicated grade planner. */
+#modal-course-detail .gp-entry {display:grid;grid-template-columns:38px minmax(0,1fr) 12px;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;text-align:left;color:var(--text);font:inherit;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));border-radius:16px;cursor:pointer;}
+#modal-course-detail .gp-entry-icon {width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;background:color-mix(in srgb,var(--primary) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));border-radius:12px;color:var(--primary);}
+#modal-course-detail .gp-entry-icon svg {width:21px;height:21px;}
+#modal-course-detail .gp-entry>span:nth-child(2) {display:grid;gap:2px;min-width:0;}
+#modal-course-detail .gp-entry strong {font-weight:650;font-size:15px;line-height:1.35;}
+#modal-course-detail .gp-entry small {font-size:12px;color:var(--text-muted);line-height:1.4;}
+#modal-course-detail .gp-entry .ch-chevron {grid-row:auto;}
+#modal-course-detail .gp-entry:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}

@@ -2,6 +2,8 @@
 
 const { randomBytes, randomUUID, createHash } = require("node:crypto");
 const importPlanner = require("./schedule-import-plan");
+const { normalizePolicy, checkCategoryWeights } = require("./grading-engine");
+const { remapGradingPolicy } = require("./schedule-grading-config");
 const {createImportExecutor,ImportError} = require("./schedule-import-execute");
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -74,11 +76,14 @@ function normalizeCreate(body) {
 
 // Strict allowlist. Source IDs are used only internally to link rows,
 // then replaced by snapshot-local references; no original IDs are exported.
-function buildSnapshot(data) {
+function buildSnapshot(data, schemaVersion) {
   const courses = count(data.courses, LIMITS.courses, "Materiile");
   const entries = count(data.entries, LIMITS.entries, "Activitățile");
   const rules = count(data.rules, LIMITS.rules, "Regulile de prezență");
   if (!courses.length) throw invalid("Nu există materii selectate.");
+  const custom = courses.some(c => c.grading_policy != null);
+  const version = schemaVersion ?? (custom ? 2 : 1);
+  if (![1,2].includes(version) || (version===1 && custom)) throw invalid("Versiune de distribuire nevalidă.");
   const refs = new Map(courses.map((c,i) => [c.id, "c" + (i+1)]));
   if (refs.size !== courses.length) throw invalid("Materii duplicate.");
   const allowedRules = new Map(courses.map(c => [c.id, []]));
@@ -98,15 +103,31 @@ function buildSnapshot(data) {
     items.push({ activityType, totalSessions, minPresent, recoveryAllowed:r.recovery_allowed, requiredForExam:r.required_for_exam });
   }
   const cleanCourses = courses.map(c => {
-    const categories = count(c.grading_categories, LIMITS.categories, "Categoriile de notare").map(g => {
+    const raw = count(c.grading_categories, LIMITS.categories, "Categoriile de notare");
+    const hasPolicy = c.grading_policy != null;
+    const ids = new Set();
+    const categories = raw.map((g,i) => {
+      if (!g || typeof g !== "object" || Array.isArray(g)) throw invalid("Categorie de notare nevalidă.");
+      if (hasPolicy && (typeof g.id !== "string" || !g.id || ids.has(g.id))) throw invalid("Referință de categorie nevalidă.");
+      ids.add(g.id);
       const weight = g.weight;
-      if (typeof weight !== "number" || !Number.isFinite(weight) || weight <= 0 || weight > 100) throw invalid("Pondere de notare nevalidă.");
-      return { name: text(g.name, 160, "Categoria", true), weight };
+      if (typeof weight !== "number" || !Number.isFinite(weight) || weight < 0 || (!hasPolicy && weight===0) || weight > 100) throw invalid("Pondere de notare nevalidă.");
+      return { ...(version===2?{ref:"g"+(i+1)}:{}), name:text(g.name,160,"Categoria",true),weight };
     });
-    if (categories.reduce((sum,g) => sum + g.weight,0) > 100.00000001) throw invalid("Ponderile depășesc 100%.");
+    let gradingPolicy = null;
+    if (hasPolicy) {
+      try {
+        const source = raw.map((g,i)=>({id:g.id,name:categories[i].name,weight:categories[i].weight}));
+        const policy = normalizePolicy(c.grading_policy,source);
+        checkCategoryWeights(source,policy);
+        gradingPolicy = remapGradingPolicy(policy,source,categories.map(g=>({id:g.ref,name:g.name,weight:g.weight})));
+      } catch {
+        throw new ShareError(400,"invalid_grading_share","Verifică sistemul de evaluare înainte de a distribui materia.");
+      }
+    } else if (categories.reduce((sum,g) => sum + g.weight,0) > 100.00000001) throw invalid("Ponderile depășesc 100%.");
     return { ref:refs.get(c.id), name:text(c.name,200,"Materia",true), professor:text(c.professor,200,"Profesorul"),
       color:color(c.color), period:text(c.period,120,"Perioada") || null,
-      gradingCategories:categories, attendanceRules:allowedRules.get(c.id) };
+      gradingCategories:categories, ...(version===2?{gradingPolicy}:{}), attendanceRules:allowedRules.get(c.id) };
   });
   const cleanEntries = entries.map(e => {
     const courseRef = refs.get(e.course_id);
@@ -119,21 +140,33 @@ function buildSnapshot(data) {
   const anchor = date(data.anchorDate);
   const weekParity = anchor && ["odd","even"].includes(data.anchorParity)
     ? { anchorDate:anchor, anchorParity:data.anchorParity } : null;
-  const snapshot = { courses:cleanCourses, entries:cleanEntries, weekParity };
+  const snapshot = { ...(version===2?{schemaVersion:2}:{}), courses:cleanCourses, entries:cleanEntries, weekParity };
   if (Buffer.byteLength(JSON.stringify(snapshot), "utf8") > LIMITS.bytes) throw invalid("Configurația este prea mare.");
   return snapshot;
 }
 
 // Rebuild the public representation at read time, even if stored JSON contains
 // unexpected fields. Never return the raw snapshot from PostgreSQL.
-function sanitizeStoredSnapshot(snapshot) {
+function sanitizeStoredSnapshot(snapshot, version=1) {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) throw invalid("Configurație nevalidă.");
+  if (![1,2].includes(version) || (version===2?snapshot.schemaVersion!==2:snapshot.schemaVersion!=null && snapshot.schemaVersion!==1))
+    throw invalid("Versiune de distribuire nevalidă.");
   const courses = count(snapshot.courses,LIMITS.courses,"Materiile");
   const entries = count(snapshot.entries,LIMITS.entries,"Activitățile");
   const rawCourses = courses.map(c => {
     if (!c || typeof c !== "object" || !/^c[1-9][0-9]*$/.test(c.ref || "")) throw invalid("Referință de materie nevalidă.");
+    const rawCategories=count(c.gradingCategories,LIMITS.categories,"Categoriile de notare");
+    if (version===1 && c.gradingPolicy!=null) throw invalid("Versiune de distribuire nevalidă.");
+    const seen=new Set();
+    const categories=rawCategories.map(g=>{
+      if(!g || typeof g!=="object" || Array.isArray(g)) throw invalid("Categorie nevalidă.");
+      if(version===2 && (typeof g.ref!=="string" || !/^g[1-9][0-9]*$/.test(g.ref) || seen.has(g.ref))) throw invalid("Referință de categorie nevalidă.");
+      seen.add(g.ref);
+      return {id:g.ref,name:g.name,weight:g.weight};
+    });
+    if(version===2 && !Object.hasOwn(c,"gradingPolicy")) throw invalid("Configurație de evaluare absentă.");
     return { id:c.ref,name:c.name,professor:c.professor,color:c.color,period:c.period,
-      grading_categories:count(c.gradingCategories,LIMITS.categories,"Categoriile de notare") };
+      grading_categories:categories,grading_policy:version===2?c.gradingPolicy:null };
   });
   const rawRules = [];
   for (const c of courses) {
@@ -146,7 +179,7 @@ function sanitizeStoredSnapshot(snapshot) {
   const rawEntries = entries.map(e => ({ course_id:e.courseRef,title:e.title,day:e.day,
     start_time:e.startTime,end_time:e.endTime,room:e.room,type:e.type,parity:e.parity,color:e.color }));
   return buildSnapshot({courses:rawCourses,entries:rawEntries,rules:rawRules,
-    anchorDate:snapshot.weekParity?.anchorDate,anchorParity:snapshot.weekParity?.anchorParity});
+    anchorDate:snapshot.weekParity?.anchorDate,anchorParity:snapshot.weekParity?.anchorParity},version);
 }
 
 function publicShare(row) {
@@ -195,17 +228,14 @@ function createScheduleSharing(pool) {
       )).rows[0];
       if (source.courses.length !== courseIds.length)
         throw new ShareError(404,"share_course_not_found","Una dintre materiile selectate nu este disponibilă.");
-      // V1 snapshots cannot represent universal grading policies. Fail explicitly rather than silently omit them.
-      if (source.courses.some(c => c.grading_policy != null))
-        throw new ShareError(409,"grading_policy_share_pending","Distribuirea configurărilor universale va fi disponibilă în următoarea actualizare.");
       const snapshot = buildSnapshot({ ...source, anchorDate:owner.week_parity_anchor_date, anchorParity:owner.week_parity_anchor });
       // Unique constraint plus ON CONFLICT allows retry without aborting the transaction.
       for (let attempt=0; attempt<4; attempt++) {
         const code = generateShareCode();
         const result = await client.query(
-          `INSERT INTO public.schedule_shares (id,owner_user_id,code_hash,label,snapshot)
-           VALUES ($1,$2,$3,$4,$5::jsonb) ON CONFLICT (code_hash) DO NOTHING RETURNING ${metadata}`,
-          [randomUUID(),userId,hashShareCode(code),label,JSON.stringify(snapshot)]
+          `INSERT INTO public.schedule_shares (id,owner_user_id,code_hash,label,snapshot,schema_version)
+           VALUES ($1,$2,$3,$4,$5::jsonb,$6) ON CONFLICT (code_hash) DO NOTHING RETURNING ${metadata}`,
+          [randomUUID(),userId,hashShareCode(code),label,JSON.stringify(snapshot),snapshot.schemaVersion||1]
         );
         if (result.rows.length) {
           await client.query("COMMIT");
@@ -269,9 +299,9 @@ function createScheduleSharing(pool) {
     );
     if (!rows.length) throw unavailable();
     const row = rows[0];
-    if (row.schema_version !== 1) throw new ShareError(409,"unsupported_share_version","Această versiune a distribuirii nu este compatibilă.");
+    if (![1,2].includes(row.schema_version)) throw new ShareError(409,"unsupported_share_version","Această versiune a distribuirii nu este compatibilă.");
     let snapshot;
-    try { snapshot = sanitizeStoredSnapshot(row.snapshot); }
+    try { snapshot = sanitizeStoredSnapshot(row.snapshot,row.schema_version); }
     catch { throw new ShareError(409,"invalid_share_snapshot","Configurația distribuită nu este validă."); }
     // No target courses, schedule or settings are written by preview.
     return { share:publicShare(row), snapshot };

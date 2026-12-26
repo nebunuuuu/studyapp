@@ -1,0 +1,113 @@
+/* Orbivyx 30.5.1 — dedicated Notes workspace, theme-aware and mobile-first. */
+#tab-grades #grades-workspace-nav[hidden],#tab-grades #orbivyx-grade-planner[hidden] {display:none!important;}
+#tab-grades .gwp-navigation {display:flex;align-items:center;gap:4px;padding:4px;background:var(--bg-soft);border:1px solid var(--border);border-radius:14px;width:max-content;max-width:100%;margin:0 0 20px;}
+#tab-grades .gwp-navigation button,#tab-grades .gwp-modes button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;font:inherit;font-weight:600;font-size:14px;line-height:1.3;letter-spacing:normal;color:var(--text-muted);background:transparent;border:1px solid transparent;border-radius:10px;cursor:pointer;min-width:0;}
+#tab-grades .gwp-navigation button[aria-pressed=true],#tab-grades .gwp-modes button[aria-pressed=true] {color:var(--text);background:var(--surface);border-color:color-mix(in srgb,var(--primary) 36%,var(--border));box-shadow:0 1px 5px rgba(0,0,0,.08);}
+#tab-grades .gwp-navigation button[aria-pressed=true] svg,#tab-grades .gwp-modes button[aria-pressed=true] svg {color:var(--primary);}
+#tab-grades .gwp-navigation svg,#tab-grades .gwp-modes svg {width:19px;height:19px;flex-shrink:0;}
+#tab-grades.gwp-active>.page-header {margin-bottom:14px;}
+#tab-grades .gwp-workspace {display:grid;gap:16px;min-width:0;max-width:1120px;padding-bottom:8px;color:var(--text);font:inherit;font-size:14px;line-height:1.5;letter-spacing:normal;text-shadow:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+#tab-grades .gwp-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;}
+#tab-grades .gwp-heading>div {min-width:0;}
+#tab-grades .gwp-heading h3,#tab-grades .gwp-empty h3 {margin:0;font:inherit;font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.3;letter-spacing:-.02em;}
+#tab-grades .gwp-heading p {margin:4px 0 0;font-size:13px;color:var(--text-muted);line-height:1.45;}
+#tab-grades .gwp-layout {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"editor result";gap:16px;align-items:start;min-width:0;}
+#tab-grades .gwp-editor {grid-area:editor;display:grid;gap:12px;min-width:0;}
+#tab-grades .gwp-card {display:grid;gap:14px;min-width:0;margin:0;padding:18px;border:1px solid var(--border);border-radius:19px;background:var(--surface);box-shadow:none;}
+#tab-grades .gwp-card h4 {margin:0;font-size:15px;font-weight:650;line-height:1.4;letter-spacing:-.01em;}
+#tab-grades .gwp-modes {width:100%;max-width:510px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--bg-soft);border:1px solid var(--border);border-radius:14px;}
+#tab-grades .gwp-modes button {padding:8px 6px;}
+#tab-grades .gwp-target>div:first-child {display:grid;gap:4px;}
+#tab-grades .gwp-target-line {display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;}
+#tab-grades .gwp-target-line>.gwp-field {flex:0 1 124px;min-width:92px;}
+#tab-grades .gwp-target-line .gwp-field input {font-weight:650;font-variant-numeric:tabular-nums;}
+#tab-grades .gwp-presets {display:flex;flex-wrap:wrap;gap:6px;min-width:0;flex:1 1 130px;}
+#tab-grades .gwp-presets button {max-width:100%;min-height:44px;min-width:42px;padding:7px 11px;font:inherit;font-size:13px;font-weight:550;font-variant-numeric:tabular-nums;border:1px solid var(--border);border-radius:11px;background:var(--bg-soft);color:var(--text);cursor:pointer;overflow-wrap:anywhere;}
+#tab-grades .gwp-presets button small {font-size:11px;color:var(--text-muted);}
+#tab-grades .gwp-section-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#tab-grades .gwp-section-heading>span {font-size:13px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+#tab-grades .gwp-list {display:grid;gap:10px;min-width:0;}
+#tab-grades .gwp-evaluation {display:grid;gap:10px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--primary) 3%,var(--surface));}
+#tab-grades .gwp-unknown-row {border-color:color-mix(in srgb,var(--primary) 55%,var(--border));background:color-mix(in srgb,var(--primary) 7%,var(--surface));}
+#tab-grades .gwp-evaluation-head {display:flex;align-items:flex-end;gap:8px;min-width:0;}
+#tab-grades .gwp-evaluation-head>.gwp-field {flex:1;min-width:0;}
+#tab-grades .gwp-field {display:grid;gap:5px;min-width:0;font-size:12px;line-height:1.4;color:var(--text-muted);}
+#tab-grades .gwp-field input,#tab-grades .gwp-field select {box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;padding:8px 10px;font:inherit;font-size:16px;line-height:1.3;letter-spacing:normal;color:var(--text);background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;box-shadow:none;}
+#tab-grades .gwp-field input:focus,#tab-grades .gwp-field select:focus {border-color:var(--primary);}
+#tab-grades .gwp-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+#tab-grades .gwp-field output {display:flex;align-items:center;min-height:44px;padding:8px 10px;gap:4px;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--primary);font-size:17px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;flex-wrap:wrap;}
+#tab-grades .gwp-field output small {font-size:12px;color:var(--text-muted);font-weight:500;}
+#tab-grades .gwp-unknown-label {display:flex;gap:6px;align-items:center;font-size:12px;color:var(--primary);font-weight:600;}
+#tab-grades .gwp-unknown-label svg {width:15px;height:15px;flex-shrink:0;}
+#tab-grades .gwp-icon-button {flex:0 0 44px;display:grid;place-items:center;min-height:44px;width:44px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);cursor:pointer;}
+#tab-grades .gwp-icon-button:hover {color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--surface));}
+#tab-grades .gwp-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 13px;font:inherit;font-size:13px;font-weight:600;line-height:1.3;letter-spacing:normal;color:var(--text);background:var(--bg-soft);border:1px solid var(--border);border-radius:11px;cursor:pointer;overflow-wrap:anywhere;}
+#tab-grades .gwp-button svg {width:18px;height:18px;flex-shrink:0;}
+#tab-grades .gwp-link {padding:5px 8px;min-height:40px;color:var(--primary);border-color:transparent;background:transparent;justify-self:start;box-shadow:none;}
+#tab-grades .gwp-heading>.gwp-link {color:var(--text-muted);flex-shrink:0;}
+#tab-grades .gwp-add {border:1px dashed color-mix(in srgb,var(--primary) 48%,var(--border));background:color-mix(in srgb,var(--primary) 7%,var(--surface));color:var(--primary);}
+#tab-grades .gwp-primary {color:#fff;background:var(--primary);border-color:transparent;justify-self:start;}
+#tab-grades .gwp-button:disabled {opacity:.5;cursor:default;}
+#tab-grades :is(.gwp-workspace,.gwp-navigation) button:focus-visible,#tab-grades .gwp-field input:focus-visible,#tab-grades .gwp-field select:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+#tab-grades .gwp-result {grid-area:result;gap:14px;background:linear-gradient(140deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface) 85%);border-color:color-mix(in srgb,var(--primary) 32%,var(--border));}
+#tab-grades .gwp-result-head {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:650;flex-wrap:wrap;}
+#tab-grades .gwp-method {font-size:12px;font-weight:500;color:var(--text-muted);}
+#tab-grades .gwp-score-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+#tab-grades .gwp-score-item {display:grid;gap:4px;min-width:0;align-content:center;}
+#tab-grades .gwp-score-item>span {color:var(--text-muted);font-size:12px;line-height:1.35;}
+#tab-grades .gwp-score-item>strong {font-size:clamp(23px,3.8vw,34px);line-height:1.2;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#tab-grades .gwp-score-item strong small {font-size:12px;font-weight:500;color:var(--text-muted);letter-spacing:normal;}
+#tab-grades .gwp-main-score {padding-left:12px;border-left:1px solid var(--border);}
+#tab-grades .gwp-main-score>strong {color:var(--primary);}
+#tab-grades .gwp-delta {font-size:12px;font-weight:600;}
+#tab-grades .gwp-good {color:var(--success)!important;}
+#tab-grades .gwp-bad,#tab-grades .gwp-error {color:var(--danger)!important;}
+#tab-grades .gwp-muted {color:var(--text-muted);}
+#tab-grades .gwp-range {display:grid;gap:5px;border-top:1px solid var(--border);padding-top:12px;}
+#tab-grades .gwp-range>span {font-size:12px;color:var(--text-muted);}
+#tab-grades .gwp-range>strong {font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#tab-grades .gwp-range>strong small {font-size:12px;font-weight:500;color:var(--text-muted);}
+#tab-grades .gwp-track {position:relative;height:7px;border-radius:20px;overflow:hidden;background:var(--bg-soft);}
+#tab-grades .gwp-track>span {position:absolute;height:100%;min-width:2px;border-radius:20px;background:var(--primary);opacity:.85;}
+#tab-grades .gwp-subresult {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);}
+#tab-grades .gwp-subresult strong {color:var(--text);font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#tab-grades .gwp-hint,#tab-grades .gwp-disclaimer,#tab-grades .gwp-notice,#tab-grades .gwp-warning,#tab-grades .gwp-error {margin:0;font-size:12px;line-height:1.45;overflow-wrap:anywhere;}
+#tab-grades .gwp-hint,#tab-grades .gwp-disclaimer,#tab-grades .gwp-notice {color:var(--text-muted);}
+#tab-grades .gwp-warning {color:var(--warning,var(--text-muted));}
+#tab-grades .gwp-disclaimer {padding-top:10px;border-top:1px solid var(--border);}
+#tab-grades .gwp-requirements {padding-top:8px;border-top:1px solid var(--border);}
+#tab-grades .gwp-requirements summary {display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;min-height:34px;font-size:13px;font-weight:600;cursor:pointer;}
+#tab-grades .gwp-requirements summary::-webkit-details-marker {display:none;}
+#tab-grades .gwp-requirements summary>span:last-child::after {content:" ⌄";}
+#tab-grades .gwp-requirements>div {display:grid;gap:9px;padding-top:8px;}
+#tab-grades .gwp-requirement {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-width:0;}
+#tab-grades .gwp-requirement>span {min-width:0;overflow-wrap:anywhere;}
+#tab-grades .gwp-requirement small {display:block;color:var(--text-muted);font-size:12px;}
+#tab-grades .gwp-requirement strong {flex-shrink:0;font-size:12px;font-weight:600;}
+#tab-grades .gwp-private {display:flex;align-items:flex-start;gap:7px;margin:0 2px;color:var(--text-muted);font-size:12px;line-height:1.5;}
+#tab-grades .gwp-private svg {width:16px;height:16px;flex-shrink:0;color:var(--text-muted);}
+#tab-grades .gwp-empty {max-width:620px;}
+#tab-grades .gwp-empty p {margin:0;font-size:13px;color:var(--text-muted);}
+@media(min-width:1000px){#tab-grades .gwp-result {position:sticky;top:0;}}
+@media(max-width:950px){
+  #tab-grades .gwp-layout {grid-template-columns:minmax(0,1fr);grid-template-areas:"result" "editor";gap:12px;}
+  #tab-grades .gwp-result {position:static;}
+}
+@media(max-width:600px){
+  #tab-grades .gwp-navigation {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-bottom:14px;}
+  #tab-grades .gwp-navigation button {padding:7px 4px;font-size:13px;min-height:40px;}
+  #tab-grades .gwp-workspace {gap:12px;}
+  #tab-grades .gwp-heading h3 {font-size:20px;}
+  #tab-grades .gwp-heading p {font-size:12px;}
+  #tab-grades .gwp-card {padding:12px;gap:10px;border-radius:15px;}
+  #tab-grades .gwp-score-item>strong {font-size:26px;}
+  #tab-grades .gwp-modes button {font-size:13px;gap:5px;min-height:40px;}
+  #tab-grades .gwp-evaluation {padding:10px;gap:8px;}
+  #tab-grades .gwp-fields {gap:7px;}
+  #tab-grades .gwp-requirement strong {max-width:45%;text-align:right;}
+}
+@media(max-width:355px){
+  #tab-grades .gwp-score-item>strong {font-size:22px;}
+  #tab-grades .gwp-card {padding:10px;}
+  #tab-grades .gwp-evaluation {padding:8px;}
+}

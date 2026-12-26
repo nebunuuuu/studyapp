@@ -303,11 +303,7 @@ function applyAvatarFrame(activeFrameId) {
 }
 
 /* ================= PWA: SERVICE WORKER ================= */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => { });
-  });
-}
+// Registration and explicit update notification: campus-release.js.
 
 /* ================= AUTH SCREENS ================= */
 const loginScreen = document.getElementById("login-screen");
@@ -408,6 +404,11 @@ closePurchaseDialog();
   previewThemeId = null;
 previewPurchaseBusy = false;
 stopPreviewTimer();
+  window.OrbivyxGradePlannerUI?.clear();
+  summaryRenderSequence++;
+  document.getElementById("summary-body").replaceChildren();
+  document.getElementById("summary-empty-state").classList.remove("hidden");
+  window.OrbivyxCloseScheduleSharing?.();
   token = null;
   homeAttendanceCache = null;
   localStorage.removeItem("studyapp_token");
@@ -434,19 +435,32 @@ function consumeGoogleRedirectToken() {
 
 /* ================= BOOTSTRAP ================= */
 async function bootstrapApp() {
+  const bootstrapToken = token;
   try {
-    const me = await fetch(AUTH + "/me", { headers: authHeaders() }).then((r) => {
-      if (!r.ok) throw new Error("unauthorized");
-      return r.json();
-    });
+    const response = await fetch(AUTH + "/me", { headers: authHeaders(), cache: "no-store" });
+    if (token !== bootstrapToken) return;
+    if (!response.ok) {
+      const error = new Error("Session validation failed");
+      error.status = response.status;
+      throw error;
+    }
+    const me = await response.json();
+    if (token !== bootstrapToken) return;
+    if (!me.user?.id) throw new Error("Invalid session response");
     state.user = me.user;
     if (state.user.language && state.user.language !== window.currentLang) {
       window.currentLang = state.user.language;
       localStorage.setItem("studyapp_lang", window.currentLang);
     }
-  } catch {
-    token = null;
-    localStorage.removeItem("studyapp_token");
+  } catch (error) {
+    if (token !== bootstrapToken) return;
+    if (error.status === 401 || error.status === 403) {
+      token = null;
+      localStorage.removeItem("studyapp_token");
+    } else {
+      showToast(window.currentLang === "en" ? "Server unavailable. Reload to try again." : "Server indisponibil. Reîncarcă pagina pentru a încerca din nou.");
+    }
+    state.user = null;
     loginScreen.classList.remove("hidden");
     appScreen.classList.add("hidden");
     return;
@@ -471,6 +485,7 @@ async function bootstrapApp() {
     api("GET", "/wallet/pro-plans"),
     api("GET", "/schedule")
   ]);
+  if (token !== bootstrapToken) return;
 
   state.courses = courses;
   state.notes = notes;
@@ -5514,7 +5529,7 @@ function renderHome() {
 
 function populateGradesCourseSelect() {
   const select = document.getElementById("grades-course-select");
-  select.innerHTML = state.courses.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+  select.innerHTML = state.courses.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
   if (activeGradesCourseId && state.courses.some((c) => c.id === activeGradesCourseId)) {
     select.value = activeGradesCourseId;
   } else if (state.courses.length > 0) {
@@ -5523,32 +5538,32 @@ function populateGradesCourseSelect() {
   }
 }
 
-function computeWeightedAverage(course) {
-  const categories = course.gradingCategories || [];
-  const grades = course.grades || [];
-  let weightedSum = 0;
-  let weightUsed = 0;
-  categories.forEach((cat) => {
-    const catGrades = grades.filter((g) => g.categoryId === cat.id);
-    if (catGrades.length === 0) return;
-    const catAvg = catGrades.reduce((sum, g) => sum + (g.value / (g.maxValue || 10)) * 10, 0) / catGrades.length;
-    weightedSum += catAvg * cat.weight;
-    weightUsed += cat.weight;
-  });
-  if (weightUsed === 0) return null;
-  return weightedSum / weightUsed;
+// 30.3.3: the same pure engine is used by Node and by all grade displays.
+function computeGradingResult(course) {
+  try { return window.OrbivyxGrading.calculate(course); }
+  catch { return null; }
 }
-
+function computeWeightedAverage(course) {
+  return computeGradingResult(course)?.score ?? null;
+}
 function categoryAverage(course, categoryId) {
-  const catGrades = (course.grades || []).filter((g) => g.categoryId === categoryId);
-  if (catGrades.length === 0) return null;
-  return catGrades.reduce((sum, g) => sum + (g.value / (g.maxValue || 10)) * 10, 0) / catGrades.length;
+  const r=computeGradingResult(course);
+  const row=r?.categories.find(c=>c.id===categoryId);
+  return row?.percent==null ? null : row.percent*r.scaleMax/100;
+}
+function gradingModeLabel(mode) {
+  const en=window.currentLang==='en';
+  return mode==='average'?(en?'Arithmetic average':'Medie aritmetică'):mode==='points'?(en?'Accumulated points':'Punctaj acumulat'):(en?'Weighted average':'Medie ponderată');
+}
+function gradingDisplay(n,digits=2) {
+  return n==null?'—':Number(n).toLocaleString(window.currentLang==='en'?'en-GB':'ro-RO',{maximumFractionDigits:digits,minimumFractionDigits:digits===2?2:0});
 }
 
 function renderGradesTab() {
   populateGradesCourseSelect();
   const emptyState = document.getElementById("grades-empty-state");
   const body = document.getElementById("grades-body");
+  if (window.OrbivyxGradePlannerUI?.refresh()) return;
 
   if (state.courses.length === 0) {
     emptyState.classList.remove("hidden");
@@ -5561,67 +5576,19 @@ function renderGradesTab() {
 }
 
 function computeAverageEvolution(course) {
-  const categories = course.gradingCategories || [];
-  if (categories.length === 0) return [];
-
-  const gradeDate = (grade) =>
-    grade.addedAt ||
-    grade.added_at ||
-    grade.addedat ||
-    new Date().toISOString();
-
-  const allGrades = (course.grades || [])
-    .slice()
-    .sort(
-      (a, b) =>
-        new Date(gradeDate(a)) -
-        new Date(gradeDate(b))
-    );
-
-  if (allGrades.length === 0) return [];
-
-  const points = [];
-  const seenGradeIds = new Set();
-
-  allGrades.forEach((grade) => {
-    seenGradeIds.add(grade.id);
-
-    let weightedSum = 0;
-    let weightUsed = 0;
-
-    categories.forEach((category) => {
-      const categoryGrades = allGrades.filter(
-        (item) =>
-          item.categoryId === category.id &&
-          seenGradeIds.has(item.id)
-      );
-
-      if (categoryGrades.length === 0) return;
-
-      const categoryAverage =
-        categoryGrades.reduce(
-          (sum, item) =>
-            sum +
-            (item.value / (item.maxValue || 10)) * 10,
-          0
-        ) / categoryGrades.length;
-
-      weightedSum += categoryAverage * category.weight;
-      weightUsed += category.weight;
-    });
-
-    if (weightUsed > 0) {
-      const date = gradeDate(grade);
-
-      points.push({
-        label: grade.label || fmtDate(date.slice(0, 10)),
-        value: weightedSum / weightUsed
-      });
-    }
-  });
-
+  const gradeDate = grade => grade.addedAt || grade.added_at || grade.addedat || new Date().toISOString();
+  const grades=(course.grades||[]).slice().sort((a,b)=>new Date(gradeDate(a))-new Date(gradeDate(b)));
+  const points=[];
+  // Limit chart snapshots for large catalogs; the last point always uses all grades.
+  const step=Math.max(1,Math.ceil(grades.length/150));
+  for(let i=0;i<grades.length;i++) {
+    if(i%step!==0 && i!==grades.length-1)continue;
+    const r=computeGradingResult({...course,grades:grades.slice(0,i+1)});
+    if(r?.score!=null)points.push({label:grades[i].label||fmtDate(gradeDate(grades[i]).slice(0,10)),value:r.score});
+  }
   return points;
 }
+
 function renderGradesChart() {
   const course = state.courses.find((c) => c.id === activeGradesCourseId);
   const canvas = document.getElementById("grades-chart");
@@ -5652,7 +5619,7 @@ function renderGradesChart() {
     data: {
       labels: points.map((p) => p.label),
       datasets: [{
-        label: t("weighted_average"),
+        label: gradingModeLabel(computeGradingResult(course)?.policy.mode),
         data: points.map((p) => p.value.toFixed(2)),
         borderColor: primaryColor,
         backgroundColor: primaryColor + "20",
@@ -5668,7 +5635,7 @@ function renderGradesChart() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        y: { min: 0, max: 10, grid: { color: gridColor }, ticks: { color: textColor } },
+        y: { min: 0, max: computeGradingResult(course)?.scaleMax || 10, grid: { color: gridColor }, ticks: { color: textColor } },
         x: { grid: { display: false }, ticks: { color: textColor } }
       }
     }
@@ -5676,26 +5643,30 @@ function renderGradesChart() {
 }
 
 function renderGradesBody() {
+  if (window.OrbivyxGradePlannerUI?.refresh()) return;
   const course = state.courses.find((c) => c.id === activeGradesCourseId);
   if (!course) return;
 
-  const avg = computeWeightedAverage(course);
-  document.getElementById("grades-average").textContent = avg !== null ? avg.toFixed(2) : "—";
-
-  const totalWeight = (course.gradingCategories || []).reduce((sum, c) => sum + c.weight, 0);
-  const warningBox = document.getElementById("grades-weight-warning");
-  if ((course.gradingCategories || []).length > 0) {
-    warningBox.innerHTML =
-      totalWeight === 100
-        ? `<span class="weight-ok">${t("weight_total_warning")} 100% ✓</span>`
-        : `<span class="weight-warning">${t("weight_total_warning")} ${totalWeight}%</span>`;
-  } else {
-    warningBox.innerHTML = "";
+  const r=computeGradingResult(course);
+  const avg=r?.score??null;
+  document.getElementById("grades-average-label").textContent=gradingModeLabel(r?.policy.mode);
+  document.getElementById("grades-average").textContent=avg===null?'—':gradingDisplay(avg)+' / '+gradingDisplay(r.scaleMax,6);
+  const warningBox=document.getElementById("grades-weight-warning");
+  const en=window.currentLang==='en';
+  warningBox.textContent=!r?(en?'Check grading rules':'Verifică regulile de evaluare'):r.policy.mode==='weighted'&&course.gradingCategories?.length?(t("weight_total_warning")+' '+(r.configuredWeight??'—')+'%'):r.policy.mode==='points'?(gradingDisplay(r.earnedPoints)+' / '+gradingDisplay(r.policy.pointsTarget)+' '+(en?'points':'puncte')):'';
+  document.getElementById('add-category-btn').hidden=Boolean(course.gradingPolicy);
+  renderGradesChart();
+  const list=document.getElementById("categories-list");
+  // Custom courses are managed in Course Hub, so legacy dialogs cannot apply conflicting rules.
+  if(course.gradingPolicy){
+    list.replaceChildren();
+    const card=document.createElement('div');card.className='card';
+    const message=document.createElement('p');message.className='muted';message.textContent=en?'Manage grades and custom assessment rules in the course page. The chart uses the current rules.':'Gestionează notele și regulile personalizate din pagina materiei. Graficul folosește regulile actuale.';
+    const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent=en?'Open gradebook':'Deschide catalogul';
+    b.addEventListener('click',async()=>{await openCourseDetail(course.id);window.OrbivyxCourseHub?.showGrades();});
+    card.append(message,b);list.append(card);return;
   }
 
-  renderGradesChart();
-
-  const list = document.getElementById("categories-list");
   if ((course.gradingCategories || []).length === 0) {
     list.innerHTML = `<div class="empty-state">${t("no_categories_yet")}</div>`;
     return;
@@ -5708,11 +5679,11 @@ function renderGradesBody() {
       return `<div class="category-card">
         <div class="category-card-head">
           <div class="category-card-title">
-            <strong>${cat.name}</strong>
+            <strong>${escapeHtml(cat.name)}</strong>
             <span>${cat.weight}%</span>
           </div>
           <div class="category-actions">
-            <button class="btn-icon" data-del-cat="${cat.id}" title="Delete">🗑</button>
+            <button class="btn-icon" data-del-cat="${escapeHtml(cat.id)}" title="Delete">🗑</button>
           </div>
         </div>
         ${catAvg !== null ? `<div class="category-avg">${t("weighted_average")}: <strong>${catAvg.toFixed(2)}</strong></div>` : ""}
@@ -5720,14 +5691,14 @@ function renderGradesBody() {
           ${catGrades
           .map(
             (g) => `<div class="grade-row">
-                <span>${g.label || "—"}</span>
+                <span>${escapeHtml(g.label || "—")}</span>
                 <span class="gr-value">${g.value}/${g.maxValue}</span>
-                <span class="gr-remove" data-del-grade="${g.id}">✕</span>
+                <span class="gr-remove" data-del-grade="${escapeHtml(g.id)}">✕</span>
               </div>`
           )
           .join("")}
         </div>
-        <button class="btn btn-secondary add-grade-inline-btn" data-add-grade="${cat.id}">${t("add_grade_btn")}</button>
+        <button class="btn btn-secondary add-grade-inline-btn" data-add-grade="${escapeHtml(cat.id)}">${t("add_grade_btn")}</button>
       </div>`;
     })
     .join("");
@@ -5837,16 +5808,23 @@ document
   });
 
 /* ================= SUMMARY (rezumat pe perioadă) ================= */
+let summaryRenderSequence = 0;
 async function renderSummaryTab() {
+  const requestVersion = ++summaryRenderSequence;
+  const ownerId = state.user?.id, ownerToken = token;
+  const current = () => requestVersion === summaryRenderSequence && !!ownerId &&
+    state.user?.id === ownerId && token === ownerToken;
+  if (!current()) return;
   const emptyState = document.getElementById("summary-empty-state");
   const body = document.getElementById("summary-body");
   let periods;
   try {
     periods = await api("GET", "/summary/periods");
   } catch (err) {
-    showToast(err.message);
+    if (current()) showToast(err.message);
     return;
   }
+  if (!current()) return;
 
   const withPeriod = periods.filter((p) => p.period && p.period !== "—");
   if (withPeriod.length === 0) {
@@ -5858,22 +5836,25 @@ async function renderSummaryTab() {
 
   body.innerHTML = withPeriod
     .map((p) => {
-      const avgText = p.overallAverage !== null ? p.overallAverage.toFixed(2) : t("no_average_yet");
+      const entries=p.courses.map(c=>({id:c.id,result:computeGradingResult(state.courses.find(x=>x.id===c.id)||{})}));
+      const available=entries.map(e=>e.result).filter(r=>r?.score!=null);
+      const normalizedAvg=available.length?available.reduce((sum,r)=>sum+10*r.score/r.scaleMax,0)/available.length:null;
+      const avgText=normalizedAvg===null?t("no_average_yet"):gradingDisplay(normalizedAvg)+' / 10';
       return `<div class="period-card">
         <div class="period-card-head">
-          <h3>${p.period}</h3>
+          <h3>${escapeHtml(p.period)}</h3>
           <div>
-            <span class="muted">${t("overall_average_label")}: </span>
+            <span class="muted">${t("overall_average_label")} (${window.currentLang==="en"?"normalized":"normalizată"}): </span>
             <span class="period-overall-avg">${avgText}</span>
           </div>
         </div>
         <div class="muted" style="margin-bottom:10px">${p.courses.length} ${t("courses_in_period")}</div>
         ${p.courses
           .map(
-            (c) => `<div class="period-course-row">
-              <div class="pcr-name"><span class="pcr-dot" style="background:${c.color}"></span>${c.name}</div>
-              <div class="${c.average !== null ? "pcr-avg" : "pcr-avg no-avg"}">${c.average !== null ? c.average.toFixed(2) : t("no_average_yet")}</div>
-            </div>`
+            (c) => {
+              const r=entries.find(x=>x.id===c.id)?.result;
+              return `<div class="period-course-row"><div class="pcr-name"><span class="pcr-dot" style="background:${escapeHtml(c.color)}"></span>${escapeHtml(c.name)}</div><div class="${r?.score!=null?'pcr-avg':'pcr-avg no-avg'}">${r?.score!=null?gradingDisplay(r.score)+' / '+gradingDisplay(r.scaleMax,6):t("no_average_yet")}</div></div>`;
+            }
           )
           .join("")}
       </div>`;

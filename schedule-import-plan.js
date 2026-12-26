@@ -76,6 +76,7 @@ const overlap = (a,b) => a.day===b.day && a.startTime<b.endTime && b.startTime<a
 
 function buildImportPlan(snapshot,recipient,rawOptions) {
   const options = normalizeOptions(rawOptions);
+  const version = snapshot.schemaVersion===2?2:PLAN_VERSION;
   if (!recipient || !Array.isArray(recipient.courses) || !Array.isArray(recipient.entries) || !Array.isArray(recipient.rules))
     fail("invalid_recipient_data","Datele destinatarului nu sunt disponibile.",409);
   if (recipient.courses.length>1000 || recipient.entries.length>5000 || recipient.rules.length>5000)
@@ -111,8 +112,9 @@ function buildImportPlan(snapshot,recipient,rawOptions) {
     const targetKey=action==="create"?"new:"+c.ref:action==="reuse"?"existing:"+target.id:null;
     const canGrade=options.grading && action!=="skip" &&
       (action==="create" || (target.category_count===0 && target.grade_count===0 && target.has_grading_policy!==true));
-    const gradingCategories=canGrade?c.gradingCategories.map(g=>({name:g.name,weight:g.weight})):[];
-    const gradingPreserved=options.grading && action==="reuse" && !canGrade && c.gradingCategories.length>0;
+    const gradingCategories=canGrade?c.gradingCategories.map(g=>({...(version===2?{ref:g.ref}:{}),name:g.name,weight:g.weight})):[];
+    const gradingPolicy=version===2 && canGrade ? c.gradingPolicy ?? null : null;
+    const gradingPreserved=options.grading && action==="reuse" && !canGrade && (c.gradingCategories.length>0 || c.gradingPolicy!=null);
     const existingTypes=ruleTypes.get(target?.id)||new Set();
     const attendanceRules=options.attendance && action!=="skip" ?
       c.attendanceRules.filter(r=>!existingTypes.has(normalizeType(r.activityType))).map(r=>({...r})):[];
@@ -122,7 +124,7 @@ function buildImportPlan(snapshot,recipient,rawOptions) {
     const plan={
       ref:c.ref,name:c.name,period:c.period,action,reason,targetCourseId:target?.id||null,
       createData:action==="create"?{name:c.name,period:c.period,color:c.color,professor:options.details?c.professor:""}:null,
-      gradingCategories,gradingPreserved,attendanceRules,rulesPreserved
+      gradingCategories,...(version===2?{gradingPolicy}:{}),gradingPreserved,attendanceRules,rulesPreserved
     };
     byRef.set(c.ref,{plan,targetKey});
     return plan;
@@ -178,12 +180,13 @@ function buildImportPlan(snapshot,recipient,rawOptions) {
     parityWarnings:entries.filter(e=>e.warnings.includes("parity_anchor_missing")).length,
     parityConverted:entries.filter(e=>e.warnings.includes("parity_converted")).length,
     gradingCategoriesToCreate:courses.reduce((n,c)=>n+c.gradingCategories.length,0),
+    ...(version===2?{gradingPoliciesToCreate:courses.filter(c=>c.gradingPolicy!=null).length}:{}),
     gradingConfigurationsPreserved:courses.filter(c=>c.gradingPreserved).length,
     attendanceRulesToCreate:courses.reduce((n,c)=>n+c.attendanceRules.length,0),
     attendanceRulesPreserved:courses.reduce((n,c)=>n+c.rulesPreserved,0)
   };
-  return {version:PLAN_VERSION,options,courses,entries,summary,
-    hasChanges:summary.coursesToCreate+summary.entriesToCreate+summary.gradingCategoriesToCreate+summary.attendanceRulesToCreate>0};
+  return {version,options,courses,entries,summary,
+    hasChanges:summary.coursesToCreate+summary.entriesToCreate+summary.gradingCategoriesToCreate+(summary.gradingPoliciesToCreate||0)+summary.attendanceRulesToCreate>0};
 }
 
 async function readRecipient(executor,userId) {

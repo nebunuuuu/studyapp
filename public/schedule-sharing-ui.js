@@ -5,7 +5,8 @@
   const page=document.getElementById("tab-schedule");
   const heading=page?.querySelector(".schedule-timeline-heading") || edit?.parentElement;
   if(!edit || !heading)return;
-  const T=(key,vars)=>t("sharing_"+key,vars);
+  const tr=(ro,en)=>document.documentElement.lang==="en"?en:ro;
+  const T=(key,vars)=>key==="new_policies"?tr("Sisteme de evaluare","Grading setups"):t("sharing_"+key,vars);
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const paths={share:"M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7",download:"M12 3v13m-5-5 5 5 5-5M5 19v2h14v-2",close:"m6 6 12 12M18 6 6 18",arrow:"m9 18 6-6-6-6",back:"m15 18-6-6 6-6",check:"m5 12 4 4L19 6",copy:"M8 8h12v12H8zM16 8V4H4v12h4",lock:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3",calendar:"M4 6h16v15H4zM8 3v6m8-6v6M4 11h16",warning:"M12 3 2 21h20L12 3zm0 6v5m0 3v1"};
   const icon=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
@@ -29,9 +30,9 @@
   const dlg=document.createElement("dialog");dlg.id="orbivyx-sharing-dialog";dlg.className="osh-dialog";dlg.setAttribute("aria-labelledby","osh-title");
   document.body.append(dlg);
   const defaults=()=>({courses:true,schedule:true,details:true,grading:true,attendance:true,allowOverlaps:false,keepUnknownParity:false});
-  let userId=null,tab="send",stage="code",busy=false,error="",notice="",courses=[],shares=[],selected=new Set(),label="",generated=null,code="",preview=null,options=defaults(),prepared=null,result=null,refreshFailed=false,pending=null,ownerLoaded=false,advanced=false;
+  let userId=null,ownerToken=null,tab="send",stage="code",busy=false,error="",notice="",courses=[],shares=[],selected=new Set(),label="",generated=null,code="",preview=null,options=defaults(),prepared=null,result=null,refreshFailed=false,pending=null,ownerLoaded=false,advanced=false;
   const pendingKey=()=> "orbivyx.scheduleImport.pending."+userId;
-  const active=()=>dlg.open && !!userId && state.user?.id===userId;
+  const active=()=>dlg.open && !!userId && state.user?.id===userId && token===ownerToken;
   function getPending(){
     try{const p=JSON.parse(sessionStorage.getItem(pendingKey())||"null");return p?.owner===userId && p?.body?.requestId && p.body?.code ? p.body:null;}catch{return null;}
   }
@@ -43,6 +44,7 @@
     if(["share_lookup_limit"].includes(c))return T("rate");
     if(["share_limit"].includes(c))return T("share_limit");
     if(["share_unavailable","share_not_found","share_course_not_found"].includes(c))return T("unavailable");
+    if(c==="invalid_grading_share")return tr("Verifică sistemul de evaluare al materiilor selectate.","Check the selected subjects’ grading setups.");
     if(["invalid_share_config","invalid_import_request","invalid_import_options"].includes(c))return T("invalid");
     if(["import_plan_changed","import_concurrent_change","import_request_reused"].includes(c))return T("changed");
     if(c==="recipient_limit")return T("recipient_limit");
@@ -100,8 +102,33 @@
       return `<div class="osh-dock">${security()}<button type="button" data-action="generate" class="osh-btn osh-primary osh-wide" ${busy||!selected.size?'disabled':''}>${icon("share")}${esc(T("generate"))}</button></div>`;
     return "";
   }
+  function gradingLine(c){
+    const p=c.gradingPolicy;
+    if(!p)return "";
+    const n=v=>Number(v).toLocaleString(document.documentElement.lang==="en"?"en-GB":"ro-RO",{maximumFractionDigits:8});
+    const label={weighted:tr("Ponderi","Weighted"),average:tr("Medie","Average"),points:tr("Puncte","Points")}[p.mode];
+    return [label,"/"+n(p.scaleMax),p.mode==="points"?n(p.pointsTarget)+" "+tr("pct. total","total pts"):"",
+      p.passMark!=null?tr("Promovare","Pass")+" "+n(p.passMark):"",
+      p.minimums?.length?tr("Praguri","Thresholds")+" "+p.minimums.length:"",
+      p.bonus?.categoryIds?.length?tr("Bonus","Bonus")+" +"+n(p.bonus.maxExtra):""].filter(Boolean).join(" · ");
+  }
+  function courseMeta(c,reason=""){
+    const details=[c.period,reason,c.gradingPreserved?tr("Evaluarea ta rămâne neschimbată","Your grading stays unchanged"):gradingLine(c)].filter(Boolean);
+    const p=c.gradingPolicy;
+    const bonus=new Set(p?.bonus?.categoryIds||[]);
+    const minimums=new Map((p?.minimums||[]).map(m=>[m.categoryId,m.minPercent]));
+    const categories=p?(c.gradingCategories||[]).map(g=>{
+      const parts=[g.name];
+      if(bonus.has(g.ref))parts.push(tr("bonus","bonus"));
+      else if(p.mode==="weighted")parts.push(g.weight+"%");
+      if(minimums.has(g.ref))parts.push(tr("min.","min.")+" "+minimums.get(g.ref)+"%");
+      return parts.join(" ");
+    }):[];
+    return details.map(esc).join(" · ")+(categories.length?"<br>"+categories.map(esc).join(" · "):"");
+  }
   function planStats(s,final=false){
-    return '<div class="osh-stats">'+stat(final?s.coursesCreated:s.coursesToCreate,"new_courses")+stat(final?s.entriesCreated:s.entriesToCreate,"new_entries")+stat(final?s.coursesReused:s.coursesToReuse,"reused_courses")+stat(final?s.gradingCategoriesCreated:s.gradingCategoriesToCreate,"new_grading")+stat(final?s.attendanceRulesCreated:s.attendanceRulesToCreate,"new_rules")+'</div>';
+    const policies=final?s.gradingPoliciesCreated:s.gradingPoliciesToCreate;
+    return '<div class="osh-stats">'+(policies>0?stat(policies,"new_policies"):"")+stat(final?s.coursesCreated:s.coursesToCreate,"new_courses")+stat(final?s.entriesCreated:s.entriesToCreate,"new_entries")+stat(final?s.coursesReused:s.coursesToReuse,"reused_courses")+stat(final?s.gradingCategoriesCreated:s.gradingCategoriesToCreate,"new_grading")+stat(final?s.attendanceRulesCreated:s.attendanceRulesToCreate,"new_rules")+'</div>';
   }
   function activityLine(e){
     const type=["curs","lab","seminar","proiect","ora"].includes(e.type)?T("type_"+e.type):e.type;
@@ -114,7 +141,7 @@
     const reason=k=>k&&["ambiguous_course","course_creation_disabled","course_unavailable","schedule_disabled","parity_anchor_missing","duplicate_entry","schedule_overlap"].includes(k)?T("reason_"+k):"";
     const warning=k=>["different_room_preserved","parity_anchor_missing","parity_converted"].includes(k)?T("warning_"+k):k==="schedule_overlap"?T("reason_schedule_overlap"):"";
     const line=(name,meta,a)=>'<div class="osh-detail-row"><div><b>'+esc(name)+'</b>'+(meta?'<small>'+meta+'</small>':'')+'</div><span class="osh-action-'+a+'">'+esc(T(labels[a]||"action_skip"))+'</span></div>';
-    return '<details class="osh-details"><summary>'+esc(T("review_details"))+'</summary><div class="osh-detail-list">'+plan.courses.map(c=>line(c.name,[c.period,reason(c.reason)].filter(Boolean).map(esc).join(" · "),c.action)).join("")+plan.entries.map(e=>line(e.name,activityLine({...e,parity:e.parity||e.sourceParity})+(reason(e.reason)?'<br>'+esc(reason(e.reason)):'')+(e.warnings?.length?'<br>'+e.warnings.map(warning).filter(Boolean).map(esc).join(" · "):''),e.action)).join("")+'</div></details>';
+    return '<details class="osh-details"><summary>'+esc(T("review_details"))+'</summary><div class="osh-detail-list">'+plan.courses.map(c=>line(c.name,courseMeta(c,reason(c.reason)),c.action)).join("")+plan.entries.map(e=>line(e.name,activityLine({...e,parity:e.parity||e.sourceParity})+(reason(e.reason)?'<br>'+esc(reason(e.reason)):'')+(e.warnings?.length?'<br>'+e.warnings.map(warning).filter(Boolean).map(esc).join(" · "):''),e.action)).join("")+'</div></details>';
   }
   function reviewWarnings(s){
     const nums=[["duplicateEntries","duplicates"],["overlapEntries","overlaps"],["parityWarnings","parity_warning"],["parityConverted","parity_converted"],["coursesSkipped","skipped_courses"],["entriesSkipped","skipped_entries"],["gradingConfigurationsPreserved","grading_preserved"],["attendanceRulesPreserved","rules_preserved"]];
@@ -122,14 +149,14 @@
   }
   function recipientPanel(){
     if(pending)return '<section class="osh-panel">'+icon("warning")+'<p>'+esc(T("pending"))+'</p>'+action("retry-import",T("retry_import"),"osh-primary osh-wide")+'</section>';
-    if(stage==="success"&&result)return '<section class="osh-code-card"><div class="osh-feature-icon">'+icon("check")+'</div><h3>'+esc(T("success"))+'</h3><p>'+esc(T("success_hint"))+'</p>'+planStats(result.counts,true)+(refreshFailed?'<p>'+esc(T("refresh"))+'</p>':'')+action("close",T("done"),"osh-primary osh-wide")+'</section>';
+    if(stage==="success"&&result)return '<section class="osh-code-card"><div class="osh-feature-icon">'+icon("check")+'</div><h3>'+esc(T("success"))+'</h3><p>'+esc(T("success_hint"))+'</p>'+planStats(result.counts,true)+(refreshFailed?'<p>'+esc(tr("Orarul a fost importat. Actualizează lista dacă nu vezi modificările.","Schedule imported. Refresh the list if changes are missing."))+'</p>'+action("retry-refresh",tr("Actualizează lista","Refresh list"),"osh-secondary osh-wide"):'')+action("close",T("done"),"osh-primary osh-wide")+'</section>';
     if(stage==="review"&&prepared){
       const p=prepared.plan,s=p.summary;
       return '<section class="osh-panel"><h3>'+esc(T("review_title"))+'</h3>'+planStats(s)+reviewWarnings(s)+planDetails(p)+(!p.hasChanges?'<div class="osh-empty">'+esc(T("no_changes"))+'</div>':'')+'<div class="osh-inline-actions">'+action("back",T("back"),"osh-secondary","back")+(p.hasChanges?action("confirm",T("confirm"),"osh-primary","check"):"")+'</div></section>';
     }
     if(stage==="options"&&preview){
       const snap=preview.snapshot;
-      return '<section class="osh-preview"><div class="osh-feature-icon">'+icon("calendar")+'</div><div><h3>'+esc(preview.share.label||T("untitled"))+'</h3><small>'+esc(T("expiry",{date:date(preview.share.expiresAt)}))+'</small></div>'+action("change-code",T("change_code"),"osh-text-btn")+'<div class="osh-stats">'+stat(snap.courses.length,"count_courses")+stat(snap.entries.length,"count_entries")+'</div><details class="osh-details"><summary>'+esc(T("review_details"))+'</summary><div class="osh-detail-list">'+snap.courses.map(c=>'<div class="osh-detail-row"><div><b>'+esc(c.name)+'</b><small>'+esc(c.period||"")+'</small></div></div>').join("")+snap.entries.map(e=>'<div class="osh-detail-row"><div><b>'+esc(snap.courses.find(c=>c.ref===e.courseRef)?.name||e.title)+'</b><small>'+activityLine(e)+'</small></div></div>').join("")+'</div></details></section><section class="osh-panel"><h3>'+esc(T("options"))+'</h3><div class="osh-options">'+check("courses","opt_courses","opt_courses_hint")+check("schedule","opt_schedule")+check("grading","opt_grading")+check("attendance","opt_attendance")+check("details","opt_details")+'</div><details class="osh-details" data-advanced '+(advanced?'open':'')+'><summary>'+esc(T("advanced"))+'</summary><div class="osh-options">'+check("allowOverlaps","allow_overlaps","",!options.schedule)+check("keepUnknownParity","keep","",!options.schedule)+'</div></details>'+security("private_in")+'<button type="button" data-action="review" class="osh-btn osh-primary osh-wide" '+(busy||!["courses","schedule","grading","attendance"].some(k=>options[k])?'disabled':'')+'>'+esc(T("review"))+icon("arrow")+'</button></section>';
+      return '<section class="osh-preview"><div class="osh-feature-icon">'+icon("calendar")+'</div><div><h3>'+esc(preview.share.label||T("untitled"))+'</h3><small>'+esc(T("expiry",{date:date(preview.share.expiresAt)}))+'</small></div>'+action("change-code",T("change_code"),"osh-text-btn")+'<div class="osh-stats">'+stat(snap.courses.length,"count_courses")+stat(snap.entries.length,"count_entries")+(snap.courses.some(c=>c.gradingPolicy)?stat(snap.courses.filter(c=>c.gradingPolicy).length,"new_policies"):"")+'</div><details class="osh-details"><summary>'+esc(T("review_details"))+'</summary><div class="osh-detail-list">'+snap.courses.map(c=>'<div class="osh-detail-row"><div><b>'+esc(c.name)+'</b><small>'+courseMeta(c)+'</small></div></div>').join("")+snap.entries.map(e=>'<div class="osh-detail-row"><div><b>'+esc(snap.courses.find(c=>c.ref===e.courseRef)?.name||e.title)+'</b><small>'+activityLine(e)+'</small></div></div>').join("")+'</div></details></section><section class="osh-panel"><h3>'+esc(T("options"))+'</h3><div class="osh-options">'+check("courses","opt_courses","opt_courses_hint")+check("schedule","opt_schedule")+check("grading","opt_grading")+check("attendance","opt_attendance")+check("details","opt_details")+'</div><details class="osh-details" data-advanced '+(advanced?'open':'')+'><summary>'+esc(T("advanced"))+'</summary><div class="osh-options">'+check("allowOverlaps","allow_overlaps","",!options.schedule)+check("keepUnknownParity","keep","",!options.schedule)+'</div></details>'+security("private_in")+'<button type="button" data-action="review" class="osh-btn osh-primary osh-wide" '+(busy||!["courses","schedule","grading","attendance"].some(k=>options[k])?'disabled':'')+'>'+esc(T("review"))+icon("arrow")+'</button></section>';
     }
     return '<section class="osh-panel osh-enter"><div class="osh-feature-icon">'+icon("download")+'</div><h3>'+esc(T("receive_code"))+'</h3><p>'+esc(T("paste_hint"))+'</p><div class="osh-paste"><input data-code class="osh-code-input" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="'+esc(T("enter_code"))+'" placeholder="ORB-XXXX-XXXX-XXXX" value="'+esc(code)+'" '+(busy?'disabled':'')+'>'+(navigator.clipboard?.readText?action("paste",T("paste"),"osh-text-btn"):"")+'</div><button type="button" data-action="preview" class="osh-btn osh-primary osh-wide" '+(busy||!code.trim()?'disabled':'')+'>'+esc(T("preview"))+icon("arrow")+'</button></section>';
   }
@@ -150,7 +177,7 @@
     busy=true;error="";notice="";render();
     const captured=userId;
     try{await fn();}catch(e){if(active()&&userId===captured)error=message(e);}
-    finally{busy=false;if(active()&&userId===captured)render();else if(dlg.open)close();}
+    finally{busy=false;if(active()&&userId===captured)render();else close();}
   }
   async function loadOwner(){
     const [cs,ss]=await Promise.all([api("GET","/courses"),api("GET","/schedule/shares")]);
@@ -191,14 +218,21 @@
     if(!active())return;
     if(!r.result?.counts)throw new Error("Invalid response");
     clearPending();result=r.result;stage="success";prepared=null;preview=null;code="";refreshFailed=false;
+    await refreshImportedData();
+  }
+  // An import that committed must never be resubmitted just to refresh the UI.
+  async function refreshImportedData(){
     try{
       const [cs,es]=await Promise.all([api("GET","/courses"),api("GET","/schedule")]);
       if(!active())return;
       if(!Array.isArray(cs)||!Array.isArray(es))throw new Error("Invalid response");
       state.courses=cs;state.scheduleEntries=es;renderAll();
-    }catch{refreshFailed=true;}
+      window.invalidateHomeAttendance?.();
+      refreshFailed=false;
+    }catch{if(active())refreshFailed=true;}
   }
-  function close(){if(busy)return;dlg.close();generated=null;code="";preview=null;prepared=null;result=null;label="";courses=[];shares=[];selected.clear();userId=null;pending=null;dlg.innerHTML="";trigger.focus();}
+  function close(){if(busy)return;dlg.close();generated=null;code="";preview=null;prepared=null;result=null;label="";courses=[];shares=[];selected.clear();userId=null;ownerToken=null;pending=null;dlg.innerHTML="";trigger.focus();}
+  window.OrbivyxCloseScheduleSharing=()=>{if(dlg.open){if(busy){dlg.close();dlg.innerHTML="";}else close();}};
   dlg.addEventListener("cancel",e=>{e.preventDefault();close();});
   dlg.addEventListener("toggle",e=>{
     if(e.target.matches("[data-name-fold]"))nameOpen=e.target.open;
@@ -266,11 +300,12 @@
       case "confirm":
         if(prepared?.plan?.hasChanges)run(()=>execute({code:code.trim(),options:prepared.plan.options,planFingerprint:prepared.planFingerprint,requestId:crypto.randomUUID(),confirm:true}));break;
       case "retry-import":run(()=>execute(pending));break;
+      case "retry-refresh":if(stage==="success"&&result)run(refreshImportedData);break;
     }
   });
   trigger.addEventListener("click",()=>{
     if(!state.user?.id||dlg.open||busy)return;
-    search=screen="";historyOpen=nameOpen=false;userId=state.user.id;tab="send";stage="code";options=defaults();advanced=false;error=notice="";ownerLoaded=false;pending=getPending();
+    search=screen="";historyOpen=nameOpen=false;userId=state.user.id;ownerToken=token;tab="send";stage="code";options=defaults();advanced=false;error=notice="";ownerLoaded=false;pending=getPending();
     if(pending)tab="receive";
     render();dlg.showModal();if(tab==="send")run(loadOwner);
   });

@@ -23,15 +23,17 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="shop.css">
-  <link rel="stylesheet" href="smart-schedule.css">
-  <link rel="stylesheet" href="attendance-v2.css">
-  <link rel="stylesheet" href="course-hub.css">
+  <link rel="stylesheet" href="style.css?v=campus-30.6">
+  <link rel="stylesheet" href="themes.css?v=campus-30.6">
+  <link rel="stylesheet" href="shop.css?v=campus-30.6">
+  <link rel="stylesheet" href="smart-schedule.css?v=campus-30.6">
+  <link rel="stylesheet" href="attendance-v2.css?v=campus-30.6">
+  <link rel="stylesheet" href="course-hub.css?v=campus-30.6">
+  <link rel="stylesheet" href="grade-planner.css?v=campus-30.6">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/pwa-install.js" defer></script>
-  <link rel="stylesheet" href="schedule-sharing-ui.css">
+  <script src="/pwa-install.js?v=campus-30.6" defer></script>
+  <link rel="stylesheet" href="schedule-sharing-ui.css?v=campus-30.6">
+  <link rel="stylesheet" href="campus-release.css?v=campus-30.6">
 </head>
 
 <body>
@@ -433,11 +435,16 @@
             <h2 class="page-title" data-i18n="nav_grades"></h2>
             <select id="grades-course-select" class="grades-course-select"></select>
           </div>
+          <nav id="grades-workspace-nav" class="gwp-navigation" aria-label="Note" hidden>
+            <button type="button" data-gwp-view="catalog" aria-pressed="true"></button>
+            <button type="button" data-gwp-view="planner" aria-pressed="false"></button>
+          </nav>
+          <section id="orbivyx-grade-planner" class="gwp-workspace" hidden></section>
           <div id="grades-empty-state" class="empty-state hidden" data-i18n="empty_no_courses_full"></div>
           <div id="grades-body" class="hidden">
             <div class="card grades-summary-card">
               <div class="grades-summary-left">
-                <span class="muted" data-i18n="weighted_average"></span>
+                <span class="muted" id="grades-average-label"></span>
                 <div class="grades-average" id="grades-average">—</div>
               </div>
               <div class="grades-summary-right" id="grades-weight-warning"></div>
@@ -1644,7 +1651,7 @@
       </div>
       <div id="flashcard-decks-list" class="flashcard-decks-list"></div>
 </section>
-<section class="ch-panel" id="ch-settings" role="tabpanel" aria-labelledby="ch-tab-settings" hidden><h4 data-ch-ro="Informații generale" data-ch-en="General information"></h4><label class="color-label" for="course-detail-period" data-i18n="period_label"></label><select id="course-detail-period"></select><button type="button" class="ch-row" data-ch-action="schedule"><strong data-ch-ro="Activități și orar" data-ch-en="Activities and schedule"></strong><small data-ch-ro="Deschide editorul de orar" data-ch-en="Open schedule editor"></small></button><button type="button" class="ch-row" data-ch-action="grades"><strong data-ch-ro="Sistem de evaluare" data-ch-en="Grading system"></strong><small data-ch-ro="Configurează ponderile existente" data-ch-en="Configure existing weights"></small></button><button type="button" class="ch-row" data-ch-go="attendance"><strong data-ch-ro="Reguli de prezență" data-ch-en="Attendance rules"></strong><small data-ch-ro="Configurează din cardurile activităților" data-ch-en="Configure from activity cards"></small></button><button type="button" class="btn btn-danger" id="delete-course-btn" data-i18n="delete_course_btn"></button></section>
+<section class="ch-panel" id="ch-settings" role="tabpanel" aria-labelledby="ch-tab-settings" hidden><h4 data-ch-ro="Informații generale" data-ch-en="General information"></h4><label class="color-label" for="course-detail-period" data-i18n="period_label"></label><select id="course-detail-period"></select><button type="button" class="ch-row" data-ch-action="schedule"><strong data-ch-ro="Activități și orar" data-ch-en="Activities and schedule"></strong><small data-ch-ro="Deschide editorul de orar" data-ch-en="Open schedule editor"></small></button><button type="button" class="ch-row" data-ch-action="grades"><strong data-ch-ro="Sistem de evaluare" data-ch-en="Grading system"></strong><small data-ch-ro="Metodă, scară, categorii și praguri" data-ch-en="Method, scale, categories and thresholds"></small></button><button type="button" class="ch-row" data-ch-go="attendance"><strong data-ch-ro="Reguli de prezență" data-ch-en="Attendance rules"></strong><small data-ch-ro="Configurează din cardurile activităților" data-ch-en="Configure from activity cards"></small></button><button type="button" class="btn btn-danger" id="delete-course-btn" data-i18n="delete_course_btn"></button></section>
 </div><div class="ch-legacy-pdf" hidden>      <div class="pdf-import">
         <label class="btn btn-secondary btn-block" for="pdf-input" data-i18n="import_pdf_btn"></label>
         <input type="file" id="pdf-input" accept="application/pdf" hidden>
@@ -2106,7 +2113,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="i18n.js"></script>
+  <script src="i18n.js?v=campus-30.6"></script>
   <script
   src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
   referrerpolicy="no-referrer"
@@ -2118,13 +2125,17 @@
   onload="console.log('[OpenCV] Script încărcat; cv:', typeof window.cv)"
   onerror="console.error('[OpenCV] Încărcarea scriptului a eșuat.')"
 ></script>
-  <script src="themes.js"></script>
-  <script src="app.js"></script>
-  <script src="ui-rebuild.js"></script>
-  <script src="smart-schedule.js"></script>
-  <script src="schedule-sharing-ui.js"></script> 
-  <script src="attendance-v2.js"></script>
-  <script src="course-hub.js"></script>
+  <script src="themes.js?v=campus-30.6"></script>
+  <script src="grading-engine.js?v=campus-30.6"></script>
+  <script src="app.js?v=campus-30.6"></script>
+  <script src="ui-rebuild.js?v=campus-30.6"></script>
+  <script src="smart-schedule.js?v=campus-30.6"></script>
+  <script src="schedule-sharing-ui.js?v=campus-30.6"></script> 
+  <script src="attendance-v2.js?v=campus-30.6"></script>
+  <script src="grade-planner.js?v=campus-30.6"></script>
+  <script src="grade-planner-ui.js?v=campus-30.6"></script>
+  <script src="course-hub.js?v=campus-30.6"></script>
+  <script src="campus-release.js?v=campus-30.6"></script>
   <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
 
   <div class="pwa-dialog-handle"></div>

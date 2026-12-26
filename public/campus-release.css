@@ -1,0 +1,22 @@
+/* Small update notice, matching the active Orbivyx theme. */
+#orbivyx-release-notice[hidden] {display:none!important;}
+#orbivyx-release-notice {
+  position:fixed; z-index:90; display:flex; align-items:center; gap:10px;
+  top:calc(env(safe-area-inset-top,0px) + 12px); right:calc(env(safe-area-inset-right,0px) + 12px);
+  width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box;
+  padding:10px 12px; border:1px solid var(--border,#4c4967); border-radius:15px;
+  background:var(--surface,#211f2d); color:var(--text,#f5f4fa);
+  box-shadow:0 6px 26px rgba(0,0,0,.24); font:inherit; font-size:13px;
+}
+#orbivyx-release-notice .orn-title {font-weight:600; min-width:0; line-height:1.4;}
+#orbivyx-release-notice button {
+  flex-shrink:0; min-height:44px; padding:7px 12px; border-radius:10px;
+  font:inherit; font-weight:600; cursor:pointer; color:var(--text,#f5f4fa);
+  border:1px solid var(--border,#4c4967); background:var(--bg-soft,#2c293a);
+}
+#orbivyx-release-notice .orn-reload {border-color:var(--primary,#8b7bff);}
+#orbivyx-release-notice .orn-dismiss {min-width:44px;padding:4px;font-size:21px;line-height:1;background:transparent;border-color:transparent;}
+@media (max-width:480px) {
+  #orbivyx-release-notice {left:12px;right:12px;width:auto;gap:6px;max-width:none;padding:8px;}
+  #orbivyx-release-notice .orn-title {flex:1;}
+}

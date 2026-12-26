@@ -144,7 +144,11 @@
   setupToggle.setAttribute('aria-controls', setup.id);
   setupToggle.setAttribute('aria-expanded', 'false');
   setupToggle.after(setup);
-  oldCatalogLink.replaceWith(gradeSummary, gradeList);
+  const mainSettings = Array.from(settingsPanel.children).filter(el=>el!==setup);
+  mainSettings.forEach(el=>el.classList.add('ug-main-settings'));
+  const plannerEntry=document.createElement('button');
+  plannerEntry.type='button';plannerEntry.className='gp-entry';
+  oldCatalogLink.replaceWith(plannerEntry,gradeSummary,gradeList);
   let setupExpanded = false;
   let expandedCategories = new Set();
   let gradeViewVersion = 0;
@@ -153,14 +157,14 @@
   const escapeGrade = v => String(v ?? '').replace(/[&<>"']/g, ch =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[ch]);
   const gradeNum = n => Number(n).toLocaleString(tr('ro-RO','en-GB'), {
-    maximumFractionDigits: 2
+    maximumFractionDigits: 6
   });
   const gradeAverage = n => n == null ? '—' :
     Number(n).toLocaleString(tr('ro-RO','en-GB'), {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });
   const weightTotal = (c, exceptId) => (c.gradingCategories || [])
-    .filter(x => x.id !== exceptId)
+    .filter(x => x.id !== exceptId && !isBonus(c,x.id))
     .reduce((sum, x) => sum + Number(x.weight || 0), 0);
   const scopeFor = c => ({ id: c.id, user: state.user?.id, token });
   const scopeKey = s => JSON.stringify([s.user, s.token, s.id]);
@@ -174,7 +178,7 @@
   function setGradeBusy(c) {
     const busy = isGradeBusy(c);
     for (const root of [gradeSummary, gradeList, setup]) {
-      root.querySelectorAll('button, input').forEach(el => { el.disabled = busy; });
+      root.querySelectorAll('button, input, select').forEach(el => { el.disabled = busy; });
       root.setAttribute('aria-busy', String(busy));
     }
   }
@@ -187,36 +191,289 @@
       ${id ? `data-chg-id="${escapeGrade(id)}"` : ''}>${escapeGrade(text)}</button>`;
   }
 
+  // 30.3.3 — the saved policy is authoritative; a draft never mutates course state.
+  let policyDraft = null;
+  let policyDirty = false;
+  let policyMessage = '';
+  function clearPolicyDraft() {
+    policyDraft = null;
+    policyDirty = false;
+    policyMessage = '';
+    pendingCategoryAction = null;
+  }
+  const modes = ['weighted','average','points'];
+  function modeLabel(mode) {
+    return mode === 'weighted' ? tr('Medie ponderată','Weighted average') : mode === 'average' ? tr('Medie aritmetică','Arithmetic average') : tr('Punctaj acumulat','Accumulated points');
+  }
+  function policyOf(c) {
+    const engine=window.OrbivyxGrading;
+    try { return engine.normalizePolicy(c.gradingPolicy??null,c.gradingCategories||[])||engine.defaultPolicy(); }
+    catch { return engine?.defaultPolicy() || {mode:'weighted',scaleMax:10,pointsTarget:null,passMark:null,minimums:[],bonus:{categoryIds:[],maxExtra:0}}; }
+  }
+  const isBonus = (c,id) => policyOf(c).bonus.categoryIds.includes(id);
+  function categoryWeightLimit(c,cat) {
+    const p = policyOf(c);
+    if(p.mode !== 'weighted' || (cat && isBonus(c,cat.id))) return 100;
+    return Math.max(0,100-weightTotal(c,cat?.id));
+  }
+  function makePolicyDraft(c) {
+    const p = policyOf(c);
+    return {mode:p.mode, scale:String(p.scaleMax), target:String(p.pointsTarget ?? ''), pass:String(p.passMark ?? ''),
+      cap:String(p.bonus.maxExtra || ''), rows:(c.gradingCategories || []).map(cat=>({id:cat.id, weight:String(cat.weight ?? 0),
+        bonus:p.bonus.categoryIds.includes(cat.id), minimum:String(p.minimums.find(m=>m.categoryId===cat.id)?.minPercent ?? '')}))};
+  }
+  const escaped = escapeGrade;
+  function inputNumber(name,value,min,max, extra='') {
+    return `<input name="${name}" type="number" inputmode="decimal" step="any" min="${min}" max="${max}" value="${escaped(value)}" ${extra}>`;
+  }
+  // 30.3.4: simple editor; advanced rules stay collapsed unless requested.
+  let advancedOpen = false;
+  let pendingCategoryAction = null;
+  let categoryEditorOpen = false;
+  let editorIntent = 0;
+  function gradingMethodShort(k) {
+    return k==='weighted'?tr('Ponderi','Weights'):k==='average'?tr('Medie','Average'):tr('Puncte','Points');
+  }
+  function gradingMethodExample(k) {
+    return k==='weighted'?tr('Laborator 40% + examen 60%.','Lab 40% + exam 60%.'):
+      k==='average'?tr('Notele 8 și 10 → media 9.','Grades 8 and 10 → average 9.'):
+      tr('20 + 30 = 50 de puncte.','20 + 30 = 50 points.');
+  }
+  function renderPolicyForm(c) {
+    if(!policyDraft) policyDraft = makePolicyDraft(c);
+    const d = policyDraft, categories = c.gradingCategories || [];
+    const categoryName = row => categories.find(x=>x.id===row.id)?.name || '';
+    const nGrades = id => (c.grades||[]).filter(g=>g.categoryId===id).length;
+    return `<form class="chg-form ug-form ug-simple" data-ug-form data-chg-version="${gradeViewVersion}" novalidate>
+      <section class="ug-block">
+        <h4>${tr('Cum se calculează nota?', 'How is the grade calculated?')}</h4>
+        <div class="ug-methods" role="group" aria-label="${tr('Metodă de calcul','Calculation method')}">
+          ${modes.map(k=>`<label class="ug-method" title="${modeLabel(k)}"><input type="radio" name="mode" value="${k}" ${d.mode===k?'checked':''}><span>${gradingMethodShort(k)}</span></label>`).join('')}
+        </div>
+        <small class="ug-example" data-ug-example>${gradingMethodExample(d.mode)}</small>
+        <div class="ug-scale-fields">
+          <label>${tr('Nota maximă','Final maximum')}${inputNumber('scale',d.scale,1,1000000,'required')}</label>
+          <label data-ug-points>${tr('Total puncte posibile','Total possible points')}${inputNumber('target',d.target,0.000001,1000000,'placeholder="100"')}</label>
+        </div>
+      </section>
+      <section class="ug-block">
+        <div class="ug-heading"><h4>${tr('Categorii de note','Grade categories')}</h4>${gradeButton('add-category',tr('+ Adaugă','+ Add'),'','ug-small-action')}</div>
+        ${d.rows.length?`<div class="ug-categories">${d.rows.map((row,i)=>`<div class="ug-category" data-ug-row="${i}">
+          <div class="ug-cat-name"><strong>${escaped(categoryName(row))}</strong><small>${counts(nGrades(row.id),'notă','note','grade','grades')}</small></div>
+          <label class="ug-weight-input" data-ug-weight-field><span class="ug-sr-only">${tr('Pondere','Weight')} · ${escaped(categoryName(row))}</span>${inputNumber('weight'+i,row.weight,0,100)}<span aria-hidden="true">%</span></label>
+          <span class="ug-bonus-label" data-ug-bonus-label hidden>${tr('Bonus','Bonus')}</span>
+          ${gradeButton('edit-category',tr('Editează','Edit'),row.id,'ug-small-action')}
+        </div>`).join('')}</div>`:`<div class="ug-empty-cats"><span>${tr('Ex. examen, laborator, proiect.','e.g. exam, lab, project.')}</span></div>`}
+        <div class="ug-weight-meter" data-ug-weight-box>
+          <div class="ug-meter-head"><span data-ug-weight-hint>${tr('Pondere totală','Total weight')}</span><strong data-ug-weight></strong></div>
+          <div class="chg-progress" role="progressbar" aria-label="${tr('Pondere totală','Total weight')}" aria-valuemin="0" aria-valuemax="100" data-ug-meter><span></span></div>
+        </div>
+      </section>
+      <details class="ug-advanced" data-ug-advanced ${advancedOpen?'open':''}>
+        <summary><span>${tr('Praguri și bonusuri','Thresholds and bonuses')}</span><small data-ug-advanced-status></small><span class="ug-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="ug-advanced-body">
+          <label>${tr('Nota minimă de promovare','Minimum passing grade')}${inputNumber('pass',d.pass,0,1000000,`placeholder="${tr('Fără prag','No threshold')}"`)}</label>
+          ${d.rows.map((row,i)=>`<div class="ug-advanced-row" data-ug-advanced-row="${i}"><strong>${escaped(categoryName(row))}</strong>
+            <label data-ug-min-field>${tr('Minim (%)','Minimum (%)')}${inputNumber('min'+i,row.minimum,0,100,'placeholder="—"')}</label>
+            <label class="ug-check"><input type="checkbox" name="bonus${i}" ${row.bonus?'checked':''}> ${tr('Bonus','Bonus')}</label>
+          </div>`).join('')}
+          <label data-ug-cap>${tr('Bonus maxim la nota finală','Maximum bonus to final grade')}${inputNumber('cap',d.cap,0.000001,1000000,'placeholder="1"')}</label>
+          <div class="ug-rule-preview" data-ug-rule-preview hidden></div>
+          ${c.gradingPolicy?gradeButton('reset-policy',tr('Revino la sistemul implicit','Restore default'),'','ug-reset chg-link'):''}
+        </div>
+      </details>
+      <div class="ug-footer">
+        <p class="chg-error" data-ug-error role="alert" hidden></p>
+        <div class="ug-footer-main">
+          <div class="ug-live" aria-live="polite">
+            <small data-ug-preview-caption>${tr('Estimare cu regulile alese','Estimated grade with these rules')}</small>
+            <strong data-ug-preview>—</strong>
+          </div>
+          <button type="submit" class="chg-btn chg-primary ug-save" data-ug-save>${tr('Salvează','Save')}</button>
+        </div>
+        <div class="ug-footer-extra" data-ug-dirty hidden><span>${tr('Modificări nesalvate','Unsaved changes')}</span>${gradeButton('discard-policy',tr('Anulează','Discard'),'','chg-link')}</div>
+      </div>
+    </form>`;
+  }
+
+  function pullPolicyDraft(form) {
+    const d=policyDraft;
+    if(!d)return;
+    const e=form.elements;
+    Object.assign(d,{mode:e.mode.value,scale:e.scale.value,pass:e.pass.value,target:e.target.value,cap:e.cap.value});
+    d.rows.forEach((row,i)=>{
+      row.weight=e['weight'+i].value; row.bonus=e['bonus'+i].checked;
+      row.minimum=row.bonus?'':e['min'+i].value;
+      if(row.bonus)e['min'+i].value='';
+    });
+  }
+  function showPolicyStatus(form) {
+    const d=policyDraft;if(!d||!form)return;
+    const c=course();
+    form.querySelector('[data-ug-example]').textContent=gradingMethodExample(d.mode);
+    form.querySelector('[data-ug-points]').hidden=d.mode!=='points';
+    form.querySelector('[data-ug-cap]').hidden=!d.rows.some(r=>r.bonus);
+    const total=d.rows.filter(r=>!r.bonus).reduce((n,r)=>n+Number(r.weight||0),0);
+    const totalBadge=form.querySelector('[data-ug-weight]');
+    const meter=form.querySelector('[data-ug-meter]');
+    form.querySelector('[data-ug-weight-box]').hidden=d.mode!=='weighted'||!d.rows.length;
+    totalBadge.textContent=gradeNum(total)+' / 100%';
+    totalBadge.classList.toggle('chg-ok',Math.abs(total-100)<1e-8);
+    totalBadge.classList.toggle('ug-over',total>100+1e-8);
+    meter.setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,total))));
+    meter.querySelector('span').style.width=Math.max(0,Math.min(100,total))+'%';
+    meter.classList.toggle('ug-meter-over',total>100+1e-8);
+    form.querySelector('[data-ug-weight-hint]').textContent=total>100+1e-8
+      ?tr('Depășești 100%','Over 100%')
+      :Math.abs(total-100)<1e-8?tr('Ponderi complete','Weights complete'):tr('Mai ai','Remaining')+' '+gradeNum(Math.max(0,100-total))+'%';
+    d.rows.forEach((row,i)=>{
+      const el=form.querySelector(`[data-ug-row="${i}"]`);
+      el.querySelector('[data-ug-weight-field]').hidden=d.mode!=='weighted'||row.bonus;
+      el.querySelector('[data-ug-bonus-label]').hidden=!row.bonus;
+      const adv=form.querySelector(`[data-ug-advanced-row="${i}"]`);
+      adv.querySelector('[data-ug-min-field]').hidden=row.bonus;
+    });
+    const extraCount=(d.pass.trim()!==''?1:0)+d.rows.filter(r=>r.bonus||r.minimum.trim()!=='').length;
+    form.querySelector('[data-ug-advanced-status]').textContent=extraCount
+      ?counts(extraCount,'regulă','reguli','rule','rules'):tr('Opțional','Optional');
+    const error=form.querySelector('[data-ug-error]');error.hidden=!policyMessage;error.textContent=policyMessage;
+    form.querySelector('[data-ug-dirty]').hidden=!policyDirty;
+    // Local preview uses exactly the same engine as the existing backend.
+    let r=null;
+    try{if(c)r=policyCandidateUI(c).result;}catch{}
+    const preview=form.querySelector('[data-ug-preview]');
+    preview.textContent=r?.score==null?'—':gradeAverage(r.score)+' / '+gradeNum(r.scaleMax);
+    const caption=form.querySelector('[data-ug-preview-caption]');
+    caption.textContent=!r?tr('Verifică valorile','Check values'):r.score==null?tr('Fără note încă','No grades yet'):tr('Nota estimată','Estimated grade');
+    const rulesPreview=form.querySelector('[data-ug-rule-preview]');
+    const detailed=r?renderRequirements(r):'';
+    const applied=r?.policy.bonus.categoryIds.length&&r.score!=null?'<small>'+tr('Bonus aplicat','Bonus applied')+': +'+gradeNum(r.bonusApplied)+'</small>':'';
+    rulesPreview.innerHTML=detailed+applied;
+    rulesPreview.hidden=!(detailed||applied);
+    const save=form.querySelector('[data-ug-save]');
+    save.textContent=pendingCategoryAction?tr('Salvează și continuă','Save and continue'):tr('Salvează','Save');
+    save.disabled=Boolean(c&&isGradeBusy(c))||!policyDirty;
+  }
+
+  function policyCandidateUI(c) {
+    const d=policyDraft;
+    const number=(v,code,optional=false)=>{
+      if(!String(v).trim()){if(optional)return null;throw Object.assign(new Error('Missing number'),{code});}
+      const n=Number(v);if(!Number.isFinite(n))throw Object.assign(new Error('Invalid number'),{code});return n;
+    };
+    const bonus=d.rows.filter(r=>r.bonus).map(r=>r.id);
+    const policy={version:1,mode:d.mode,scaleMax:number(d.scale,'invalid_grading_policy'),pointsTarget:d.mode==='points'?number(d.target,'invalid_points_target'):null,
+      passMark:number(d.pass,'invalid_pass_mark',true),minimums:d.rows.filter(r=>!r.bonus&&r.minimum.trim()!=='').map(r=>({categoryId:r.id,minPercent:number(r.minimum,'invalid_minimums')})),
+      bonus:{categoryIds:bonus,maxExtra:bonus.length?number(d.cap,'invalid_bonus'):0}};
+    const body={policy};
+    if(d.mode==='weighted') body.categoryWeights=d.rows.map(r=>({categoryId:r.id,weight:number(r.weight,'invalid_weight')}));
+    const categories=(c.gradingCategories||[]).map(cat=>({...cat,weight:body.categoryWeights?.find(r=>r.categoryId===cat.id)?.weight??cat.weight}));
+    const engine=window.OrbivyxGrading;
+    const normalized=engine.normalizePolicy(policy,categories);
+    engine.checkCategoryWeights(categories,normalized);
+    const r=engine.calculate({...c,gradingCategories:categories,gradingPolicy:normalized});
+    if(r.warnings.includes('recorded_max_exceeds_target'))throw Object.assign(new Error('Point target'),{code:'points_target_exceeded'});
+    return {body,result:r};
+  }
+  function policyBody(c) {return policyCandidateUI(c).body;}
+  function gradingError(error) {
+    const code=error?.data?.code||error?.code;
+    const pair={
+      invalid_grading_policy:['Nota maximă trebuie să fie între 1 și 1.000.000.','The final maximum must be between 1 and 1,000,000.'],
+      invalid_points_target:['Introdu totalul de puncte posibile.','Enter the total possible points.'],
+      points_target_exceeded:['Maximul evaluărilor înregistrate depășește totalul planificat.','Recorded assessment maxima exceed the planned total.'],
+      invalid_pass_mark:['Pragul trebuie să fie între 0 și nota maximă finală.','Pass mark must be between zero and the final maximum.'],
+      invalid_minimums:['Pragurile categoriilor trebuie să fie între 0 și 100%.','Category thresholds must be from 0 to 100%.'],
+      invalid_bonus:['Alege un bonus maxim pozitiv, cel mult egal cu nota maximă finală.','Choose a positive bonus cap no larger than the final maximum.'],
+      invalid_weight:['Fiecare categorie obișnuită trebuie să aibă o pondere mai mare de 0%.','Each regular category must have a weight above 0%.'],
+      weight_exceeds_total:['Ponderile normale nu pot depăși 100% în total.','Regular weights cannot exceed 100% in total.'],
+      category_in_policy:['Elimină întâi pragul sau bonusul categoriei din regulile salvate.','Remove the category threshold or bonus from saved rules first.'],
+      grade_out_of_range:['Nota trebuie să fie între zero și maximul posibil.','Grade must be between zero and its maximum.']
+    }[code];
+    return pair?tr(...pair):tr('Operațiunea nu a reușit. Verifică datele și conexiunea.','Operation failed. Check the values and connection.');
+  }
+  function renderWarnings(r) {
+    const labels={weight_total_not_100:tr('Ponderile normale nu totalizează 100%.','Regular weights do not total 100%.'),invalid_weights:tr('Ponderi nevalide. Verifică regulile.','Invalid weights. Check the rules.'),invalid_legacy_grades:tr('Unele note vechi sunt nevalide și au fost excluse.','Some invalid legacy grades were excluded.'),recorded_max_exceeds_target:tr('Maximele înregistrate depășesc totalul planificat.','Recorded maxima exceed the planned total.')};
+    return (r.warnings||[]).map(k=>`<p class="ug-warning">${escaped(labels[k]||tr('Verifică regulile de evaluare.','Check assessment rules.'))}</p>`).join('');
+  }
+  function renderRequirements(r) {
+    const list=[];
+    if(r.globalThreshold)list.push({label:tr('Prag general','Overall threshold'),detail:gradeNum(r.globalThreshold.minimum)+' / '+gradeNum(r.scaleMax),status:r.globalThreshold.status});
+    for(const m of r.requirements||[])list.push({label:r.categories.find(c=>c.id===m.categoryId)?.name||'',detail:gradeNum(m.minPercent)+'%'+(m.actualPercent===null?'':` · ${tr('acum','now')} ${gradeNum(m.actualPercent)}%`),status:m.status});
+    return list.length?`<div class="ug-requirements"><small>${tr('Condiții de promovare provizorii','Provisional passing requirements')}</small>${list.map(m=>`<div class="ug-requirement"><span>${escaped(m.label)}<small>${escaped(m.detail)}</small></span><span class="ug-status ${m.status==='met_so_far'?'chg-ok':m.status==='below_so_far'?'ug-over':''}">${m.status==='met_so_far'?tr('Atins momentan','Met so far'):m.status==='below_so_far'?tr('Sub prag','Below threshold'):tr('În așteptare','Pending')}</span></div>`).join('')}</div>`:'';
+  }
+  function policyAction(c,form,kind) {
+    if(!policyDraft||!form)return;
+    if(kind==='discard') {clearPolicyDraft();renderGradeSetup(c);return;}
+    if(kind==='reset') {
+      if(!confirm(tr('Revii la media ponderată implicită (/10)? Notele rămân intacte. Ponderile trebuie să fie compatibile.','Restore the default weighted average (/10)? Grades are kept. Weights must be compatible.')))return;
+      void writeGrade(c,'PUT','/grading-policy',{policy:null},form);return;
+    }
+    pullPolicyDraft(form);
+    let body;
+    try{body=policyBody(c);}catch(error){policyMessage=gradingError(error);showPolicyStatus(form);return;}
+    if(kind==='save') {
+      if(!policyDirty)return;
+      const followup=pendingCategoryAction,s=scopeFor(c),version=gradeViewVersion,intent=editorIntent;
+      void (async()=>{
+        const ok=await writeGrade(c,'PUT','/grading-policy',body,form);
+        if(ok&&followup&&sameView(s)&&setupExpanded&&!settingsPanel.hidden&&editorIntent===intent&&gradeViewVersion===version+1){
+          const current=course();
+          if(current)performCategoryAction(current,followup);
+        }
+      })();
+      return;
+    }
+  }
+  function draftKey(d) {
+    return JSON.stringify({mode:d.mode,scale:d.scale,target:d.mode==='points'?d.target:'',pass:d.pass,
+      cap:d.rows.some(r=>r.bonus)?d.cap:'',rows:d.rows.map(r=>({id:r.id,weight:d.mode==='weighted'?r.weight:'',
+        minimum:r.bonus?'':r.minimum,bonus:r.bonus}))});
+  }
+  setup.addEventListener('input',e=>{
+    const form=e.target.closest('[data-ug-form]'),c=course();
+    if(!form||!policyDraft||!c||isGradeBusy(c))return;
+    pullPolicyDraft(form);policyDirty=draftKey(policyDraft)!==draftKey(makePolicyDraft(c));
+    if(!policyDirty)pendingCategoryAction=null;
+    policyMessage='';showPolicyStatus(form);
+  });
+
+  setup.addEventListener('toggle',e=>{
+    if(e.target.matches?.('[data-ug-advanced]')&&e.target.isConnected)advancedOpen=e.target.open;
+  },true);
+
+  // 30.5.1 — open the dedicated Notes workspace with this course selected.
+  function renderPlannerShortcut() {
+    plannerEntry.innerHTML=`<span class="gp-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M5 15l5-5 4 3 6-7M15 6h5v5"/></svg></span><span><strong>${tr('Planificator de note','Grade planner')}</strong><small>${tr('Planifică evaluările și nota finală','Plan assessments and your final grade')}</small></span><span class="ch-chevron" aria-hidden="true">›</span>`;
+  }
+  plannerEntry.addEventListener('click',()=>{
+    const c=course();
+    if(c&&sameAccount(scopeFor(c))&&hubVisible())window.OrbivyxGradePlannerUI?.open(c.id);
+  });
+
   function renderGradebook(c) {
     const categories = c.gradingCategories || [];
     const allGrades = c.grades || [];
-    const avg = computeWeightedAverage(c);
-    const total = weightTotal(c);
-    const gradedWeight = categories.reduce((sum, cat) =>
-      sum + (allGrades.some(g => g.categoryId === cat.id) ? Number(cat.weight) : 0), 0);
-    gradeSummary.innerHTML = `
-      <div class="chg-summary-top">
-        <div><small>${tr('Media curentă', 'Current average')}</small>
-          <div class="chg-score">${gradeAverage(avg)}<span>/ 10</span></div></div>
-        <span class="chg-count">${counts(allGrades.length,'notă','note','grade','grades')}</span>
-      </div>
-      <div class="chg-progress" role="progressbar"
-        aria-label="${tr('Pondere evaluată', 'Assessed weight')}"
-        aria-valuemin="0" aria-valuemax="100"
-        aria-valuenow="${Math.max(0, Math.min(100, gradedWeight))}">
-        <span style="width:${Math.max(0, Math.min(100, gradedWeight))}%"></span>
-      </div>
-      <div class="chg-summary-meta">
-        <small>${gradeNum(gradedWeight)}% ${tr('din pondere evaluată', 'of weight assessed')}</small>
-        <small class="${Math.abs(total - 100) < 1e-8 ? 'chg-ok' : ''}">
-          ${tr('Configurat', 'Configured')}: ${gradeNum(total)}%</small>
-      </div>
-      <p class="chg-hint">${tr('Media ia în calcul doar categoriile cu note.', 'The average uses only categories with recorded grades.')}</p>`;
+    const r = computeGradingResult(c);
+    if (!r) {
+      gradeSummary.innerHTML = `<p class="chg-error">${tr('Configurația nu poate fi calculată. Verifică regulile.','Unable to calculate. Check the rules.')}</p>`;
+    } else {
+      const p=r.policy;
+      const progress=p.mode==='weighted' ? r.assessedWeight : p.mode==='points' ? r.recordedMaxPoints/p.pointsTarget*100 : null;
+      const meta=p.mode==='weighted' ? `${gradeNum(r.assessedWeight??0)}% ${tr('pondere evaluată','weight assessed')} · ${gradeNum(r.configuredWeight??0)}% ${tr('configurat','configured')}` : p.mode==='points' ? `${gradeNum(r.earnedPoints)} / ${gradeNum(p.pointsTarget)} ${tr('puncte obținute','points earned')} · ${gradeNum(r.recordedMaxPoints)} ${tr('maxim înregistrat','recorded maximum')}` : tr('Toate notele contează egal.','All grades count equally.');
+      gradeSummary.innerHTML = `<div class="chg-summary-top"><div><small>${tr('Rezultat curent','Current result')} · ${modeLabel(p.mode)}</small><div class="chg-score">${gradeAverage(r.score)}<span>/ ${gradeNum(r.scaleMax)}</span></div></div><span class="chg-count">${counts(allGrades.length,'notă','note','grade','grades')}</span></div>
+        ${progress===null?'':`<div class="chg-progress" role="progressbar" aria-label="${tr('Evaluări înregistrate','Recorded assessments')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0,Math.min(100,progress))}"><span style="width:${Math.max(0,Math.min(100,progress))}%"></span></div>`}
+        <p class="chg-hint">${meta}</p>
+        ${p.bonus.categoryIds.length?`<div class="ug-requirement"><span>${tr('Rezultat de bază','Base score')} · ${gradeAverage(r.baseScore)}</span><strong>+${gradeNum(r.bonusApplied)} ${tr('bonus aplicat','bonus applied')}</strong></div>`:''}
+        ${renderRequirements(r)}${renderWarnings(r)}
+        <p class="chg-hint">${tr('Rezultat provizoriu, pe baza notelor introduse.','Provisional result from recorded grades.')}</p>`;
+    }
+
     if (!categories.length) {
       gradeList.innerHTML = `<div class="chg-empty">
-        <strong>${tr('Configurează prima evaluare', 'Set up your first assessment')}</strong>
-        <p>${tr('Adaugă categorii precum examen, laborator sau proiect și stabilește ponderea fiecăreia.',
-                   'Add categories such as exam, lab or project and set their weights.')}</p>
+        <strong>${tr('Adaugă prima categorie', 'Add your first category')}</strong>
+        <p>${tr('Examen, laborator, seminar sau proiect.',
+                   'Exam, lab, seminar or project.')}</p>
         ${gradeButton('setup', tr('Configurează evaluările', 'Set up assessments'), '', 'chg-primary')}
       </div>`;
     } else {
@@ -227,13 +484,17 @@
         </div>
         ${categories.map(cat => {
           const grades = allGrades.filter(g => g.categoryId === cat.id);
-          const catAvg = categoryAverage(c, cat.id);
+          const row = r?.categories.find(x=>x.id===cat.id);
+          const p=r?.policy||policyOf(c);
+          const catAvg = row?.percent == null ? null : row.percent/100*p.scaleMax;
+          const catMeta = row?.bonus ? tr('Bonus','Bonus') : p.mode==='weighted' ? gradeNum(cat.weight)+'%' : p.mode==='points' ? tr('Punctaj','Points') : tr('Medie','Average');
+          const catScore = row?.bonus ? '+'+gradeNum(row.earnedPoints) : p.mode==='points' ? (row?.gradeCount?gradeNum(row.earnedPoints)+' / '+gradeNum(row.recordedMaxPoints):'—') : gradeAverage(catAvg)+' <small>/ '+gradeNum(p.scaleMax)+'</small>';
           return `<details class="chg-card" data-chg-category="${escapeGrade(cat.id)}"
             ${expandedCategories.has(cat.id) ? 'open' : ''}>
             <summary>
               <span class="chg-cat-main"><strong>${escapeGrade(cat.name)}</strong>
-                <small>${gradeNum(cat.weight)}% · ${counts(grades.length,'notă','note','grade','grades')}</small></span>
-              <span class="chg-cat-average">${gradeAverage(catAvg)}<small>/ 10</small></span>
+                <small>${catMeta} · ${counts(grades.length,'notă','note','grade','grades')}</small></span>
+              <span class="chg-cat-average">${catScore}</span>
               <span class="chg-arrow" aria-hidden="true">⌄</span>
             </summary>
             <div class="chg-card-body">
@@ -258,42 +519,63 @@
       });
     }
     setGradeBusy(c);
+    renderPlannerShortcut();
   }
 
   function renderGradeSetup(c) {
     setupToggle.setAttribute('aria-expanded', String(setupExpanded));
     setup.hidden = !setupExpanded;
+    settingsPanel.classList.toggle('ug-editor-open',setupExpanded);
+    categoryEditorOpen=false;
+    const p=policyOf(c);
+    const setupLabel=setupToggle.querySelector('small');
+    if(setupLabel) setupLabel.textContent=modeLabel(p.mode)+' · / '+gradeNum(p.scaleMax);
     if (!setupExpanded) {
       setup.replaceChildren();
       return;
     }
-    const total = weightTotal(c);
-    const remaining = Math.max(0, 100 - total);
-    const categories = c.gradingCategories || [];
-    setup.innerHTML = `
-      <div class="chg-weight-head">
-        <div><small>${tr('Pondere totală', 'Total weight')}</small>
-          <strong>${gradeNum(total)}<span> / 100%</span></strong></div>
-        <span class="chg-count ${Math.abs(total - 100) < 1e-8 ? 'chg-ok' : ''}">
-          ${Math.abs(total - 100) < 1e-8 ? tr('Complet', 'Complete') :
-            total > 100 ? tr('Depășit', 'Over limit') : gradeNum(remaining) + '% ' + tr('disponibil', 'available')}
-        </span>
-      </div>
-      <div class="chg-progress" aria-hidden="true"><span style="width:${Math.min(100, Math.max(0,total))}%"></span></div>
-      <p class="chg-hint">${tr('Împarte 100% între tipurile de evaluări ale materiei.',
-        'Allocate 100% across the course assessment categories.')}</p>
-      ${categories.map(cat => `<div class="chg-config-row">
-        <div class="chg-config-main"><strong>${escapeGrade(cat.name)}</strong>
-          <small>${gradeNum(cat.weight)}% · ${counts((c.grades || []).filter(g => g.categoryId === cat.id).length,'notă','note','grade','grades')}</small></div>
-        <div class="chg-config-actions">
-          ${gradeButton('edit-category', tr('Editează', 'Edit'), cat.id, 'chg-link')}
-          <button type="button" class="chg-remove" data-chg-action="remove-category"
-            data-chg-id="${escapeGrade(cat.id)}" aria-label="${tr('Șterge categoria', 'Delete category')}" title="${tr('Șterge categoria', 'Delete category')}">×</button>
-        </div>
-      </div>`).join('')}
-      ${remaining > 1e-8 ? gradeButton('add-category', tr('+ Adaugă categorie', '+ Add category'), '', 'chg-add') : ''}
-      <div class="chg-form-slot"></div>`;
+    setup.innerHTML = `<div class="ug-page-header">
+      ${gradeButton('back-setup',tr('‹ Configurări','‹ Settings'),'','ug-back chg-link')}
+      <h3 tabindex="-1">${tr('Sistem de evaluare','Grading system')}</h3>
+    </div>${renderPolicyForm(c)}<div class="chg-form-slot"></div>`;
     setGradeBusy(c);
+    showPolicyStatus(setup.querySelector('[data-ug-form]'));
+  }
+  function openSettingsHome(c) {
+    if(categoryEditorOpen) {
+      categoryEditorOpen=false;
+      renderGradeSetup(c);
+      $('ch-scroll').scrollTop=0;
+      setup.querySelector('[data-chg-action="back-setup"]')?.focus({preventScroll:true});
+      return;
+    }
+    if(policyDirty&&!confirm(tr('Renunți la modificările nesalvate?','Discard unsaved changes?')))return;
+    editorIntent++;clearPolicyDraft();advancedOpen=false;setupExpanded=false;
+    renderGradeSetup(c);
+    $('ch-scroll').scrollTop=0;
+    setupToggle.focus({preventScroll:true});
+  }
+  function performCategoryAction(c,action) {
+    const cat=(c.gradingCategories||[]).find(x=>x.id===action.id);
+    if(action.kind==='add-category'){
+      if(policyOf(c).mode==='weighted'&&categoryWeightLimit(c)<=1e-8){
+        policyMessage=tr('Ponderile sunt la 100%. Redu o pondere și salvează pentru a adăuga o categorie.','Weights total 100%. Reduce a weight and save to add a category.');
+        showPolicyStatus(setup.querySelector('[data-ug-form]'));
+        return;
+      }
+      openGradeForm(c,setup,'new');
+    }else if(action.kind==='edit-category'&&cat)openGradeForm(c,setup,'edit',cat);
+  }
+  function requestCategoryAction(c,action) {
+    if(policyDirty){
+      pendingCategoryAction=action;
+      policyMessage=tr('Salvează mai întâi regulile de evaluare.','Save the grading rules first.');
+      const f=setup.querySelector('[data-ug-form]');
+      showPolicyStatus(f);
+      f?.querySelector('[data-ug-save]')?.focus({preventScroll:true});
+      return;
+    }
+    performCategoryAction(c,action);
   }
 
   function renderActiveGrades(c) {
@@ -307,15 +589,23 @@
     if (!slot) return;
     hub.querySelectorAll('.chg-form-slot').forEach(x => x.replaceChildren());
     const isGrade = kind === 'grade';
-    const maxWeight = Math.max(0, 100 - weightTotal(c, category?.id));
+    if(!isGrade){
+      categoryEditorOpen=true;
+      setup.querySelector('[data-ug-form]').hidden=true;
+      setup.querySelector('.ug-page-header h3').textContent=kind==='edit'?tr('Editează categoria','Edit category'):tr('Categorie nouă','New category');
+      setup.querySelector('[data-chg-action="back-setup"]').textContent=tr('‹ Sistem de evaluare','‹ Grading system');
+    }
+    const maxWeight = categoryWeightLimit(c,category);
+    const p=policyOf(c);
+    const minWeight=p.mode==='weighted'&&!isBonus(c,category?.id)?0.000001:0;
+    const maxDefault=isGrade&&isBonus(c,category?.id)?p.bonus.maxExtra:p.mode==='points'?'':p.scaleMax;
     const form = document.createElement('form');
     form.className = 'chg-form';
     form.dataset.chgForm = kind;
     form.dataset.chgVersion = String(gradeViewVersion);
     if (category) form.dataset.chgId = category.id;
     form.innerHTML = `
-      <strong>${isGrade ? tr('Adaugă o notă', 'Add a grade') :
-        kind === 'edit' ? tr('Editează categoria', 'Edit category') : tr('Categorie nouă', 'New category')}</strong>
+      ${isGrade?`<strong>${tr('Adaugă o notă','Add a grade')}</strong>`:''}
       <label>${isGrade ? tr('Denumire (opțional)', 'Label (optional)') : tr('Denumire', 'Name')}
         <input name="name" type="text" ${isGrade ? '' : 'required'} maxlength="120"
           value="${escapeGrade(isGrade ? '' : category?.name || '')}"
@@ -325,46 +615,54 @@
         <label>${tr('Nota / punctele', 'Grade / points')}
           <input type="number" name="value" min="0" step="any" inputmode="decimal" required></label>
         <label>${tr('Maxim posibil', 'Maximum possible')}
-          <input type="number" name="maxValue" min="0.000001" step="any" inputmode="decimal" value="10" required></label>
-      </div>` : `<label>${tr('Pondere (%)', 'Weight (%)')}
-        <input type="number" name="weight" min="0.000001" max="${maxWeight}"
-          step="any" inputmode="decimal" required value="${escapeGrade(category?.weight ?? '')}">
+          <input type="number" name="maxValue" min="0.000001" step="any" inputmode="decimal" value="${escapeGrade(maxDefault)}" required></label>
+      </div>${isBonus(c,category?.id)?`<p class="chg-hint">${tr('Introdu bonusul direct în unitățile notei finale.','Enter the bonus directly in final-grade units.')}</p>`:''}` : `<label ${p.mode!=='weighted'||kind==='edit'?'hidden':''}>${tr('Pondere (%)', 'Weight (%)')}
+        <input type="number" name="weight" min="${minWeight}" max="${maxWeight}"
+          step="any" inputmode="decimal" required value="${escapeGrade(category?.weight ?? (minWeight===0?0:''))}">
         <small>${tr('Maxim disponibil', 'Maximum available')}: ${gradeNum(maxWeight)}%</small>
       </label>`}
       <p class="chg-error" role="alert" hidden></p>
       <div class="chg-form-actions">
         ${gradeButton('cancel', tr('Anulează', 'Cancel'))}
-        <button type="submit" class="chg-btn chg-primary">${tr('Salvează', 'Save')}</button>
-      </div>`;
+        <button type="submit" class="chg-btn chg-primary">${kind==='new'?tr('Adaugă','Add'):tr('Salvează', 'Save')}</button>
+      </div>${kind==='edit'?`<button type="button" class="chg-btn ug-delete" data-chg-action="remove-category" data-chg-id="${escapeGrade(category.id)}">${tr('Șterge categoria','Delete category')}</button>`:''}`;
     slot.append(form);
+    if(!isGrade)$('ch-scroll').scrollTop=0;
     form.querySelector('input').focus({preventScroll:true});
-    form.scrollIntoView({block:'nearest'});
+    if(isGrade)form.scrollIntoView({block:'nearest'});
   }
 
   async function writeGrade(c, method, suffix, body, form) {
     const s = scopeFor(c);
     const key = scopeKey(s);
-    if (!sameView(s) || gradeWrites.has(key)) return;
+    if (!sameView(s) || gradeWrites.has(key)) return false;
     gradeWrites.add(key);
     setGradeBusy(c);
     let ok = false;
     try {
-      const updated = await api(method, '/courses/' + encodeURIComponent(s.id) + suffix, body);
+      const response = await api(method, '/courses/' + encodeURIComponent(s.id) + suffix, body);
+      const updated = suffix==='/grading-policy' ? response?.course : response;
       if (!updated || updated.id !== s.id || !Array.isArray(updated.grades) ||
           !Array.isArray(updated.gradingCategories)) throw new Error('Invalid grade response');
-      if (!sameAccount(s)) return;
+      if (!sameAccount(s)) return false;
       const latest = state.courses.find(x => x.id === s.id);
-      if (!latest) return;
+      if (!latest) return false;
       // Do not overwrite unrelated course state that may have changed.
-      updateCourseInState({...latest, grades: updated.grades, gradingCategories: updated.gradingCategories});
+      updateCourseInState({...latest, grades: updated.grades, gradingCategories: updated.gradingCategories, gradingPolicy:updated.gradingPolicy??null});
+      if(sameView(s)) {
+        if(suffix==='/grading-policy'||suffix.startsWith('/grading-categories')) clearPolicyDraft();
+      }
       ok = true;
     } catch (error) {
       if (sameView(s)) {
-        const message = tr('Nu s-a putut salva. Verifică conexiunea și datele introduse.',
-          'Could not save. Check the connection and the entered values.');
+        const message = gradingError(error);
+        if(suffix==='/grading-policy') {
+          policyMessage=message;
+          showPolicyStatus(setup.querySelector('[data-ug-form]'));
+        }
         const errorBox = form?.isConnected && form.querySelector('.chg-error');
         if (errorBox) { errorBox.textContent = message; errorBox.hidden = false; }
-        else showToast(message);
+        else if(suffix!=='/grading-policy') showToast(message);
       }
     } finally {
       gradeWrites.delete(key);
@@ -379,26 +677,25 @@
               const categoryId = form.dataset.chgId;
               const target = form.dataset.chgForm === 'grade'
                 ? [...gradeList.querySelectorAll('details')].find(x => x.dataset.chgCategory === categoryId)?.querySelector('[data-chg-action="add-grade"]')
-                : setupToggle;
+                : (setupExpanded?setup.querySelector('[data-ug-save]:not(:disabled)')||setup.querySelector('[data-chg-action="back-setup"]'):setupToggle);
               target?.focus({preventScroll:true});
             }
             showToast(tr('Modificare salvată.', 'Changes saved.'));
-          } else setGradeBusy(current);
+          } else {setGradeBusy(current);showPolicyStatus(setup.querySelector('[data-ug-form]'));}
         }
       }
       // Also refresh the global view if the user left the Hub during the request.
-      if (ok && sameAccount(s) && activeGradesCourseId === s.id &&
-          $('tab-grades')?.classList.contains('active')) {
-        renderGradesBody();
-      }
+      if (ok && sameAccount(s) && activeGradesCourseId === s.id && $('tab-grades')?.classList.contains('active')) renderGradesBody();
+      if (ok && sameAccount(s) && $('tab-summary')?.classList.contains('active')) void renderSummaryTab();
     }
+    return ok;
   }
 
   function goToGradeSetup() {
     setupExpanded = true;
     select('settings');
-    setupToggle.scrollIntoView({block:'nearest'});
-    setupToggle.focus({preventScroll:true});
+    $('ch-scroll').scrollTop=0;
+    setup.querySelector('.ug-page-header h3')?.focus({preventScroll:true});
   }
 
   function onGradeClick(e) {
@@ -410,17 +707,24 @@
     const id = button.dataset.chgId;
     const cat = (c.gradingCategories || []).find(x => x.id === id);
     if (action === 'setup') return goToGradeSetup();
+    if(['discard-policy','reset-policy'].includes(action)) return policyAction(c,button.closest('[data-ug-form]'),action.split('-')[0]);
+    if(action==='back-setup')return openSettingsHome(c);
+    if(action==='add-category'||action==='edit-category')return requestCategoryAction(c,{kind:action,id});
+
     if (action === 'cancel') {
       const form = button.closest('form');
       const parent = form?.closest('details');
+      if(form?.dataset.chgForm==='new'||form?.dataset.chgForm==='edit'){
+        categoryEditorOpen=false;renderGradeSetup(c);
+        setup.querySelector('[data-chg-action="add-category"]')?.focus({preventScroll:true});
+        return;
+      }
       form?.remove();
       (parent?.querySelector('[data-chg-action="add-grade"]') ||
         setupToggle).focus({preventScroll:true});
       return;
     }
     if (action === 'add-grade' && cat) return openGradeForm(c, button, 'grade', cat);
-    if (action === 'add-category') return openGradeForm(c, button, 'new');
-    if (action === 'edit-category' && cat) return openGradeForm(c, button, 'edit', cat);
     if (action === 'remove-grade' && (c.grades || []).some(g => g.id === id)) {
       if (confirm(tr('Ștergi această notă?', 'Delete this grade?')))
         void writeGrade(c, 'DELETE', '/grades/' + encodeURIComponent(id));
@@ -431,7 +735,7 @@
         ? tr('Ștergi categoria și toate notele ei (' + n + ')? Acțiunea nu poate fi anulată.',
              'Delete the category and all its grades (' + n + ')? This cannot be undone.')
         : tr('Ștergi această categorie?', 'Delete this category?');
-      if (confirm(msg)) void writeGrade(c, 'DELETE', '/grading-categories/' + encodeURIComponent(id));
+      if (confirm(msg)) void writeGrade(c, 'DELETE', '/grading-categories/' + encodeURIComponent(id),undefined,button.closest('form'));
     }
   }
 
@@ -440,8 +744,9 @@
     if (!form) return;
     e.preventDefault();
     const c = course();
-    if (!c || !state.user || !hubVisible() || isGradeBusy(c) ||
+    if (!c || !state.user || !hubVisible() || !form.isConnected || isGradeBusy(c) ||
         form.dataset.chgVersion !== String(gradeViewVersion)) return;
+    if(form.matches('[data-ug-form]')) return policyAction(c,form,'save');
     const kind = form.dataset.chgForm;
     const id = form.dataset.chgId;
     const cat = (c.gradingCategories || []).find(x => x.id === id);
@@ -455,17 +760,22 @@
       const value = Number(form.elements.value.value);
       const maxValue = Number(form.elements.maxValue.value);
       if (!form.elements.value.value.trim() || !Number.isFinite(value) ||
-          !Number.isFinite(maxValue) || maxValue <= 0 || value < 0 || value > maxValue)
+          !Number.isFinite(maxValue) || maxValue <= 0 || maxValue>1000000 || value < 0 || value > maxValue)
         return fail(tr('Nota trebuie să fie între 0 și maximul posibil.',
           'The grade must be between 0 and the maximum possible.'));
       expandedCategories.add(cat.id);
       void writeGrade(c, 'POST', '/grades', {categoryId:cat.id, label:name, value, maxValue}, form);
     } else if (kind === 'new' || (kind === 'edit' && cat)) {
+      if(kind==='edit'){
+        if(!name)return fail(tr('Introdu o denumire.','Enter a name.'));
+        void writeGrade(c,'PATCH','/grading-categories/'+encodeURIComponent(cat.id),{name},form);
+        return;
+      }
       const weight = Number(form.elements.weight.value);
-      const remaining = Math.max(0, 100 - weightTotal(c, kind === 'edit' ? cat.id : undefined));
-      if (!name || !Number.isFinite(weight) || weight <= 0 || weight > remaining)
-        return fail(tr('Introdu o denumire și o pondere validă, în limita disponibilă.',
-          'Enter a name and a valid weight within the available limit.'));
+      const remaining = categoryWeightLimit(c,kind==='edit'?cat:undefined);
+      const min=policyOf(c).mode==='weighted'&&!(cat&&isBonus(c,cat.id))?0.000001:0;
+      if (!name || !form.elements.weight.value.trim() || !Number.isFinite(weight) || weight < min || weight > remaining+1e-8)
+        return fail(policyOf(c).mode==='weighted'?tr('Introdu o denumire și o pondere validă, în limita disponibilă.','Enter a name and a valid weight within the available limit.'):tr('Introdu o denumire validă.','Enter a valid name.'));
       const suffix = '/grading-categories' + (kind === 'edit' ? '/' + encodeURIComponent(cat.id) : '');
       void writeGrade(c, kind === 'edit' ? 'PATCH' : 'POST', suffix, {name, weight}, form);
     }
@@ -569,6 +879,8 @@
         e.dataset.chEn
       );
     });
+    const c=course();
+    if(c){const p=policyOf(c),small=setupToggle.querySelector('small');if(small)small.textContent=modeLabel(p.mode)+' · / '+gradeNum(p.scaleMax);}
   }
 
   // Refresh course information
@@ -578,10 +890,8 @@
 
     if (!c) return;
 
-    const avg = computeWeightedAverage(c);
-
-    $('ch-average').textContent =
-      avg === null ? '—' : avg.toFixed(2);
+    const r=computeGradingResult(c);
+    $('ch-average').textContent = r?.score==null?'—':gradeAverage(r.score)+' / '+gradeNum(r.scaleMax);
 
     $('ch-grade-count').textContent =
       String((c.grades || []).length);
@@ -620,7 +930,7 @@
     const c = course();
 
     if (!c) return;
-
+    if(id!=='settings'){editorIntent++;pendingCategoryAction=null;categoryEditorOpen=false;}
     for (const [key] of tabs) {
       const b = $('ch-tab-' + key);
 
@@ -694,9 +1004,8 @@
     if (b.dataset.chAction === 'grades') {
       const c = course();
       if (!c) return;
-      setupExpanded = !setupExpanded;
-      renderGradeSetup(c);
-      if (setupExpanded) setup.scrollIntoView({block:'nearest'});
+      if(setupExpanded)return openSettingsHome(c);
+      goToGradeSetup();
     }
 
     if (b.dataset.chAction === 'schedule') {
@@ -726,12 +1035,16 @@
       loadedAttendance = false;
       gradeViewVersion++;
       setupExpanded = false;
+      editorIntent++;advancedOpen=false;categoryEditorOpen=false;
+      settingsPanel.classList.remove('ug-editor-open');
+      clearPolicyDraft();
       expandedCategories = new Set((c.gradingCategories || []).slice(0, 1).map(x => x.id));
       gradeList.replaceChildren();
       gradeSummary.replaceChildren();
       setup.replaceChildren();
       setup.hidden = true;
       setupToggle.setAttribute('aria-expanded', 'false');
+      renderGradeSetup(c);
 
       $('attendance-widget').replaceChildren();
 
@@ -742,7 +1055,9 @@
       labels();
 
       select('general');
-    }
+    },
+    showGrades() { select('grades'); },
+    showSettings() { goToGradeSetup(); }
   };
 
 })();
