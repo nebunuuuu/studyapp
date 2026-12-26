@@ -26,6 +26,7 @@ let activeCategoryIdForGrade = null;
 let activeScheduleView = "dynamic";
 let activeScheduleCarouselOffset = 0;
 let gradesChartInstance = null;
+let gradesChartRequest = 0;
 let previewThemeId = null;
 let previewPurchaseBusy = false;
 const PREVIEW_DURATION = 30;
@@ -39,8 +40,8 @@ function authHeaders(json = true) {
   return h;
 }
 
-async function api(method, path, body, isForm = false) {
-  const opts = { method, headers: isForm ? authHeaders(false) : authHeaders() };
+async function api(method, path, body, isForm = false, signal) {
+  const opts = { method, headers: isForm ? authHeaders(false) : authHeaders(), ...(signal ? { signal } : {}) };
   if (body) opts.body = isForm ? body : JSON.stringify(body);
   const res = await fetch(API + path, opts);
   const data = await res.json().catch(() => ({}));
@@ -111,7 +112,8 @@ function getHomeGreeting(firstName) {
 function updateHomeGreeting() {
   const title = document.getElementById("hero-greeting");
   if (!title || !state.user) return;
-  title.textContent = getHomeGreeting(getFirstName());
+  const greeting = getHomeGreeting(getFirstName());
+  if (title.textContent !== greeting) title.textContent = greeting;
 }
 function getFirstName() {
   const fullName = String(state.user?.name || "").trim();
@@ -266,9 +268,9 @@ function applyTheme(theme) {
   });
   if (gradesChartInstance) renderGradesChart();
   if (state.user) {
-  renderSchedule();
-  renderHome();
-}
+    if (document.getElementById("tab-schedule")?.classList.contains("active")) renderSchedule();
+    if (document.getElementById("tab-home")?.classList.contains("active")) renderHome();
+  }
 }
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") || "light";
@@ -405,11 +407,16 @@ closePurchaseDialog();
 previewPurchaseBusy = false;
 stopPreviewTimer();
   window.OrbivyxGradePlannerUI?.clear();
+  releaseGradesChart();
   summaryRenderSequence++;
   document.getElementById("summary-body").replaceChildren();
   document.getElementById("summary-empty-state").classList.remove("hidden");
   window.OrbivyxCloseScheduleSharing?.();
   token = null;
+  shopOffersCache = null;
+  shopHistoryRequest?.controller.abort();
+  shopHistoryRequest = null;
+  disconnectShopArtwork();
   homeAttendanceCache = null;
   localStorage.removeItem("studyapp_token");
   state = { user: null, courses: [], notes: [], tasks: [], wallet: null, shopCatalog: [], spPackages: [], scheduleEntries: [] };
@@ -472,8 +479,6 @@ async function bootstrapApp() {
     tasks,
     wallet,
     shopCatalog,
-    spPackages,
-    proPlans,
     scheduleEntries
   ] = await Promise.all([
     api("GET", "/courses"),
@@ -481,8 +486,6 @@ async function bootstrapApp() {
     api("GET", "/tasks"),
     api("GET", "/wallet"),
     api("GET", "/shop/catalog"),
-    api("GET", "/wallet/packages"),
-    api("GET", "/wallet/pro-plans"),
     api("GET", "/schedule")
   ]);
   if (token !== bootstrapToken) return;
@@ -492,8 +495,8 @@ async function bootstrapApp() {
   state.tasks = tasks;
   state.wallet = wallet;
   state.shopCatalog = shopCatalog;
-  state.spPackages = spPackages;
-  state.proPlans = proPlans;
+  state.spPackages = [];
+  state.proPlans = [];
   state.scheduleEntries = scheduleEntries;
 
   loginScreen.classList.add("hidden");
@@ -654,10 +657,22 @@ function getStudyPointsTransactionDescription(transaction) {
 }
 
 
-async function loadStudyPointsHistory() {
-  const list = document.getElementById("study-points-history-list");
+let shopHistoryRequest = null;
+function loadStudyPointsHistory(force = false) {
+  if (!shopPanelVisible("packages") || !token) return Promise.resolve();
+  if (!force && shopHistoryRequest?.token === token && shopHistoryRequest?.userId === state.user.id) return shopHistoryRequest.promise;
+  shopHistoryRequest?.controller.abort();
+  const request = { token, userId: state.user.id, controller: new AbortController(), promise: null };
+  shopHistoryRequest = request;
+  request.promise = fetchStudyPointsHistory(request);
+  return request.promise;
+}
 
+async function fetchStudyPointsHistory(request) {
+  const list = document.getElementById("study-points-history-list");
+  const current = () => request === shopHistoryRequest && request.token === token && request.userId === state.user?.id;
   if (!list) return;
+  const timeout = setTimeout(() => request.controller.abort(), 8000);
 
   list.innerHTML = `
     <div class="shop-history-empty">
@@ -666,21 +681,10 @@ async function loadStudyPointsHistory() {
   `;
 
   try {
-    console.log("History request started");
-
-    const result = await Promise.race([
-      api("GET", "/wallet/transactions"),
-
-      new Promise((_, reject) => {
-        setTimeout(() => {
-          reject(new Error("History request timeout"));
-        }, 8000);
-      })
-    ]);
-
-    console.log("History response received:", result);
-
-    const transactions = result.transactions || [];
+    const result = await api("GET", "/wallet/transactions", undefined, false, request.controller.signal);
+    if (!current()) return;
+    if (!Array.isArray(result?.transactions)) throw new Error("Invalid history");
+    const transactions = result.transactions;
 
     if (transactions.length === 0) {
       list.innerHTML = `
@@ -719,7 +723,7 @@ async function loadStudyPointsHistory() {
         <div class="shop-history-item">
           <div class="shop-history-item-main">
             <span class="shop-history-description">
-              ${getStudyPointsTransactionDescription(transaction)}
+              ${escapeHtml(getStudyPointsTransactionDescription(transaction))}
             </span>
 
             <span class="shop-history-date">
@@ -741,12 +745,15 @@ async function loadStudyPointsHistory() {
         </div>
       `;
     }).join("");
-  } catch (err) {
-    list.innerHTML = `
+  } catch {
+    if (current()) list.innerHTML = `
       <div class="shop-history-empty">
         ${t("shop_history_error")}
       </div>
     `;
+  } finally {
+    clearTimeout(timeout);
+    if (shopHistoryRequest === request) shopHistoryRequest = null;
   }
 }
 /* ================= TABS ================= */
@@ -755,6 +762,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 });
 
 function switchTab(name) {
+  if (name !== "grades") releaseGradesChart();
   closeMobileMenu();
   document.querySelectorAll(".tab").forEach((tEl) => tEl.classList.remove("active"));
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -827,11 +835,15 @@ function swipeToTab(direction) {
 /* ================= MODALS ================= */
 const overlay = document.getElementById("modal-overlay");
 function openModal(id) {
+  if (id !== "modal-shop") disconnectShopArtwork();
   overlay.classList.remove("hidden");
   document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
 }
-function closeModal() { overlay.classList.add("hidden"); }
+function closeModal() {
+  disconnectShopArtwork();
+  overlay.classList.add("hidden");
+}
 document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", closeModal));
 overlay.addEventListener("click", e => {
   if (e.target !== overlay) return;
@@ -1297,9 +1309,12 @@ async function prepareDocumentScannerPageForPdf(page) {
   Imaginea păstrează proporțiile și este încadrată cu margini de 10 mm.
 */
 async function createDocumentScannerPdf() {
-  if (!window.jspdf?.jsPDF) {
+  try {
+    await window.OrbivyxLibraries.load("pdf");
+  } catch {
     throw new Error(t("scanner_error_pdf_library"));
   }
+  if (!window.jspdf?.jsPDF) throw new Error(t("scanner_error_pdf_library"));
 
   const { jsPDF } = window.jspdf;
 
@@ -1400,7 +1415,12 @@ documentScannerContinueButton?.addEventListener("click", async () => {
    Etapa 3.8: verificare inițializare
    ===================================================== */
 
-   function waitForDocumentScannerOpenCv(timeoutMs = 30000) {
+   async function waitForDocumentScannerOpenCv(timeoutMs = 30000) {
+  try {
+    await window.OrbivyxLibraries.load("opencv");
+  } catch {
+    throw new Error(t("scanner_error_cv_init"));
+  }
   return new Promise((resolve, reject) => {
     let finished = false;
     let resolvedLibrary = null;
@@ -2106,6 +2126,7 @@ async function claimDailyBonusFromAnyPlace() {
     checkDailyBonusAvailable();
 
     showToast(t("toast_daily_bonus_claimed", { n: result.gained }));
+    loadStudyPointsHistory(true);
   } catch (err) {
     if (err.data && err.data.balance !== undefined) {
       state.wallet.balance = err.data.balance;
@@ -2362,13 +2383,92 @@ document.getElementById("theme-preview-close")
 
 document.getElementById("theme-preview-buy")
   ?.addEventListener("click", buyPreviewTheme);
-function openShop() {
-  updateWalletPill();
-  renderShopItems();
+function shopPanelVisible(target) {
+  return !!state.user && !document.getElementById("modal-overlay").classList.contains("hidden") &&
+    !document.getElementById("modal-shop").classList.contains("hidden") &&
+    !document.getElementById("shop-panel-" + target).classList.contains("hidden");
+}
+
+const SHOP_OFFERS_TTL = 5 * 60 * 1000;
+let shopOffersCache = null;
+function shopOffersCurrent(cache) {
+  return cache && cache === shopOffersCache && cache.token === token && cache.userId === state.user?.id;
+}
+
+function shopOffersStatus(kind) {
+  if (!shopPanelVisible("packages")) return;
+  const en = window.currentLang === "en";
+  const status = document.getElementById("shop-offers-status");
+  const button = document.getElementById("shop-offers-retry");
+  const message = document.getElementById("shop-offers-message");
+  status.classList.toggle("hidden", kind === "ready");
+  button.classList.toggle("hidden", kind !== "error");
+  button.textContent = en ? "Retry" : "Reîncearcă";
+  message.textContent = kind === "loading" ? (en ? "Loading available offers…" : "Se încarcă ofertele disponibile…") :
+    kind === "error" ? (en ? "Offers unavailable. Please try again." : "Ofertele nu sunt disponibile. Încearcă din nou.") : "";
+  for (const id of ["shop-packages-grid", "shop-pro-plans-grid"]) {
+    const grid = document.getElementById(id);
+    grid.classList.toggle("hidden", kind !== "ready");
+    if (kind !== "ready") grid.replaceChildren();
+  }
+}
+
+function showShopOffers(cache) {
+  if (!shopOffersCurrent(cache) || !shopPanelVisible("packages")) return;
+  shopOffersStatus("ready");
   renderShopPackages();
   renderProPlans();
-  loadStudyPointsHistory();
+}
+
+function loadShopOffers() {
+  if (!state.user || !token || !shopPanelVisible("packages")) return Promise.resolve(false);
+  if (!shopOffersCurrent(shopOffersCache)) {
+    shopOffersCache = { token, userId: state.user.id, loadedAt: 0, pending: null };
+  }
+  const cache = shopOffersCache;
+  if (cache.pending) {
+    shopOffersStatus("loading");
+    return cache.pending;
+  }
+  if (cache.loadedAt && Date.now() - cache.loadedAt < SHOP_OFFERS_TTL) {
+    showShopOffers(cache);
+    return Promise.resolve(true);
+  }
+  shopOffersStatus("loading");
+  cache.pending = (async () => {
+    try {
+      const [packages, plans] = await Promise.all([
+        api("GET", "/wallet/packages"),
+        api("GET", "/wallet/pro-plans")
+      ]);
+      if (!shopOffersCurrent(cache)) return false;
+      if (!Array.isArray(packages) || !Array.isArray(plans)) throw new Error("Invalid offers");
+      state.spPackages = packages;
+      state.proPlans = plans;
+      cache.loadedAt = Date.now();
+      showShopOffers(cache);
+      return true;
+    } catch {
+      if (shopOffersCurrent(cache)) {
+        cache.loadedAt = 0;
+        shopOffersStatus("error");
+      }
+      return false;
+    } finally {
+      cache.pending = null;
+    }
+  })();
+  return cache.pending;
+}
+
+document.getElementById("shop-offers-retry").addEventListener("click", () => loadShopOffers());
+
+function openShop() {
+  if (!state.user || !state.wallet) return;
+  updateWalletPill();
+  const selected = document.querySelector(".shop-tab-btn.active")?.dataset.shopTab || "items";
   openModal("modal-shop");
+  switchShopTab(selected);
 }
 
 function switchShopTab(target) {
@@ -2388,8 +2488,12 @@ function switchShopTab(target) {
       ?.classList.toggle("hidden", target !== tab);
   });
 
-  if (target === "collection") {
-    renderMyCollection();
+  disconnectShopArtwork();
+  if (target === "items") renderShopItems();
+  else if (target === "collection") renderMyCollection();
+  else if (target === "packages") {
+    loadShopOffers();
+    loadStudyPointsHistory();
   }
 }
 
@@ -2815,12 +2919,18 @@ function renderOwnedCosmetic(item) {
 
 let shopArtworkObserver = null;
 
+function disconnectShopArtwork() {
+  if (shopArtworkObserver) {
+    shopArtworkObserver.disconnect();
+    shopArtworkObserver = null;
+  }
+}
+
 function observeShopArtwork() {
   if (!("IntersectionObserver" in window)) return;
 
-  if (shopArtworkObserver) {
-    shopArtworkObserver.disconnect();
-  }
+  disconnectShopArtwork();
+  if (!shopPanelVisible("items") && !shopPanelVisible("collection")) return;
 
   document.documentElement.classList.add(
     "shop-animation-optimization"
@@ -2845,7 +2955,7 @@ function observeShopArtwork() {
   );
 
   document.querySelectorAll(
-    "#modal-shop .shop-art"
+    "#modal-shop .shop-panel:not(.hidden) .shop-art"
   ).forEach(artwork => {
 
     artwork.classList.remove("artwork-visible");
@@ -3125,6 +3235,11 @@ themesGrid.querySelector("[data-collection-explore]")
 observeShopArtwork();
 }
 function renderShopItems() {
+  if (shopPanelVisible("collection")) {
+    renderMyCollection();
+    return;
+  }
+  if (!shopPanelVisible("items")) return;
   const grid = document.getElementById("shop-items-grid");
 
   if (!grid || !state.wallet) return;
@@ -3325,7 +3440,7 @@ grid.querySelectorAll("[data-preview]").forEach((btn) => {
   });
 });
 
-renderMyCollection();
+observeShopArtwork();
 }
 /* ============================================================
    SHOP — COSMETIC DESCRIPTIONS
@@ -4070,6 +4185,7 @@ function renderShopPackages() {
 
       state.wallet.balance = result.balance;
       updateWalletPill();
+      loadStudyPointsHistory(true);
       showToast(t("toast_ad_watched", { n: result.gained }));
     });
   });
@@ -4131,6 +4247,7 @@ async function activateProPlan(planId) {
 
     updateWalletPill();
     renderProPlans();
+    loadStudyPointsHistory(true);
 
     showToast(
       `Pro activ până la ${new Date(result.proExpiresAt).toLocaleDateString()}`
@@ -4651,7 +4768,8 @@ function importScheduleJSON(file) {
       const refreshed = await api("GET", "/schedule");
       state.scheduleEntries = refreshed;
       renderSchedule();
-      renderHomeSchedulePreview();
+      renderHome();
+      window.invalidateHomeAttendance?.();
       showToast(t("toast_settings_saved"));
     } catch (err) {
       showToast("JSON invalid.");
@@ -4897,10 +5015,15 @@ async function renderCourses() {
     grid.innerHTML = `<div class="empty-state">${t("empty_no_courses_full")}</div>`;
     return;
   }
+  const noteCounts = new Map(), taskCounts = new Map();
+  for (const note of state.notes) noteCounts.set(note.course_id, (noteCounts.get(note.course_id) || 0) + 1);
+  for (const task of state.tasks) {
+    if (task.status !== "done") taskCounts.set(task.course_id, (taskCounts.get(task.course_id) || 0) + 1);
+  }
   grid.innerHTML = state.courses
     .map((c) => {
-      const noteCount = state.notes.filter((n) => n.course_id === c.id).length;
-      const taskCount = state.tasks.filter((t2) => t2.course_id === c.id && t2.status !== "done").length;
+      const noteCount = noteCounts.get(c.id) || 0;
+      const taskCount = taskCounts.get(c.id) || 0;
       return `
       <div class="card course-card" data-id="${c.id}" style="cursor:pointer">
         <h3 style="display:flex;align-items:center;gap:8px;">
@@ -5208,8 +5331,8 @@ function renderNotes(selectId) {
   }
 
   const sorted = [...state.notes].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-  if (!activeNoteId && !selectId) selectId = sorted[0].id;
-  if (selectId) activeNoteId = selectId;
+  if (selectId && state.notes.some(note => note.id === selectId)) activeNoteId = selectId;
+  if (!state.notes.some(note => note.id === activeNoteId)) activeNoteId = sorted[0].id;
 
   renderNotesListOnly();
 
@@ -5466,6 +5589,7 @@ document.getElementById("courses-carousel-next").addEventListener("click", () =>
 });
 
 function renderHome() {
+  if (!state.user || !document.getElementById("tab-home")?.classList.contains("active")) return;
   document.getElementById("home-date").textContent = new Date().toLocaleDateString(
     window.currentLang === "en" ? "en-GB" : "ro-RO",
     { weekday: "long", day: "numeric", month: "long" }
@@ -5490,8 +5614,6 @@ function renderHome() {
   `;
 
   checkDailyBonusAvailable();
-  renderHomeSchedulePreview();
-  renderCoursesCarousel();
 
   const upcoming = [...activeTasks].sort((a, b) => new Date(a.due) - new Date(b.due)).slice(0, 5);
   const todayBox = document.getElementById("home-today-tasks");
@@ -5563,9 +5685,13 @@ function renderGradesTab() {
   populateGradesCourseSelect();
   const emptyState = document.getElementById("grades-empty-state");
   const body = document.getElementById("grades-body");
-  if (window.OrbivyxGradePlannerUI?.refresh()) return;
+  if (window.OrbivyxGradePlannerUI?.refresh()) {
+    releaseGradesChart();
+    return;
+  }
 
   if (state.courses.length === 0) {
+    releaseGradesChart();
     emptyState.classList.remove("hidden");
     body.classList.add("hidden");
     return;
@@ -5589,63 +5715,112 @@ function computeAverageEvolution(course) {
   return points;
 }
 
-function renderGradesChart() {
-  const course = state.courses.find((c) => c.id === activeGradesCourseId);
-  const canvas = document.getElementById("grades-chart");
-  const emptyState = document.getElementById("chart-empty-state");
-  if (!course || typeof Chart === "undefined") return;
-
-  const points = computeAverageEvolution(course);
+function releaseGradesChart() {
+  gradesChartRequest++;
   if (gradesChartInstance) {
     gradesChartInstance.destroy();
     gradesChartInstance = null;
   }
-
-  if (points.length === 0) {
-    canvas.classList.add("hidden");
-    emptyState.classList.remove("hidden");
-    return;
-  }
-  canvas.classList.remove("hidden");
-  emptyState.classList.add("hidden");
-
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
-  const textColor = isDark ? "#9294ab" : "#6b6d80";
-  const primaryColor = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#5b5bf0";
-
-  gradesChartInstance = new Chart(canvas.getContext("2d"), {
-    type: "line",
-    data: {
-      labels: points.map((p) => p.label),
-      datasets: [{
-        label: gradingModeLabel(computeGradingResult(course)?.policy.mode),
-        data: points.map((p) => p.value.toFixed(2)),
-        borderColor: primaryColor,
-        backgroundColor: primaryColor + "20",
-        fill: true,
-        tension: 0.35,
-        pointBackgroundColor: primaryColor,
-        pointRadius: 4,
-        borderWidth: 2.5
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { min: 0, max: computeGradingResult(course)?.scaleMax || 10, grid: { color: gridColor }, ticks: { color: textColor } },
-        x: { grid: { display: false }, ticks: { color: textColor } }
-      }
-    }
-  });
 }
 
-function renderGradesBody() {
-  if (window.OrbivyxGradePlannerUI?.refresh()) return;
-  const course = state.courses.find((c) => c.id === activeGradesCourseId);
+function gradesChartVisible() {
+  return !!state.user && document.getElementById("tab-grades")?.classList.contains("active") &&
+    !document.getElementById("grades-body")?.classList.contains("hidden");
+}
+
+function gradesChartStatus(kind) {
+  const canvas = document.getElementById("grades-chart");
+  const empty = document.getElementById("chart-empty-state");
+  const status = document.getElementById("chart-load-status");
+  const message = document.getElementById("chart-load-message");
+  const retry = document.getElementById("chart-load-retry");
+  const en = window.currentLang === "en";
+  canvas.parentElement.classList.toggle("hidden", kind !== "chart");
+  canvas.classList.toggle("hidden", kind !== "chart");
+  empty.classList.toggle("hidden", kind !== "empty");
+  status.classList.toggle("hidden", kind !== "loading" && kind !== "error");
+  retry.classList.toggle("hidden", kind !== "error");
+  message.textContent = kind === "loading" ? (en ? "Loading chart…" : "Se încarcă graficul…") :
+    kind === "error" ? (en ? "Chart unavailable. Your grades are still available." : "Grafic indisponibil. Notele tale sunt în continuare disponibile.") : "";
+  retry.textContent = en ? "Retry" : "Încearcă din nou";
+}
+
+async function renderGradesChart(precomputedResult) {
+  releaseGradesChart();
+  if (!gradesChartVisible()) return;
+  const course = state.courses.find(c => c.id === activeGradesCourseId);
   if (!course) return;
+  const canvas = document.getElementById("grades-chart");
+  const request = gradesChartRequest;
+  const ownerId = state.user.id, ownerToken = token;
+  const current = () => request === gradesChartRequest && gradesChartVisible() &&
+    activeGradesCourseId === course.id && state.user?.id === ownerId && token === ownerToken &&
+    state.courses.find(c => c.id === course.id) === course;
+  const points = computeAverageEvolution(course);
+  if (!points.length) {
+    gradesChartStatus("empty");
+    return;
+  }
+  const result = precomputedResult ?? computeGradingResult(course);
+  try {
+    if (typeof window.Chart !== "function") {
+      gradesChartStatus("loading");
+      await window.OrbivyxLibraries.load("chart");
+    }
+    if (!current()) return;
+    gradesChartStatus("chart");
+
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+    const textColor = isDark ? "#9294ab" : "#6b6d80";
+    const primaryColor = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#5b5bf0";
+
+    gradesChartInstance = new window.Chart(canvas.getContext("2d"), {
+      type: "line",
+      data: {
+        labels: points.map((p) => p.label),
+        datasets: [{
+          label: gradingModeLabel(result?.policy.mode),
+          data: points.map((p) => p.value.toFixed(2)),
+          borderColor: primaryColor,
+          backgroundColor: primaryColor + "20",
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: primaryColor,
+          pointRadius: 4,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: false,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 0, max: result?.scaleMax || 10, grid: { color: gridColor }, ticks: { color: textColor } },
+          x: { grid: { display: false }, ticks: { color: textColor } }
+        }
+      }
+    });
+
+  } catch {
+    if (current()) gradesChartStatus("error");
+  }
+}
+
+document.getElementById("chart-load-retry").addEventListener("click", () => renderGradesChart());
+
+function renderGradesBody() {
+  if (window.OrbivyxGradePlannerUI?.refresh()) {
+    releaseGradesChart();
+    return;
+  }
+  const course = state.courses.find((c) => c.id === activeGradesCourseId);
+  if (!course) {
+    releaseGradesChart();
+    return;
+  }
 
   const r=computeGradingResult(course);
   const avg=r?.score??null;
@@ -5655,7 +5830,7 @@ function renderGradesBody() {
   const en=window.currentLang==='en';
   warningBox.textContent=!r?(en?'Check grading rules':'Verifică regulile de evaluare'):r.policy.mode==='weighted'&&course.gradingCategories?.length?(t("weight_total_warning")+' '+(r.configuredWeight??'—')+'%'):r.policy.mode==='points'?(gradingDisplay(r.earnedPoints)+' / '+gradingDisplay(r.policy.pointsTarget)+' '+(en?'points':'puncte')):'';
   document.getElementById('add-category-btn').hidden=Boolean(course.gradingPolicy);
-  renderGradesChart();
+  renderGradesChart(r);
   const list=document.getElementById("categories-list");
   // Custom courses are managed in Course Hub, so legacy dialogs cannot apply conflicting rules.
   if(course.gradingPolicy){
@@ -5675,7 +5850,8 @@ function renderGradesBody() {
   list.innerHTML = course.gradingCategories
     .map((cat) => {
       const catGrades = (course.grades || []).filter((g) => g.categoryId === cat.id);
-      const catAvg = categoryAverage(course, cat.id);
+      const categoryResult = r?.categories.find(item => item.id === cat.id);
+      const catAvg = categoryResult?.percent == null ? null : categoryResult.percent * r.scaleMax / 100;
       return `<div class="category-card">
         <div class="category-card-head">
           <div class="category-card-title">
@@ -5896,15 +6072,17 @@ setInterval(checkReminders, 60000);
 
 /* ================= INIT ================= */
 function renderAll() {
-  renderHome();
-  renderNotes();
-  renderCourses();
-  renderTasks();
-  renderSchedule();
-  const gradesTab = document.getElementById("tab-grades");
-  if (gradesTab.classList.contains("active")) renderGradesTab();
-  const summaryTab = document.getElementById("tab-summary");
-  if (summaryTab.classList.contains("active")) renderSummaryTab();
+  if (!state.user) return;
+  const current = document.querySelector(".tab.active")?.id;
+  switch (current) {
+    case "tab-home": renderHome(); break;
+    case "tab-notes": renderNotes(); break;
+    case "tab-courses": renderCourses(); break;
+    case "tab-tasks": renderTasks(); break;
+    case "tab-schedule": renderSchedule(); break;
+    case "tab-grades": renderGradesTab(); break;
+    case "tab-summary": renderSummaryTab(); break;
+  }
 }
 const params = new URLSearchParams(window.location.search);
 
@@ -7164,6 +7342,16 @@ function getHomeFocusCardHTML() {
     </div>`;
 }
 
+const homeMarkup = new WeakMap();
+function updateHomeMarkup(element, markup) {
+  const previous = homeMarkup.get(element);
+  if (previous?.markup === markup && previous.first === element.firstChild &&
+      previous.last === element.lastChild && previous.count === element.childNodes.length) return false;
+  element.innerHTML = markup;
+  homeMarkup.set(element, { markup, first: element.firstChild, last: element.lastChild, count: element.childNodes.length });
+  return true;
+}
+
 function renderHomeFocusCard() {
   const home = document.getElementById("tab-home");
   if (!home) return;
@@ -7186,10 +7374,13 @@ function renderHomeFocusCard() {
     else home.prepend(card);
   }
 
-  card.innerHTML = getHomeFocusCardHTML();
+  updateHomeMarkup(card, getHomeFocusCardHTML());
 }
 
-setInterval(renderHomeContextual, 60000);
+function tickVisibleHome() {
+  if (state.user && homeAttendanceVisible()) renderHomeContextual();
+}
+setInterval(tickVisibleHome, 60000);
 window.renderHomeFocusCard = renderHomeFocusCard;
 
 /* ===== CONTEXTUAL HOME — PASUL 4: URMEAZĂ, REZUMAT, ETICHETE ===== */
@@ -7268,7 +7459,7 @@ function renderHomeUpNext() {
   }
 
   if (!items.length) {
-    box.innerHTML = `<div class="empty-state">${t("schedule_empty_preview")}</div>`;
+    updateHomeMarkup(box, `<div class="empty-state">${t("schedule_empty_preview")}</div>`);
     return;
   }
 
@@ -7283,7 +7474,7 @@ function renderHomeUpNext() {
     ora: "schedule_type_ora"
   };
 
-  box.innerHTML =
+  const markup =
     `<div class="home-up-next-label">${homeEscape(label)}</div>` +
     items.slice(0, 3).map(entry => {
       const course = getCourseForEntry(entry);
@@ -7305,6 +7496,7 @@ function renderHomeUpNext() {
         </button>`;
     }).join("");
 
+  if (!updateHomeMarkup(box, markup)) return;
   box.querySelectorAll("[data-up-next-entry]").forEach(button => {
     button.addEventListener("click", () => openScheduleModal(button.dataset.upNextEntry));
   });
@@ -7320,7 +7512,11 @@ function renderHomeSummaryLine() {
     task.status !== "done" && task.due && daysUntil(task.due) <= 2
   ).length;
 
-  if (!classes && !urgent) return;
+  if (!classes && !urgent) {
+    const fallback = t("hero_no_urgent");
+    if (sub.textContent !== fallback) sub.textContent = fallback;
+    return;
+  }
 
   const parts = [];
 
@@ -7336,7 +7532,8 @@ function renderHomeSummaryLine() {
       : `${urgent} ${urgent === 1 ? "termen urgent" : "termene urgente"}`);
   }
 
-  sub.textContent = parts.join(" · ");
+  const text = parts.join(" · ");
+  if (sub.textContent !== text) sub.textContent = text;
 }
 
 function renderHomeCourseChips() {
@@ -7344,11 +7541,11 @@ function renderHomeCourseChips() {
   if (!box || !state.user) return;
 
   if (!state.courses.length) {
-    box.innerHTML = `<div class="carousel-empty">${t("empty_no_courses")}</div>`;
+    updateHomeMarkup(box, `<div class="carousel-empty">${t("empty_no_courses")}</div>`);
     return;
   }
 
-  box.innerHTML = state.courses.map(course => `
+  const markup = state.courses.map(course => `
     <button type="button" class="home-course-chip"
       data-course-chip="${homeEscape(course.id)}"
       style="--chip-color:${homeEscape(courseAccent(course.color))}">
@@ -7356,6 +7553,7 @@ function renderHomeCourseChips() {
       <span>${homeEscape(course.name)}</span>
     </button>`).join("");
 
+  if (!updateHomeMarkup(box, markup)) return;
   box.querySelectorAll("[data-course-chip]").forEach(button => {
     button.addEventListener("click", () => openCourseDetail(button.dataset.courseChip));
   });
@@ -7425,7 +7623,7 @@ function renderHomeParityPrompt() {
   }
 
   const en = homeIsEn();
-  prompt.innerHTML = `
+  updateHomeMarkup(prompt, `
     <strong>${en ? "Which week is it now?" : "Ce săptămână este acum?"}</strong>
     <p>${en
       ? "Your timetable has odd/even weeks. Pick the current week so we show the right classes."
@@ -7433,7 +7631,7 @@ function renderHomeParityPrompt() {
     <div class="home-parity-actions">
       <button type="button" data-home-parity-set="odd">${en ? "Odd" : "Impară"}</button>
       <button type="button" data-home-parity-set="even">${en ? "Even" : "Pară"}</button>
-    </div>`;
+    </div>`);
 }
 
 /* ---- Home attendance V2: server sessions, legacy markers kept separate ---- */
@@ -7513,12 +7711,17 @@ function invalidateHomeAttendance() {
 }
 
 window.invalidateHomeAttendance = invalidateHomeAttendance;
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && homeAttendanceVisible()) invalidateHomeAttendance();
-});
-window.addEventListener("focus", () => {
-  if (homeAttendanceVisible()) invalidateHomeAttendance();
-});
+let lastHomeResume = 0;
+function refreshHomeOnResume() {
+  if (!state.user || !homeAttendanceVisible()) return;
+  const now = Date.now();
+  if (now - lastHomeResume < 1000) return;
+  lastHomeResume = now;
+  // Respect the attendance cache TTL and pending request guard.
+  homeAttendanceRender();
+}
+document.addEventListener("visibilitychange", refreshHomeOnResume);
+window.addEventListener("focus", refreshHomeOnResume);
 
 function homeAttendanceType(value) {
   const type = String(value || "").trim().toLowerCase().replace(/\s+/g, " ");

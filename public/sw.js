@@ -1,34 +1,37 @@
-/* Orbivyx Campus 30.6: versioned public app shell only. */
+/* Orbivyx Performance 31.4: versioned public app shell only. */
 "use strict";
-const CACHE_NAME = "orbivyx-shell-campus-30.6";
+const CACHE_NAME = "orbivyx-shell-performance-31.4";
 const SHELL_FILES = [
   "/",
   "/index.html",
   "/manifest.json",
   "/icons/favicon-32.png",
   "/icons/apple-touch-icon.png?v=2",
-  "/style.css?v=campus-30.6",
-  "/themes.css?v=campus-30.6",
-  "/shop.css?v=campus-30.6",
-  "/smart-schedule.css?v=campus-30.6",
-  "/attendance-v2.css?v=campus-30.6",
-  "/course-hub.css?v=campus-30.6",
-  "/grade-planner.css?v=campus-30.6",
-  "/pwa-install.js?v=campus-30.6",
-  "/schedule-sharing-ui.css?v=campus-30.6",
-  "/campus-release.css?v=campus-30.6",
-  "/i18n.js?v=campus-30.6",
-  "/themes.js?v=campus-30.6",
-  "/grading-engine.js?v=campus-30.6",
-  "/app.js?v=campus-30.6",
-  "/ui-rebuild.js?v=campus-30.6",
-  "/smart-schedule.js?v=campus-30.6",
-  "/schedule-sharing-ui.js?v=campus-30.6",
-  "/attendance-v2.js?v=campus-30.6",
-  "/grade-planner.js?v=campus-30.6",
-  "/grade-planner-ui.js?v=campus-30.6",
-  "/course-hub.js?v=campus-30.6",
-  "/campus-release.js?v=campus-30.6",
+  "/style.css?v=performance-31.4",
+  "/themes.css?v=performance-31.4",
+  "/shop.css?v=performance-31.4",
+  "/smart-schedule.css?v=performance-31.4",
+  "/attendance-v2.css?v=performance-31.4",
+  "/course-hub.css?v=performance-31.4",
+  "/grade-planner.css?v=performance-31.4",
+  "/pwa-install.js?v=performance-31.4",
+  "/schedule-sharing-ui.css?v=performance-31.4",
+  "/campus-release.css?v=performance-31.4",
+  "/performance-mode.css?v=performance-31.4",
+  "/i18n.js?v=performance-31.4",
+  "/performance-mode.js?v=performance-31.4",
+  "/themes.js?v=performance-31.4",
+  "/grading-engine.js?v=performance-31.4",
+  "/performance-loader.js?v=performance-31.4",
+  "/app.js?v=performance-31.4",
+  "/ui-rebuild.js?v=performance-31.4",
+  "/smart-schedule.js?v=performance-31.4",
+  "/schedule-sharing-ui.js?v=performance-31.4",
+  "/attendance-v2.js?v=performance-31.4",
+  "/grade-planner.js?v=performance-31.4",
+  "/grade-planner-ui.js?v=performance-31.4",
+  "/course-hub.js?v=performance-31.4",
+  "/campus-release.js?v=performance-31.4",
   "/icons/icon-192.png",
   "/icons/icon-512.png"
 ];
@@ -85,6 +88,6 @@ self.addEventListener("fetch", event => {
 
 self.addEventListener("message", event => {
   if (event.data?.type === "ORBIVYX_SHELL_VERSION") {
-    event.source?.postMessage({ type: "ORBIVYX_SHELL_VERSION", release: "campus-30.6" });
+    event.source?.postMessage({ type: "ORBIVYX_SHELL_VERSION", release: "performance-31.4" });
   }
 });

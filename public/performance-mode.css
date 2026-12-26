@@ -1,0 +1,89 @@
+/* Orbivyx 31.4 — Economy mode keeps gradients, colors and responsive layout.
+   Disable selected continuous decorative effects, not functional transitions. */
+#modal-settings .orbivyx-visual-field {margin-top:14px;}
+#modal-settings .orbivyx-visual-hint {margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--text-muted);}
+html[data-visual-performance="eco"] .hero-card::before,
+html[data-visual-performance="eco"] .daily-bonus-icon,
+html[data-visual-performance="eco"] .blob,
+html[data-visual-performance="eco"] .logo,
+html[data-visual-performance="eco"] .orbit-path,
+html[data-visual-performance="eco"] .orbit-core-svg,
+html[data-visual-performance="eco"] .sidebar-nav .tab-btn.active .study-nav-core,
+html[data-visual-performance="eco"] .sidebar-nav .tab-btn.active .study-nav-orbit,
+html[data-visual-performance="eco"] .tabbar .tab-btn.active .study-nav-core,
+html[data-visual-performance="eco"] .tabbar .tab-btn.active .study-nav-orbit,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-module-a,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-module-b,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-module-c,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-module-dot,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-scan,
+html[data-visual-performance="eco"] .tab-btn.active .study-nav-calendar-dot,
+html[data-visual-performance="eco"] .sp-core,
+html[data-visual-performance="eco"] .daily-bonus-chip,
+html[data-visual-performance="eco"] .shop-sp-orbit-ring,
+html[data-visual-performance="eco"] .shop-art[data-rarity="legendary"]::after,
+html[data-visual-performance="eco"] .shop-art-spin,
+html[data-visual-performance="eco"] .shop-art-pulse,
+html[data-visual-performance="eco"] .genesis-star,
+html[data-visual-performance="eco"] .genesis-dust,
+html[data-visual-performance="eco"] .crown-dust,
+html[data-visual-performance="eco"] .crown-spark,
+html[data-visual-performance="eco"] .cyber-circuit-pulse,
+html[data-visual-performance="eco"] .cyber-reactor-core::before {
+  animation:none!important;
+}
+/* Remove only costly continuous cosmetic theme motion. */
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-singularity"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-singularity"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-singularity"] #swipe-area::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-singularity"] #swipe-area::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-genesis"] #swipe-area::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-genesis"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-genesis"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] #swipe-area::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] .btn-primary,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] .tabbar.ui-dock-ready::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] #swipe-area::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] #tab-home .hero-text::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] #tab-home .home-focus-grid .card,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-cyber-protocol"] .btn-primary,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-aurora"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-aurora"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-solar-flare"] #tab-home .hero-card::before,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-solar-flare"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-quantum"] #tab-home .hero-card::after,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-obsidian"] #tab-home .hero-card::after {
+  animation:none!important;
+}
+/* No continuous wallet glow in Economy mode. */
+html[data-visual-performance="eco"] #wallet-pill {
+  animation:none!important;
+}
+/* Placing fixed bars over an opaque theme surface avoids blur recomposition
+   on every scroll while leaving theme borders, shapes and gradients intact. */
+html[data-visual-performance="eco"] .topbar,
+html[data-visual-performance="eco"] .tabbar.ui-dock-ready {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  background-color:var(--surface)!important;
+}
+html[data-visual-performance="eco"] .smart-schedule-dialog::backdrop,
+html[data-visual-performance="eco"] dialog.av2-dialog::backdrop,
+html[data-visual-performance="eco"] .pwa-ios-dialog::backdrop,
+html[data-visual-performance="eco"] .shop-purchase-dialog::backdrop {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-genesis"] .genesis-star,
+html[data-visual-performance="eco"][data-cosmetic-theme="theme-celestial-crown"] .crown-spark {opacity:.55;}
+html[data-visual-performance="eco"] .genesis-dust,
+html[data-visual-performance="eco"] .crown-dust {opacity:.35;}
+html.orbivyx-background #login-screen *,
+html.orbivyx-background #login-screen *::before,
+html.orbivyx-background #login-screen *::after {
+  animation-play-state:paused!important;
+}

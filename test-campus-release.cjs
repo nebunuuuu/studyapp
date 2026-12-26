@@ -64,7 +64,7 @@ async function workerTests() {
   const refs=[...html.matchAll(/(?:src|href)="(\/?[A-Za-z0-9._/-]+\.(?:js|css|json|png)(?:\?[^"]*)?)"/g)].map(m=>"/"+m[1].replace(/^\//,""));
   for (const ref of refs) {
     assert.ok(assets.includes(ref), "Missing shell entry: "+ref);
-    if (/\.(?:js|css)\?/.test(ref)) assert.ok(ref.endsWith("?v=campus-30.6"));
+    if (/\.(?:js|css)\?/.test(ref)) assert.ok(ref.endsWith("?v=performance-31.4"));
     if (/\.(?:js|css)$/.test(ref)) assert.fail("Unversioned local asset: "+ref);
   }
   assert.equal(assets.length,new Set(assets).size);
@@ -91,15 +91,15 @@ async function workerTests() {
   assert.equal(await r.text(),"network:"+origin+"/");
   assert.equal(h.network.at(-1).opts.cache,"no-cache");
   pass("Online navigation requests fresh HTML");
-  r=await h.request("/app.js?v=campus-30.6");
-  assert.equal(r,"cached:"+origin+"/app.js?v=campus-30.6");
+  r=await h.request("/app.js?v=performance-31.4");
+  assert.equal(r,"cached:"+origin+"/app.js?v=performance-31.4");
   pass("Versioned static asset uses matching release cache");
   assert.equal(h.request("/app.js?v=older"),undefined);
   assert.equal(h.request("/uploads/personal.pdf"),undefined);
   assert.equal(h.request("/?token=fake","navigate"),undefined);
   assert.equal(h.request("/auth/google/callback?code=fake","navigate"),undefined);
   assert.equal(h.request("https://other.example/x.js"),undefined);
-  assert.equal(h.request("/style.css?v=campus-30.6","cors","POST"),undefined);
+  assert.equal(h.request("/style.css?v=performance-31.4","cors","POST"),undefined);
   pass("Unknown, personal, query-token and cross-origin requests bypass the shell cache");
 
   r=await h.request("/api/courses");
@@ -123,7 +123,7 @@ async function workerTests() {
   pass("Offline fallback is limited to the public HTML shell");
   let reply;
   h.handlers.message({data:{type:"ORBIVYX_SHELL_VERSION"},source:{postMessage:v=>{reply=v;}}});
-  assert.equal(reply.release,"campus-30.6");
+  assert.equal(reply.release,"performance-31.4");
   pass("Worker reports its release for update notices");
 }
 async function noticeTests() {
@@ -147,7 +147,7 @@ async function noticeTests() {
   vm.runInNewContext(read("campus-release.js"), context);
   await winHandlers.load();
   assert.equal(replyRequests,1);
-  handlers.message({source:controller,data:{type:"ORBIVYX_SHELL_VERSION",release:"campus-30.6"}});
+  handlers.message({source:controller,data:{type:"ORBIVYX_SHELL_VERSION",release:"performance-31.4"}});
   assert.equal(appended,0);
   handlers.message({source:{},data:{type:"ORBIVYX_SHELL_VERSION",release:"untrusted"}});
   assert.equal(appended,0);

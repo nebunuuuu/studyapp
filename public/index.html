@@ -23,17 +23,17 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=campus-30.6">
-  <link rel="stylesheet" href="themes.css?v=campus-30.6">
-  <link rel="stylesheet" href="shop.css?v=campus-30.6">
-  <link rel="stylesheet" href="smart-schedule.css?v=campus-30.6">
-  <link rel="stylesheet" href="attendance-v2.css?v=campus-30.6">
-  <link rel="stylesheet" href="course-hub.css?v=campus-30.6">
-  <link rel="stylesheet" href="grade-planner.css?v=campus-30.6">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-  <script src="/pwa-install.js?v=campus-30.6" defer></script>
-  <link rel="stylesheet" href="schedule-sharing-ui.css?v=campus-30.6">
-  <link rel="stylesheet" href="campus-release.css?v=campus-30.6">
+  <link rel="stylesheet" href="style.css?v=performance-31.4">
+  <link rel="stylesheet" href="themes.css?v=performance-31.4">
+  <link rel="stylesheet" href="shop.css?v=performance-31.4">
+  <link rel="stylesheet" href="smart-schedule.css?v=performance-31.4">
+  <link rel="stylesheet" href="attendance-v2.css?v=performance-31.4">
+  <link rel="stylesheet" href="course-hub.css?v=performance-31.4">
+  <link rel="stylesheet" href="grade-planner.css?v=performance-31.4">
+  <script src="/pwa-install.js?v=performance-31.4" defer></script>
+  <link rel="stylesheet" href="schedule-sharing-ui.css?v=performance-31.4">
+  <link rel="stylesheet" href="campus-release.css?v=performance-31.4">
+  <link rel="stylesheet" href="performance-mode.css?v=performance-31.4">
 </head>
 
 <body>
@@ -453,6 +453,10 @@
             <div class="card chart-card">
               <h3 data-i18n="chart_evolution_title"></h3>
               <div id="chart-empty-state" class="empty-state hidden" data-i18n="chart_no_data"></div>
+              <div id="chart-load-status" class="empty-state hidden">
+                <p id="chart-load-message" role="status"></p>
+                <button id="chart-load-retry" type="button" class="btn btn-secondary hidden"></button>
+              </div>
               <div class="chart-wrap"><canvas id="grades-chart"></canvas></div>
             </div>
 
@@ -1696,6 +1700,15 @@
             <span data-i18n="settings_dark"></span>
           </button>
         </div>
+        <label class="settings-hub-field orbivyx-visual-field">
+          <span id="orbivyx-visual-label">Efecte vizuale</span>
+          <select id="orbivyx-visual-effects" aria-describedby="orbivyx-visual-hint">
+            <option value="auto">Automat</option>
+            <option value="full">Complete</option>
+            <option value="eco">Economic</option>
+          </select>
+        </label>
+        <p id="orbivyx-visual-hint" class="orbivyx-visual-hint"></p>
       </section>
 
       <!-- Limbă -->
@@ -2053,6 +2066,10 @@
       Folosește pachetele disponibile pentru a testa opțiunile din Shop.
     </p>
 
+    <div id="shop-offers-status" class="empty-state hidden">
+      <p id="shop-offers-message" role="status"></p>
+      <button id="shop-offers-retry" type="button" class="btn btn-secondary hidden">Reîncearcă</button>
+    </div>
     <div id="shop-packages-grid" class="shop-packages-grid"></div>
 
     <div class="shop-pro-section">
@@ -2113,29 +2130,20 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="i18n.js?v=campus-30.6"></script>
-  <script
-  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
-  referrerpolicy="no-referrer"
-></script>
-<!-- OpenCV — procesare imagini pentru auto-crop -->
-<script
-  async
-  src="https://docs.opencv.org/4.x/opencv.js"
-  onload="console.log('[OpenCV] Script încărcat; cv:', typeof window.cv)"
-  onerror="console.error('[OpenCV] Încărcarea scriptului a eșuat.')"
-></script>
-  <script src="themes.js?v=campus-30.6"></script>
-  <script src="grading-engine.js?v=campus-30.6"></script>
-  <script src="app.js?v=campus-30.6"></script>
-  <script src="ui-rebuild.js?v=campus-30.6"></script>
-  <script src="smart-schedule.js?v=campus-30.6"></script>
-  <script src="schedule-sharing-ui.js?v=campus-30.6"></script> 
-  <script src="attendance-v2.js?v=campus-30.6"></script>
-  <script src="grade-planner.js?v=campus-30.6"></script>
-  <script src="grade-planner-ui.js?v=campus-30.6"></script>
-  <script src="course-hub.js?v=campus-30.6"></script>
-  <script src="campus-release.js?v=campus-30.6"></script>
+  <script src="i18n.js?v=performance-31.4"></script>
+  <script src="performance-mode.js?v=performance-31.4"></script>
+  <script src="themes.js?v=performance-31.4"></script>
+  <script src="grading-engine.js?v=performance-31.4"></script>
+  <script src="performance-loader.js?v=performance-31.4"></script>
+  <script src="app.js?v=performance-31.4"></script>
+  <script src="ui-rebuild.js?v=performance-31.4"></script>
+  <script src="smart-schedule.js?v=performance-31.4"></script>
+  <script src="schedule-sharing-ui.js?v=performance-31.4"></script> 
+  <script src="attendance-v2.js?v=performance-31.4"></script>
+  <script src="grade-planner.js?v=performance-31.4"></script>
+  <script src="grade-planner-ui.js?v=performance-31.4"></script>
+  <script src="course-hub.js?v=performance-31.4"></script>
+  <script src="campus-release.js?v=performance-31.4"></script>
   <dialog id="pwa-ios-dialog" class="pwa-ios-dialog">
 
   <div class="pwa-dialog-handle"></div>

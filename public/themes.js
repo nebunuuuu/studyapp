@@ -7,6 +7,8 @@
 window.OrbivyxThemes = (() => {
   const root = document.documentElement;
   let activeThemeSignature = null;
+  let activeItem = null;
+  const economy = () => root.dataset.visualPerformance === "eco";
 
   const managedVariables = [
     "--primary",
@@ -25,7 +27,7 @@ function createCrownParticles() {
   layer.setAttribute("aria-hidden", "true");
 
   const isMobile = window.matchMedia("(max-width: 859px)").matches;
-  const particleCount = isMobile ? 28 : 48;
+  const particleCount = economy() ? 12 : isMobile ? 28 : 48;
 
   const fragment = document.createDocumentFragment();
 
@@ -92,9 +94,7 @@ function createCyberInterface() {
     "M850 1000 V870 L760 780 H660"
   ];
 
-  const activePaths = isMobile
-    ? paths.slice(0, 6)
-    : paths;
+  const activePaths = economy() ? paths.slice(0, 4) : isMobile ? paths.slice(0, 6) : paths;
 
   activePaths.forEach((route, index) => {
     const base = document.createElementNS(ns, "path");
@@ -103,6 +103,7 @@ function createCyberInterface() {
     base.setAttribute("class", "cyber-circuit-base");
 
     svg.appendChild(base);
+    if (economy()) return;
 
     const pulse = document.createElementNS(ns, "path");
 
@@ -161,7 +162,7 @@ function createGenesisStarfield() {
     "(max-width: 859px)"
   ).matches;
 
-  const starCount = isMobile ? 45 : 85;
+  const starCount = economy() ? 16 : isMobile ? 45 : 85;
 
   const fragment = document.createDocumentFragment();
 
@@ -227,6 +228,7 @@ function createGenesisStarfield() {
 }
   function reset() {
     activeThemeSignature = null;
+    activeItem = null;
     document.querySelector(".cyber-circuit-layer")?.remove();
 document.querySelector(".cyber-reactor-core")?.remove();
     document.querySelector(".genesis-starfield")?.remove();
@@ -248,6 +250,7 @@ document.querySelector(".cyber-reactor-core")?.remove();
 
   const signature = JSON.stringify({
     id: item.id,
+    visualPerformance: root.dataset.visualPerformance || "full",
     rarity: item.rarity || "common",
     colors: item.colors || {}
   });
@@ -262,6 +265,7 @@ document.querySelector(".cyber-reactor-core")?.remove();
   reset();
 
   activeThemeSignature = signature;
+  activeItem = item;
 
   root.dataset.cosmeticTheme = item.id;
     root.dataset.themeRarity = item.rarity || "common";
@@ -309,6 +313,9 @@ document.addEventListener(
 );
 
 updateAnimationVisibility();
+document.addEventListener("orbivyx-visual-change", () => {
+  if (activeItem) apply(activeItem);
+});
   return { apply, reset };
 })();
 
