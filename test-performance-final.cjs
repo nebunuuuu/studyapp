@@ -145,7 +145,7 @@ async function offerTests(){
     api:(method,url)=>new Promise((resolve,reject)=>jobs.push({method,url,resolve,reject})),
     renderShopPackages:()=>packageRenders++,renderProPlans:()=>planRenders++
   });
-  vm.runInContext(fragment("function shopPanelVisible(target)","function openShop()"),ctx);
+  vm.runInContext(fragment("function shopPanelVisible(target)","function openShop(target)"),ctx);
   const load=()=>vm.runInContext("loadShopOffers()",ctx);
   await load();assert.equal(jobs.length,0);
   const bootstrap=fragment("  const [\n    courses,","  loginScreen.classList.add");

@@ -226,7 +226,7 @@
       const [cs,es]=await Promise.all([api("GET","/courses"),api("GET","/schedule")]);
       if(!active())return;
       if(!Array.isArray(cs)||!Array.isArray(es))throw new Error("Invalid response");
-      state.courses=cs;state.scheduleEntries=es;renderAll();
+      state.courses=cs.map(c=>window.OrbivyxOfflineEdit?.overlayGrades?.(c)||c);state.scheduleEntries=es;renderAll();
       window.invalidateHomeAttendance?.();
       refreshFailed=false;
     }catch{if(active())refreshFailed=true;}

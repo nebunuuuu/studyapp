@@ -56,7 +56,8 @@
       modal.classList.add("hidden");
       overlay?.classList.add("hidden");
     });
-    modal.prepend(closeButton);
+    const sheetHeader=modal.querySelector(".ov-sheet-header");
+    if(sheetHeader)sheetHeader.append(closeButton);else modal.prepend(closeButton);
   });
   function orbitGraphic(sizeClass = "") {
     return `
@@ -424,6 +425,16 @@ if (walletIcon) {
     const current = $(".tab.active", content);
     const tab = current?.id?.replace(/^tab-/, "") || "home";
     heading.classList.toggle("workspace-heading-home", tab === "home");
+    heading.classList.toggle("workspace-heading-math", tab === "math-studio");
+    heading.classList.toggle("workspace-heading-exam", tab === "exam-center");
+    const workspaceMark = $(".workspace-mark", heading);
+    if (workspaceMark && tab === "math-studio" && workspaceMark.dataset.mathMark !== "yes") {
+      const icon = $('.sidebar-nav [data-tab="math-studio"] .ms-nav-graphic');
+      if (icon) { workspaceMark.replaceChildren(icon.cloneNode(true)); workspaceMark.dataset.mathMark = "yes"; }
+    } else if (workspaceMark && tab !== "math-studio" && workspaceMark.dataset.mathMark === "yes") {
+      workspaceMark.textContent = "✦";
+      delete workspaceMark.dataset.mathMark;
+    }
     const sourceLabel = $('.sidebar-nav [data-tab="' + tab + '"] small');
     const originalTitle = current
       ?.querySelector(".page-header .page-title")

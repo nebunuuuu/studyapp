@@ -6,6 +6,10 @@
 "use strict";
 
 const SHOP_CATALOG = [
+  {id:"theme-pass-aurora",type:"theme",name:"Aurora Lab",rarity:"mythic",price:0,passIncluded:true,edition:{ro:"Cer polar · cristal viu",en:"Polar sky · living crystal"},colors:{primary:"#3d59b3",accent:"#087f75",primaryLight:"#8ca7ee",primaryDark:"#29448e",dark:{primary:"#a2baff",accent:"#80e5d0",primaryLight:"#c2d2ff",primaryDark:"#415ab2"}}},
+  {id:"theme-pass-solstice",type:"theme",name:"Solstice",rarity:"mythic",price:0,passIncluded:true,edition:{ro:"Instrument solar · aur imperial",en:"Solar instrument · imperial gold"},colors:{primary:"#955027",accent:"#92563b",primaryLight:"#d4a36a",primaryDark:"#733922",dark:{primary:"#edbb82",accent:"#ffcf93",primaryLight:"#ffdfae",primaryDark:"#a55b36"}}},
+  {id:"theme-pass-lucid",type:"theme",name:"Lucid Violet",rarity:"mythic",price:0,passIncluded:true,edition:{ro:"Prisme · geometrie iridescentă",en:"Prisms · iridescent geometry"},colors:{primary:"#6742b5",accent:"#a04a76",primaryLight:"#b39be9",primaryDark:"#513094",dark:{primary:"#c5abff",accent:"#f0b5d8",primaryLight:"#e3d4ff",primaryDark:"#7147b5"}}},
+  {id:"theme-pass-aqua",type:"theme",name:"Deep Current",rarity:"mythic",price:0,passIncluded:true,edition:{ro:"Sonar · hărți abisale",en:"Sonar · abyssal charts"},colors:{primary:"#126b79",accent:"#127566",primaryLight:"#7bc5c6",primaryDark:"#105765",dark:{primary:"#85e2d9",accent:"#9df0c9",primaryLight:"#c4fff3",primaryDark:"#187b82"}}},
   {
     id: "theme-sunset",
     type: "theme",
@@ -222,9 +226,10 @@ const SHOP_CATALOG = [
 ];
 
 const SP_PACKAGES = [
-  { id: "pack-small", sp: 100, label: "100 OP" },
-  { id: "pack-medium", sp: 300, label: "300 OP" },
-  { id: "pack-large", sp: 700, label: "700 OP" }
+  {id:"op-500",sp:500,label:"500 OP",priceBani:499,currency:"RON",tier:"starter"},
+  {id:"op-1500",sp:1500,label:"1.500 OP",priceBani:999,currency:"RON",tier:"popular"},
+  {id:"op-3500",sp:3500,label:"3.500 OP",priceBani:1999,currency:"RON",tier:"boost"},
+  {id:"op-8000",sp:8000,label:"8.000 OP",priceBani:3999,currency:"RON",tier:"value"}
 ];
 const PRO_PLANS = [
   {
@@ -263,7 +268,8 @@ const RARITIES = {
   legendary: {
     order: 3,
     color: "#e9b64d"
-  }
+  },
+  mythic: {order:4,color:"#e45372"}
 };
 
 module.exports = {

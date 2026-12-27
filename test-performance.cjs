@@ -23,8 +23,8 @@ async function loaderTests() {
   const context={window,document,setTimeout(fn,ms){assert.equal(ms,30000);timers.set(++nextTimer,fn);return nextTimer;},clearTimeout:id=>timers.delete(id)};
   const html=read("index.html");
   assert.doesNotMatch(html,/<script[^>]+src="https:\/\/[^"]*(?:chart\.js|jspdf|opencv\.js)/i);
-  assert.ok(html.indexOf("performance-loader.js?v=performance-31.4") < html.indexOf("app.js?v=performance-31.4"));
-  assert.ok(html.includes('src="performance-loader.js?v=performance-31.4"'));
+  assert.ok(html.indexOf("performance-loader.js?v=market-35.2.1") < html.indexOf("app.js?v=market-35.2.1"));
+  assert.ok(html.includes('src="performance-loader.js?v=market-35.2.1"'));
   vm.runInNewContext(read("performance-loader.js"),context);
   assert.equal(scripts.length,0);
   assert.equal(timers.size,0);
@@ -157,7 +157,7 @@ async function chartTests() {
   pass("Delayed chart load cannot render data from a previous login");
 
   assert.match(fragment("function switchTab(name)","/* ================= SWIPE GESTURES"),/name !== "grades"\) releaseGradesChart\(\)/);
-  assert.match(fragment("function logout()",'document.getElementById("logout-btn").addEventListener'),/releaseGradesChart\(\)/);
+  assert.match(fragment("function logout(force = false)",'document.getElementById("logout-btn").addEventListener'),/releaseGradesChart\(\)/);
   assert.match(fragment("function renderGradesTab()","function computeAverageEvolution"),/OrbivyxGradePlannerUI\?\.refresh\(\)\) \{\n\s*releaseGradesChart\(\)/);
   pass("Chart cleanup is wired to navigation, logout and the planner view");
 }
@@ -195,13 +195,14 @@ async function countsTest() {
   const wrap=(rows,inc)=>rows.map(row=>new Proxy(row,{get(target,key){if(key==="course_id")inc();return target[key];}}));
   const ctx=vm.createContext({
     state:{courses,notes:wrap(notes,()=>noteReads++),tasks:wrap(tasks,()=>taskReads++)},
-    document:{getElementById:()=>grid},t:k=>k
+    document:{getElementById:()=>grid},window:{},t:k=>k
   });
+  vm.runInContext(fragment("function escapeHtml(str)","/* ===== Meniul de acțiuni pentru orar ===== */"),ctx);
   vm.runInContext(fragment("async function renderCourses()","async function openCourseDetail"),ctx);
   await vm.runInContext("renderCourses()",ctx);
-  assert.match(grid.innerHTML,/Alpha[\s\S]*?2 notes_count · 1 active_tasks_count/);
-  assert.match(grid.innerHTML,/Beta[\s\S]*?1 notes_count · 0 active_tasks_count/);
-  assert.match(grid.innerHTML,/Gamma[\s\S]*?0 notes_count · 2 active_tasks_count/);
+  assert.match(grid.innerHTML,/Alpha[\s\S]*?2 notes_count<\/span><span>1 active_tasks_count/);
+  assert.match(grid.innerHTML,/Beta[\s\S]*?1 notes_count<\/span><span>0 active_tasks_count/);
+  assert.match(grid.innerHTML,/Gamma[\s\S]*?0 notes_count<\/span><span>2 active_tasks_count/);
   // One pass over notes/tasks, not one full scan per subject.
   assert.equal(noteReads,8);assert.equal(taskReads,6);
   pass("Course counters preserve values and index notes/tasks in one pass each");

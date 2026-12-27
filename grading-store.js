@@ -137,11 +137,24 @@ function createGradingStore(pool,mapCourseRow,uid) {
       return {grades};
     });
   }
+  async function updateGrade(id,userId,gradeId,body) {
+    return mutate(id,userId,c=>{
+      const existing=c.grades.find(g=>g.id===gradeId);
+      if(!existing)return null;
+      object(body,["categoryId","label","value","maxValue"]);
+      if(!categoryExists(c,body.categoryId))return null;
+      const grade={...existing,categoryId:body.categoryId,label:boundedText(body.label,false,160),
+        ...validateGrade(body.value,body.maxValue)};
+      const grades=c.grades.map(g=>g.id===gradeId?grade:g);
+      ensurePointCapacity({...c,grades});
+      return {grades};
+    });
+  }
   async function deleteGrade(id,userId,gradeId) {
     return mutate(id,userId,c=>c.grades.some(x=>x.id===gradeId)
       ? {grades:c.grades.filter(x=>x.id!==gradeId)} : null);
   }
-  return {getResult,preview,savePolicy,addCategory,updateCategory,deleteCategory,addGrade,deleteGrade};
+  return {getResult,preview,savePolicy,addCategory,updateCategory,deleteCategory,addGrade,updateGrade,deleteGrade};
 }
 
 function attachGradingRoutes(router,store) {
@@ -164,6 +177,7 @@ function attachGradingRoutes(router,store) {
   router.patch(path+"/grading-categories/:categoryId",handler(r=>store.updateCategory(r.params.courseId,r.userId,r.params.categoryId,r.body)));
   router.delete(path+"/grading-categories/:categoryId",handler(r=>store.deleteCategory(r.params.courseId,r.userId,r.params.categoryId)));
   router.post(path+"/grades",handler(r=>store.addGrade(r.params.courseId,r.userId,r.body),201));
+  router.patch(path+"/grades/:gradeId",handler(r=>store.updateGrade(r.params.courseId,r.userId,r.params.gradeId,r.body)));
   router.delete(path+"/grades/:gradeId",handler(r=>store.deleteGrade(r.params.courseId,r.userId,r.params.gradeId)));
 }
 module.exports={createGradingStore,attachGradingRoutes,policyCandidate};

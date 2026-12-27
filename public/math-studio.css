@@ -1,0 +1,538 @@
+/* Math Studio: self-contained, no animated backgrounds or external fonts. */
+.ms-utility-card {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(200px,.85fr); gap:22px; align-items:center;
+  padding:28px; margin:0 0 18px; border:1px solid color-mix(in srgb,var(--primary) 36%,var(--border)); border-radius:28px;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--primary) 14%,var(--surface)),var(--surface) 62%,color-mix(in srgb,var(--accent,#16a9a0) 11%,var(--surface)));
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.ms-utility-card h3{margin:8px 0 6px;font-size:clamp(23px,3vw,32px);letter-spacing:-.04em}
+.ms-utility-card p{max-width:440px;margin:0 0 20px;line-height:1.55;color:var(--text-muted,var(--muted));}
+.ms-utility-card .ms-eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-weight:800;font-size:11px;letter-spacing:.13em}
+.ms-utility-card .ms-chip{padding:5px 9px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:10px;letter-spacing:.08em}
+.ms-art{width:100%;max-width:330px;justify-self:center;display:block;filter:drop-shadow(0 10px 24px rgba(0,0,0,.12))}
+.ms-art .ms-art-bg{fill:var(--surface);stroke:var(--border);stroke-width:1.2}
+.ms-art .ms-art-grid{stroke:var(--border);stroke-width:1;opacity:.7}
+.ms-art .ms-art-path{stroke:var(--primary);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ms-art .ms-art-path-alt{stroke:var(--accent,#16a9a0);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ms-art text{fill:var(--text);font-family:ui-monospace,monospace;font-size:11px}.ms-art .ms-art-muted{fill:var(--text-muted,var(--muted));font-size:9px}
+.ms-dialog{width:min(1120px,calc(100vw - 32px));max-width:none;max-height:min(92dvh,940px);overflow:auto;border:1px solid var(--border);padding:0;border-radius:26px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #0005;overscroll-behavior:contain}
+.ms-dialog::backdrop{background:rgba(10,8,24,.66)}
+.ms-frame{min-width:0;display:flex;flex-direction:column;min-height:0}
+.ms-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:var(--surface);border-bottom:1px solid var(--border)}
+.ms-identity{display:flex;gap:13px;align-items:center;min-width:0}.ms-mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;color:white;background:linear-gradient(140deg,#6558ed,#13a6aa);font:700 29px Georgia,serif}
+.ms-eyebrow{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--primary)}.ms-header h2{margin:4px 0 0;font-size:clamp(19px,2.4vw,25px);line-height:1.14;letter-spacing:-.04em}
+.ms-close{border:1px solid var(--border);font-size:26px;line-height:1.2;width:40px;height:40px;flex:none;background:var(--surface);color:var(--text);border-radius:11px;cursor:pointer}
+.ms-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--primary) 3%,var(--surface))}
+.ms-tab,.ms-btn,.ms-key{font:inherit;font-weight:650;cursor:pointer;color:var(--text);border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:10px 12px;min-height:40px}
+.ms-tab.ms-active{color:var(--primary);border-color:color-mix(in srgb,var(--primary) 55%,var(--border));background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.ms-tab:hover,.ms-btn:hover,.ms-key:hover{border-color:var(--primary)}
+.ms-btn:disabled,.ms-key:disabled{opacity:.45;cursor:not-allowed}.ms-danger{color:#d65c68}
+.ms-pill{margin-left:auto;border-radius:99px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--primary);font-size:10px;letter-spacing:.07em;padding:8px 12px;font-weight:800;white-space:nowrap}
+.ms-pane{padding:18px 22px 24px;min-width:0}
+.ms-notebook-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ms-select{font:inherit;color:var(--text);border:1px solid var(--border);background:var(--surface);border-radius:11px;padding:9px 12px;min-width:100px;max-width:100%;flex:1;min-height:40px}
+.ms-pass-note{font-size:12px;line-height:1.5;border:1px solid color-mix(in srgb,var(--primary) 26%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--primary) 6%,var(--surface));color:var(--text);padding:11px 14px;margin-bottom:17px}
+.ms-grid-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:16px;align-items:start}
+.ms-editor-side,.ms-result-side,.ms-calculator{min-width:0;border:1px solid var(--border);border-radius:18px;padding:15px;background:var(--surface)}
+.ms-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:15px}
+.ms-note{font-size:11px;line-height:1.6;color:var(--text-muted,var(--muted));overflow-wrap:anywhere}
+.ms-local{font-size:11px;font-weight:700;color:#159c7a}
+.ms-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 10px}
+.ms-slider{min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--primary) 4%,var(--surface));display:block}
+.ms-slider-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:6px;color:var(--primary)}.ms-slider input{width:100%;accent-color:var(--primary);padding:0!important;margin:6px 0 0;border:0!important;background:transparent!important;box-shadow:none!important;height:22px}
+.ms-editor{display:block;width:100%;height:clamp(220px,35dvh,420px);resize:vertical;min-height:180px;border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);background:color-mix(in srgb,var(--primary) 3%,var(--surface));font:14px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2;overflow:auto;box-sizing:border-box}
+.ms-editor:focus,.ms-calc-input:focus,.ms-select:focus{outline:2px solid color-mix(in srgb,var(--primary) 65%,transparent);outline-offset:1px}
+.ms-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ms-tools .ms-key,.ms-tools .ms-btn{font-size:12px;padding:6px 9px;min-height:32px}
+.ms-results{display:grid;gap:9px;max-height:62dvh;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+.ms-result{min-width:0;border:1px solid var(--border);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--primary) 3%,var(--surface));overflow:hidden}
+.ms-result-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}.ms-step{font-size:10px;color:var(--primary);font-weight:800;background:color-mix(in srgb,var(--primary) 12%,var(--surface));padding:4px 7px;border-radius:8px}.ms-kind{font-size:9px;letter-spacing:.1em;color:var(--text-muted,var(--muted));font-weight:700}
+.ms-expression{display:block;font:12px/1.4 ui-monospace,monospace;color:var(--text-muted,var(--muted));overflow-wrap:anywhere;white-space:pre-wrap}
+.ms-formula{margin:8px 0 3px;display:flex;align-items:center;gap:5px;max-width:100%;overflow:auto;min-height:25px;font-size:17px;color:var(--text)}.ms-formula math{font-size:1.12em;flex:none}
+.ms-fallback{font-size:13px}.ms-result-value{display:block;overflow-wrap:anywhere;font-size:22px;letter-spacing:-.025em;color:var(--primary)}
+.ms-result-error{border-color:color-mix(in srgb,#d65c68 40%,var(--border))}.ms-error{font-size:12px;color:#d65c68;margin:10px 0}
+.ms-plot{display:block;width:100%;margin-top:7px;min-height:100px}.ms-plot-bg{fill:var(--surface)}.ms-grid{stroke:var(--border);stroke-width:1}.ms-axis{stroke:var(--text-muted,var(--muted));stroke-width:1.2}.ms-tick,.ms-axis-label{fill:var(--text-muted,var(--muted));font:10px ui-monospace,monospace}.ms-axis-label{font-size:11px;font-weight:700}.ms-curve{stroke:var(--primary);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ms-calculator{max-width:520px;margin:auto;padding:20px}.ms-label{display:block;font-size:12px;font-weight:700}.ms-calc-input{display:block;width:100%;min-height:50px;margin-top:6px;padding:12px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:color-mix(in srgb,var(--primary) 5%,var(--surface));box-sizing:border-box;font:18px ui-monospace,monospace}.ms-calc-output{min-height:100px;margin:10px 0 14px;padding:14px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--primary) 6%,var(--surface));text-align:right}.ms-calc-output .ms-formula{justify-content:flex-end}.ms-calc-value{display:block;color:var(--primary);font-size:clamp(22px,6vw,32px);overflow-wrap:anywhere}.ms-keypad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.ms-keypad .ms-key{min-height:46px;font-size:16px;padding:5px}
+@media(max-width:720px){
+ .ms-utility-card{grid-template-columns:1fr;padding:20px;gap:8px}.ms-art{max-width:235px;justify-self:end}
+ .ms-dialog{width:100%;max-height:100dvh;height:100dvh;margin:0;border:0;border-radius:0;padding:0 0 env(safe-area-inset-bottom,0px)}
+ .ms-header{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}.ms-nav{padding:10px 14px}.ms-pane{padding:12px 12px 25px}.ms-grid-layout{grid-template-columns:1fr}.ms-results{max-height:none;overflow:visible}.ms-editor-side,.ms-result-side{padding:12px}.ms-editor{height:210px;font-size:13px}.ms-tab,.ms-btn{min-height:42px}
+ .ms-keypad .ms-key{min-height:45px}.ms-pill{font-size:9px;padding:7px 8px}.ms-notebook-top .ms-select{min-width:140px}
+}
+@media(prefers-reduced-motion:reduce){.ms-dialog *{animation:none!important;transition:none!important}}
+
+/* 33.2: operation-first workflow, generous touch targets, responsive panels. */
+.ms-welcome{padding:18px 4px 20px}
+.ms-welcome h3,.ms-guide-title{font-size:clamp(23px,3vw,34px);line-height:1.16;letter-spacing:-.045em;margin:8px 0}
+.ms-welcome p{margin:0;color:var(--text-muted,var(--muted));line-height:1.5;font-size:14px}
+.ms-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.ms-guide-tile{min-width:0;min-height:145px;text-align:left;display:flex;align-items:flex-start;flex-direction:column;justify-content:center;gap:7px;padding:17px;border:1px solid var(--border);border-radius:18px;cursor:pointer;background:color-mix(in srgb,var(--primary) 5%,var(--surface));color:var(--text);font:inherit}
+.ms-guide-tile:hover,.ms-guide-tile:focus-visible{border-color:var(--primary);outline:2px solid color-mix(in srgb,var(--primary) 18%,transparent);outline-offset:1px}
+.ms-guide-tile strong{font-size:17px;line-height:1.18}
+.ms-guide-tile small{font-size:12px;line-height:1.35;color:var(--text-muted,var(--muted))}
+.ms-guide-mark{display:grid;place-items:center;min-width:48px;height:40px;padding:0 10px;border-radius:12px;background:color-mix(in srgb,var(--primary) 13%,var(--surface));color:var(--primary);font:bold 20px Georgia,serif}
+.ms-free-tile .ms-guide-mark{background:color-mix(in srgb,#1a927d 15%,var(--surface));color:var(--text)}
+.ms-engineering{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px;padding-top:17px;border-top:1px solid var(--border)}
+.ms-engineering>.ms-eyebrow{grid-column:1/-1}
+.ms-engineering .ms-guide-tile{min-height:114px}
+.ms-guide-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ms-guide-badge{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--primary)}
+.ms-guide-title{margin:19px 0 15px}
+.ms-guide-fields{display:grid;gap:12px;margin:12px 0;min-width:0}
+.ms-guide-input{margin-top:5px;font-size:18px;min-height:52px;color:var(--text)}
+.ms-guide-input[readonly]{opacity:1;cursor:default}
+.ms-guide-input:focus{border-color:var(--primary);outline:2px solid color-mix(in srgb,var(--primary) 38%,transparent);outline-offset:1px}
+.ms-guide-examples{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.ms-guide-examples .ms-btn{min-height:42px;font-size:12px}
+.ms-example-active{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface));border-color:var(--primary)}
+.ms-bounds{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.ms-bounds>.ms-label{min-width:0}
+.ms-equals{text-align:center;color:var(--primary);font-size:20px;font-weight:800}
+.ms-model{margin:2px 0 5px;text-align:center;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--primary) 9%,var(--surface));font-size:17px;font-weight:650}
+.ms-guided-output{min-height:135px;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:9px}
+.ms-hero-formula{font-size:clamp(24px,3vw,32px);padding:10px 0}
+.ms-explain{padding:13px;border-radius:12px;background:color-mix(in srgb,var(--primary) 7%,var(--surface));border:1px solid var(--border);margin-top:8px;line-height:1.4;min-width:0}
+.ms-explain strong{font-size:13px;color:var(--primary)}
+.ms-explain p{margin:8px 0;font-size:14px;overflow-wrap:anywhere}
+.ms-guide-keypad{margin:14px 0 5px}
+.ms-guide-add{width:100%;margin-top:16px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));border-color:var(--primary);color:var(--primary)}
+.ms-matrix-input,.ms-matrix-display{display:grid;gap:8px;position:relative;padding:10px 13px;border-left:2px solid var(--primary);border-right:2px solid var(--primary);border-radius:8px;min-width:0}
+.ms-matrix-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ms-matrix-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ms-matrix-input .ms-label{min-width:0}
+.ms-matrix-input .ms-guide-input{font-size:16px;padding:8px;text-align:center}
+.ms-matrix-display{gap:4px;overflow:auto}
+.ms-matrix-cell{display:flex;justify-content:center;align-items:center;min-width:0;overflow:auto}
+.ms-matrix-cell math{font-size:16px}
+.ms-result-subtitle{font-weight:700;color:var(--primary)}
+@media(max-width:720px){
+ .ms-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ms-guide-tile{min-height:120px;padding:13px;gap:6px}
+ .ms-guide-tile strong{font-size:15px}
+ .ms-guide-tile small{font-size:11px}
+ .ms-welcome{padding:10px 2px 16px}
+ .ms-guide-keypad .ms-key{min-height:44px}
+ .ms-guide-title{font-size:25px}
+ .ms-guide-badge{font-size:9px}
+}
+@media(max-width:340px){.ms-guide-grid,.ms-engineering{grid-template-columns:1fr}}
+.ms-mobile-summary{display:none}
+@media(max-width:720px){
+ .ms-mobile-summary:not(:empty){display:block;position:sticky;top:calc(68px + env(safe-area-inset-top,0px));z-index:2;margin:7px 0;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--primary);font-size:15px;font-weight:700;overflow-wrap:anywhere;max-height:85px;overflow:auto}
+}
+
+/* 33.3 — the notebook is a reading surface, not a toolbar. */
+.ms-dialog [hidden]{display:none!important}
+.ms-notebook-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:center}
+.ms-notebook-select{width:100%;min-width:0;height:44px;min-height:44px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis}
+.ms-notebook-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;min-height:44px;font-size:23px;line-height:1}
+.ms-notebook-info{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:6px 1px 14px;min-width:0}
+.ms-notebook-info .ms-note{flex:1;min-width:0;font-size:11px;line-height:1.45}
+.ms-notebook-course{font-size:11px;color:var(--primary);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.ms-notebook-menu{display:grid;gap:4px;padding:8px 10px;margin:0 0 12px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--primary) 4%,var(--surface))}
+.ms-notebook-menu-action{display:block;width:100%;text-align:left;padding:10px 9px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
+.ms-notebook-menu-action.ms-danger{color:#d65c68}
+.ms-notebook-menu-action:hover,.ms-notebook-menu-action:focus-visible{color:var(--primary);outline:1px solid var(--primary);outline-offset:-1px;border-radius:8px}
+.ms-notebook-menu>.ms-note{padding:4px 8px}
+.ms-notebook-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:6px 8px}
+.ms-notebook-meta .ms-label{min-width:0}
+.ms-notebook-meta .ms-select{width:100%;min-width:0;margin-top:5px}
+.ms-notebook-template-list{display:flex;gap:7px;flex-wrap:wrap;padding:6px 8px}
+.ms-notebook-actions{display:flex;gap:8px;margin:0 0 15px;align-items:center}
+.ms-notebook-actions>.ms-btn{min-height:44px}
+.ms-notebook-primary{background:var(--primary);color:var(--on-primary,#fff);border-color:var(--primary);font-weight:750}
+.ms-notebook-actions .ms-notebook-primary{flex:1;text-align:center}
+.ms-notebook-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:780px;margin:auto}
+.ms-notebook-layout.ms-notebook-editing{max-width:none;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
+.ms-notebook-editor{padding:14px}
+.ms-notebook-editor .ms-editor{min-height:160px;height:clamp(170px,32dvh,350px)}
+.ms-notebook-edit-actions{display:flex;gap:7px;margin-top:8px}
+.ms-notebook-edit-actions>.ms-btn{font-size:12px;min-height:40px;padding:7px 12px}
+.ms-notebook-help{margin-top:7px;border-radius:10px;padding:4px 11px;background:color-mix(in srgb,var(--primary) 6%,var(--surface))}
+.ms-notebook-results{min-width:0}
+.ms-notebook-parameters{margin-bottom:15px}
+.ms-notebook-parameter-title{display:block;font-size:12px;color:var(--text-muted,var(--muted));margin:0 0 6px}
+.ms-notebook-sliders{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:0}
+.ms-notebook-sliders .ms-slider{margin:0;padding:7px 10px}
+.ms-notebook-sliders .ms-slider input{display:block;min-height:24px!important;height:24px!important;max-height:24px;margin:4px 0 0;box-sizing:border-box}
+.ms-notebook-result-head{margin:0 2px 8px}
+.ms-notebook-cards{max-height:none;overflow:visible;padding:0;gap:8px}
+.ms-notebook-cards>.ms-result{padding:12px 14px;border-radius:14px}
+.ms-notebook-cards .ms-result-head{margin-bottom:4px}
+.ms-notebook-cards .ms-step{background:none;color:var(--text-muted,var(--muted));padding:0;font-size:10px}
+.ms-notebook-cards .ms-kind{font-size:10px;letter-spacing:.07em}
+.ms-notebook-cards .ms-result-value{font-size:21px}
+.ms-notebook-cards .ms-notebook-input-formula{margin:4px 0 5px;color:var(--text-muted,var(--muted));font-size:15px}
+.ms-notebook-cards .ms-formula{min-height:20px}
+.ms-notebook-empty{min-height:180px;border:1px dashed var(--border);border-radius:18px;display:grid;align-content:center;justify-items:center;text-align:center;padding:22px;gap:8px}
+.ms-notebook-empty-mark{font:30px Georgia,serif;color:var(--primary)}
+.ms-notebook-empty .ms-note{margin:0;max-width:260px;line-height:1.5}
+.ms-compact-pass{padding:9px 11px;margin:0 0 11px;font-size:11px}
+@media(max-width:720px){
+ .ms-dialog[data-ms-mode="notebook"] .ms-header{padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
+ .ms-dialog[data-ms-mode="notebook"] .ms-header .ms-mark{width:36px;height:36px;font-size:23px;border-radius:10px}
+ .ms-dialog[data-ms-mode="notebook"] .ms-header h2{font-size:19px}
+ .ms-dialog[data-ms-mode="notebook"] .ms-nav{padding:8px 12px;gap:6px}
+ .ms-dialog[data-ms-mode="notebook"] .ms-pane{padding:12px 12px 22px}
+ .ms-notebook-layout.ms-notebook-editing{grid-template-columns:minmax(0,1fr)}
+ .ms-notebook-editor{padding:12px}
+ .ms-notebook-editor .ms-editor{height:185px}
+ .ms-notebook-sliders{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+ .ms-notebook-cards>.ms-result{padding:10px 12px}
+ .ms-notebook-meta{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+ .ms-dialog[data-ms-mode="notebook"] .ms-nav{flex-wrap:nowrap}
+ .ms-dialog[data-ms-mode="notebook"] .ms-nav .ms-tab{flex:1;min-width:0;padding:8px 7px;font-size:13px}
+ .ms-dialog[data-ms-mode="notebook"] .ms-nav .ms-pill{display:none}
+}
+
+/* 33.4 — native workspace and theme-aware Orbit icon. */
+.ms-nav-graphic{display:block;width:24px;height:24px;overflow:visible}
+.ms-orbit-accent{stroke:var(--accent,var(--primary))}
+.ms-orbit-dot{fill:var(--accent,var(--primary))}
+.ms-mark{background:color-mix(in srgb,var(--primary) 12%,var(--surface));border:1px solid var(--border);color:var(--primary);box-shadow:none}
+.ms-mark .ms-nav-graphic{width:28px;height:28px}
+.sidebar-nav .tab-btn[data-tab="math-studio"]{flex-shrink:0}
+.sidebar-nav .tab-btn[data-tab="math-studio"].active .ms-orbit-accent{stroke:color-mix(in srgb,white 70%,var(--accent))}
+.sidebar-nav .tab-btn[data-tab="math-studio"].active .ms-orbit-dot{fill:color-mix(in srgb,white 70%,var(--accent))}
+#math-studio-host{min-width:0;width:100%}
+.ms-dialog{container-type:inline-size;container-name:math-ui}
+.ms-dialog.ms-embedded{position:static;inset:auto;display:block;width:100%;height:auto;max-height:none;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--text);overflow:visible;overscroll-behavior:auto}
+.ms-dialog.ms-embedded:not([open]){display:none}
+.ms-embedded .ms-frame{min-height:0;width:100%}
+.ms-embedded .ms-nav{position:static;padding:0 0 11px;background:transparent;border-bottom:1px solid var(--border);gap:7px}
+.ms-embedded .ms-pane{padding:10px 0 18px}
+.ms-embedded .ms-results{max-height:none;overflow:visible}
+.ms-embedded .ms-notebook-layout{max-width:850px;margin:0}
+.ms-embedded .ms-notebook-layout.ms-notebook-editing{max-width:none}
+.ms-embedded .ms-calculator{max-width:520px;margin:10px auto}
+.ms-embedded .ms-welcome{padding:12px 0 16px}
+.workspace-heading-math{margin-bottom:14px}
+.ms-guide-mark{font-family:inherit;font-weight:750;font-size:19px;letter-spacing:-.03em}
+.ms-guide-tile{min-height:134px;gap:7px;padding:15px}
+.ms-guide-tile small{font-size:12px;line-height:1.45;overflow-wrap:break-word}
+.ms-guide-tile strong{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.ms-guide-title{font-size:clamp(21px,3vw,30px);letter-spacing:-.035em}
+.ms-welcome h3{font-size:clamp(23px,3vw,30px);letter-spacing:-.035em}
+.ms-welcome p{font-size:14px;line-height:1.6}
+.ms-grid-layout,.ms-guide-fields,.ms-notebook-layout,.ms-guide-top{min-width:0}
+.ms-note{font-size:12px;line-height:1.55}
+.ms-formula{overflow-x:auto;overflow-y:hidden;line-height:1.55;scrollbar-width:thin;padding-block:2px}
+.ms-chart-wrap{min-width:0;margin:6px auto 0;max-width:580px;width:100%}
+.ms-plot{width:100%;height:auto;min-height:0;margin:0 auto}
+.ms-tick{font:12.5px "Plus Jakarta Sans",system-ui,sans-serif}
+.ms-axis-label{font:700 12px "Plus Jakarta Sans",system-ui,sans-serif}
+.ms-curve{stroke-width:2.1}
+.ms-embedded .ms-mobile-summary{top:8px}
+@container math-ui (max-width:710px){
+ .ms-grid-layout,.ms-notebook-layout.ms-notebook-editing{grid-template-columns:minmax(0,1fr)}
+ .ms-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ms-guide-tile{min-height:115px;padding:13px}
+ .ms-embedded .ms-calculator{margin:0 auto}
+ .ms-results{max-height:none;overflow:visible}
+ .ms-guide-keypad .ms-key{min-height:45px}
+ .ms-mobile-summary:not(:empty){display:block;position:sticky;z-index:2;top:8px;margin:7px 0;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--primary);font-size:15px;font-weight:700;overflow-wrap:anywhere;max-height:85px;overflow:auto}
+}
+@container math-ui (max-width:420px){
+ .ms-nav{flex-wrap:nowrap}
+ .ms-nav .ms-tab{flex:1;min-width:0;min-height:44px;padding:8px 6px;font-size:13px;white-space:nowrap}
+ .ms-nav .ms-pill{display:none}
+ .ms-guide-tile{min-height:112px;padding:11px;gap:5px}
+ .ms-engineering .ms-guide-tile{min-height:105px}
+ .ms-guide-tile strong{font-size:14px}
+ .ms-guide-tile small{font-size:11px}
+ .ms-guide-mark{height:34px;min-width:42px;font-size:17px}
+ .ms-notebook-toolbar{grid-template-columns:minmax(0,1fr) 44px 44px}
+ .ms-notebook-actions .ms-btn{font-size:13px;padding:8px 10px}
+ .ms-notebook-meta{grid-template-columns:minmax(0,1fr)}
+}
+@container math-ui (max-width:280px){
+ .ms-guide-grid,.ms-engineering{grid-template-columns:minmax(0,1fr)}
+ .ms-notebook-actions{flex-wrap:wrap}
+ .ms-notebook-actions>.ms-btn{flex:1 1 100%}
+}
+@media(max-width:859px){
+ .ms-dialog.ms-embedded{width:100%;height:auto;margin:0;padding:0;max-height:none}
+ .ms-embedded .ms-pane{padding:10px 0 14px}
+ .ms-embedded .ms-nav{padding:0 0 10px}
+ /* The drawer gained one destination. Its footer remains reachable even on shorter phones. */
+ .sidebar .sidebar-nav{flex:1 0 auto;min-height:0}
+ .sidebar .sidebar-footer{flex-shrink:0}
+}
+.workspace-heading-math .workspace-mark .ms-nav-graphic{width:26px;height:26px}
+.ms-guide-instruction{margin:-5px 0 14px;font-size:13px;line-height:1.55;color:var(--text-muted,var(--muted))}
+
+/* 33.5 — Magic Notebook: connected, editable math blocks. */
+.ms-notebook-icon{display:flex;align-items:center;justify-content:center;line-height:1;padding:0!important}
+.ms-notebook-action-icon{width:20px;height:20px;display:block;flex:none;margin:0}
+.ms-nav .ms-tab[data-ms-tab="notebook"]{white-space:normal;line-height:1.2}
+.ms-magic-heading{display:flex;align-items:center;gap:11px;padding:12px 13px;margin:0 0 12px;border:1px solid color-mix(in srgb,var(--primary) 25%,var(--border));border-radius:16px;background:linear-gradient(115deg,color-mix(in srgb,var(--primary) 12%,var(--surface)),var(--surface))}
+.ms-magic-star{display:grid;place-items:center;flex:none;width:36px;height:36px;font-size:23px;border-radius:12px;color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+.ms-magic-heading-copy{min-width:0;display:grid;gap:3px}
+.ms-magic-heading-copy strong{font-size:15px;letter-spacing:-.02em}
+.ms-magic-heading-copy small{font-size:11px;line-height:1.35;color:var(--text-muted)}
+.ms-magic-empty{display:flex;flex-direction:column;gap:8px;min-width:0;padding:19px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--border));border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--primary) 13%,var(--surface)),var(--surface))}
+.ms-magic-empty strong{font-size:20px;line-height:1.25;letter-spacing:-.035em;color:var(--text)}
+.ms-magic-empty p{margin:0;color:var(--text-muted);font-size:13px;line-height:1.55}
+.ms-lab-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ms-lab-card{display:flex;align-items:center;gap:10px;min-width:0;min-height:84px;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--surface);text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.ms-lab-card:hover,.ms-lab-card:focus-visible{border-color:var(--primary);outline:2px solid color-mix(in srgb,var(--primary) 20%,transparent);outline-offset:1px}
+.ms-lab-icon{display:grid;place-items:center;width:43px;height:43px;flex:none;background:color-mix(in srgb,var(--primary) 12%,var(--surface));border-radius:13px;color:var(--primary);font-size:18px;font-weight:750}
+.ms-lab-text{display:grid;gap:4px;flex:1;min-width:0}
+.ms-lab-text strong{font-size:14px;line-height:1.25}
+.ms-lab-text small{font-size:11px;color:var(--text-muted);line-height:1.4}
+.ms-lab-arrow{color:var(--primary);font-size:22px;flex:none}
+.ms-cell-edit{margin-left:auto;border:1px solid var(--border);background:transparent;color:var(--text-muted);border-radius:9px;padding:5px 9px;min-height:34px;font-size:11px;font-weight:650;cursor:pointer}
+.ms-cell-edit:hover,.ms-cell-edit:focus-visible{color:var(--primary);border-color:var(--primary)}
+.ms-cell-links{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+.ms-cell-link-label{color:var(--text-muted);font-size:10px}
+.ms-cell-link,.ms-linked-chip{color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface));border-radius:8px;padding:4px 7px;font-size:11px;font-weight:750}
+.ms-linked-inputs{margin:8px 0;display:grid;gap:6px}
+.ms-linked-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ms-linked-chip{min-height:36px;padding:6px 10px;font-size:13px}
+.ms-magic-context{font-size:12px;color:var(--primary);margin:0 0 12px;font-weight:700;overflow-wrap:anywhere}
+.ms-magic-category{margin:20px 0 10px}
+.ms-magic-note{font-size:14px;line-height:1.55;margin:5px 0 1px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ms-note-card{border-left:3px solid var(--primary)}
+.ms-block-delete{width:100%;margin-top:7px;min-height:43px}
+.ms-value-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;table-layout:fixed;margin:7px 0}
+.ms-value-table th,.ms-value-table td{text-align:center;border-bottom:1px solid var(--border);padding:7px 4px;overflow-wrap:anywhere}
+.ms-value-table th{color:var(--primary);font-weight:750}
+.ms-phasor-plot{width:100%;max-width:320px;display:block;margin:auto}
+@container math-ui (max-width:550px){
+ .ms-lab-list{grid-template-columns:minmax(0,1fr)}
+ .ms-magic-empty{padding:16px}
+ .ms-magic-empty strong{font-size:18px}
+ .ms-magic-heading{padding:10px;gap:9px}
+ .ms-cell-edit{min-height:38px}
+}
+@container math-ui (max-width:420px){
+ .ms-nav .ms-tab[data-ms-tab="notebook"]{font-size:11px;letter-spacing:-.025em}
+ .ms-lab-card{min-height:72px;padding:10px}
+ .ms-magic-heading-copy small{font-size:10px}
+}
+.ms-spotlight{padding:14px;margin:0 0 15px;border:1px solid color-mix(in srgb,var(--primary) 36%,var(--border));border-radius:18px;background:linear-gradient(115deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface));min-width:0}
+.ms-spotlight-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.ms-spotlight-title strong{font-size:15px;letter-spacing:-.02em}
+.ms-spotlight-kpi{color:var(--primary);font-size:15px;font-weight:750;margin:4px 0 8px;overflow-wrap:anywhere}
+.ms-spotlight .ms-chart-wrap{max-width:510px}
+.ms-spotlight>.ms-note{display:block;margin-top:8px}
+
+/* 33.6 cloud state and readable MathView notation. */
+.ms-notebook-info{flex-wrap:wrap;gap:4px 8px}
+.ms-cloud-status{font-size:11px;font-weight:650;color:var(--primary);line-height:1.45;overflow-wrap:anywhere;flex:0 1 auto}
+.ms-cloud-conflict{margin:8px 0 12px;border:1px solid var(--border);border-radius:13px;padding:12px;background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.ms-cloud-conflict strong{font-size:13px}
+.ms-cloud-conflict button{display:block;width:100%;margin-top:8px}
+.ms-mathview{margin:12px 0 10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--primary) 32%,var(--border));border-radius:14px;background:linear-gradient(115deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface));min-width:0}
+.ms-mathview-body{min-height:44px;display:flex;align-items:center;justify-content:center;overflow-x:auto;overflow-y:hidden;line-height:1.5;padding:8px 1px 5px}
+.ms-mathview-body math{font-size:clamp(20px,3vw,27px);flex:none;color:var(--text);margin:auto}
+.ms-mathview-body>.ms-note{font-size:12px;text-align:center}
+@container math-ui (max-width:420px){.ms-mathview{padding:10px 11px}.ms-mathview-body math{font-size:21px}}
+
+/* 33.7 — keep compact live output in the same mathematical notation as MathView. */
+.ms-mobile-summary math{display:block;font-size:19px;line-height:1.55;margin-inline:auto;max-width:100%}
+.ms-mobile-summary .ms-summary-value{display:block}
+.ms-calc-value math{font-size:1em}
+
+/* 33.8 — searchable, grouped calculation catalog. */
+.ms-catalog-search{display:flex;align-items:center;gap:9px;min-width:0;padding:0 10px 0 13px;border:1px solid var(--border);border-radius:15px;background:var(--surface);min-height:50px}
+.ms-catalog-search:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent)}
+.ms-search-icon{width:20px;height:20px;flex:none;color:var(--primary)}
+.ms-catalog-search .ms-search-field{flex:1;min-width:0;width:100%;margin:0;padding:9px 0;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:var(--text);font:inherit;font-size:15px;min-height:46px;appearance:none}
+.ms-search-field::-webkit-search-cancel-button{display:none}
+.ms-search-clear{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font-size:24px;line-height:1;cursor:pointer}
+.ms-catalog-count{font-size:11px;color:var(--text-muted);margin:7px 2px 4px;line-height:1.4}
+.ms-catalog-list{display:grid;gap:20px;min-width:0;padding-top:5px}
+.ms-catalog-group{min-width:0}
+.ms-catalog-heading{margin:0 0 9px;color:var(--text);font-size:14px;letter-spacing:-.02em;font-weight:750}
+.ms-catalog-empty{border:1px dashed var(--border);border-radius:14px;padding:20px;text-align:center;color:var(--text-muted);font-size:13px;line-height:1.5}
+.ms-guide-select{width:100%;margin-top:5px;min-width:0;min-height:48px}
+.ms-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.ms-metric{border:1px solid var(--border);border-radius:11px;padding:11px 9px;display:grid;gap:5px;min-width:0;background:color-mix(in srgb,var(--primary) 5%,var(--surface))}
+.ms-metric strong{font-size:16px;line-height:1.35;color:var(--primary);overflow-wrap:anywhere}
+.ms-save-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.ms-save-actions>.ms-btn{flex:1;min-width:130px;min-height:44px;font-size:13px}
+.ms-save-note{background:var(--surface);color:var(--text);border-color:var(--border);margin-top:8px}
+@container math-ui (max-width:420px){
+ .ms-catalog-list{gap:16px}
+ .ms-catalog-search .ms-search-field{font-size:14px}
+ .ms-catalog-heading{font-size:13px}
+ .ms-metric strong{font-size:14px}
+}
+
+/* 33.9: formula stays visible while working the math keypad; results no longer pin. */
+.ms-mobile-summary:not(:empty){position:static;top:auto;z-index:auto}
+.ms-mathview{position:sticky;top:calc(68px + env(safe-area-inset-top,0px));z-index:2;background:color-mix(in srgb,var(--primary) 8%,var(--surface));box-shadow:0 6px 15px color-mix(in srgb,var(--bg) 22%,transparent)}
+.ms-embedded .ms-mathview{top:8px}
+.ms-mathview-body{max-height:min(25dvh,155px);overflow:auto;overscroll-behavior:contain}
+.ms-unit-categories{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ms-unit-categories .ms-label{min-width:0}
+.ms-unit-categories .ms-guide-select{font-size:14px;max-width:100%;text-overflow:ellipsis}
+.ms-unit-swap{min-height:44px;width:100%;font-size:13px;font-weight:650}
+@container math-ui (max-width:420px){
+ .ms-unit-categories{grid-template-columns:minmax(0,1fr)}
+ .ms-mathview{padding:9px 10px}
+ .ms-mathview-body{min-height:38px;max-height:105px;padding:4px 1px}
+}
+
+/* 33.10 — clearly distinguish free instruments and Pass tools without adding clutter. */
+.ms-catalog-filters{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 3px}
+.ms-catalog-filters .ms-btn{font-size:12px;min-height:40px;padding:8px 11px}
+.ms-catalog-filters .ms-btn[aria-pressed="true"]{border-color:var(--primary);color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+.ms-guide-tile{position:relative;padding-top:29px;min-height:151px}
+.ms-access-badge{position:absolute;top:9px;right:9px;font-size:9px;letter-spacing:.04em;font-weight:800;color:var(--primary);padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--primary) 11%,var(--surface))}
+.ms-access-free{color:var(--text);background:color-mix(in srgb,#139c83 14%,var(--surface));border:1px solid color-mix(in srgb,#139c83 23%,var(--border))}
+.ms-unit-finder{display:grid;gap:6px;min-width:0}
+.ms-unit-search{min-width:0;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.ms-unit-match-list{display:grid;gap:5px;border:1px solid var(--border);border-radius:12px;padding:7px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.ms-unit-match{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:var(--text);background:color-mix(in srgb,var(--primary) 5%,var(--surface));font:inherit;text-align:left;min-height:44px;cursor:pointer}
+.ms-unit-match strong{font-size:13px;font-weight:700}
+.ms-system-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.ms-system-4 .ms-guide-input{padding:7px 4px;font-size:14px}
+@container math-ui (max-width:420px){
+ .ms-guide-tile{min-height:136px;padding-top:26px}
+ .ms-catalog-filters .ms-btn{font-size:11px;padding:7px 9px}
+ .ms-system-4{padding:6px;gap:4px}
+}
+
+/* 33.11 — studio as a concise hub, not a forty-card wall. */
+.ms-catalog-list{gap:12px}
+.ms-hub-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 1px}
+.ms-hub-section-head>strong{font-size:15px;letter-spacing:-.02em;color:var(--text)}
+.ms-hub-count{font-size:11px;font-weight:650;color:var(--text-muted);line-height:1.35;text-align:right}
+.ms-hub-feature{display:grid;gap:8px;min-width:0}
+.ms-pass-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(84px,.7fr);align-items:center;gap:10px;width:100%;min-width:0;min-height:154px;padding:17px;border-radius:20px;border:1px solid color-mix(in srgb,var(--primary) 55%,var(--border));background:linear-gradient(125deg,color-mix(in srgb,var(--primary) 23%,var(--surface)),color-mix(in srgb,var(--accent) 10%,var(--surface)));color:var(--text);text-align:left;font:inherit;cursor:pointer;overflow:hidden}
+.ms-pass-hero:hover,.ms-pass-hero:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 48%,transparent);outline-offset:1px;border-color:var(--accent)}
+.ms-pass-hero-copy{display:grid;gap:6px;min-width:0}
+.ms-pass-hero-badge{display:inline-flex;align-items:center;justify-self:start;gap:4px;padding:4px 7px;border-radius:7px;background:color-mix(in srgb,var(--primary) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));color:var(--text);font-size:9px;letter-spacing:.07em;font-weight:800;white-space:nowrap}
+.ms-pass-hero-title{font-size:clamp(20px,3vw,27px);line-height:1.15;letter-spacing:-.04em}
+.ms-pass-hero-description{font-size:12px;line-height:1.45;color:var(--text-muted);overflow-wrap:anywhere}
+.ms-pass-hero-cta{font-size:12px;font-weight:800;color:var(--text);margin-top:4px;line-height:1.3;letter-spacing:-.01em}
+.ms-pass-hero-art{width:100%;max-width:132px;height:auto;justify-self:end;display:block}
+.ms-hero-art-bg{fill:color-mix(in srgb,var(--surface) 93%,var(--primary));stroke:color-mix(in srgb,var(--primary) 44%,var(--border));stroke-width:1}
+.ms-hero-art-text{font:10px ui-monospace,monospace;fill:var(--text)}
+.ms-hero-art-grid{stroke:var(--border);stroke-width:1}
+.ms-hero-art-curve{stroke:var(--primary);stroke-width:2.5;stroke-linecap:round}
+.ms-hero-art-slider{stroke:var(--border);stroke-width:3;stroke-linecap:round}
+.ms-hero-art-dot{fill:var(--accent,var(--primary))}
+.ms-hub-labs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.ms-hub-group{min-width:0;display:grid;gap:6px}
+.ms-hub-group:has(.ms-hub-toggle[aria-expanded="true"]){grid-column:1/-1}
+.ms-hub-toggle{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:13px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;min-height:86px}
+.ms-hub-pass{border-color:color-mix(in srgb,var(--primary) 28%,var(--border));background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+.ms-hub-free{background:color-mix(in srgb,var(--surface) 96%,var(--primary))}
+.ms-hub-toggle[aria-expanded="true"],.ms-hub-toggle:hover,.ms-hub-toggle:focus-visible{border-color:var(--primary)}
+.ms-hub-mark{flex:none;display:grid;place-items:center;min-width:43px;width:43px;height:43px;border-radius:12px;background:color-mix(in srgb,var(--primary) 15%,var(--surface));color:var(--primary);font-size:17px;font-weight:800;letter-spacing:-.02em}
+.ms-hub-free .ms-hub-mark{background:color-mix(in srgb,#139c83 13%,var(--surface));color:var(--text)}
+.ms-hub-group-copy{display:grid;gap:4px;min-width:0;flex:1}
+.ms-hub-group-copy strong{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.ms-hub-group-copy small{color:var(--text-muted);font-size:11px;line-height:1.4}
+.ms-hub-group-meta{display:grid;gap:3px;justify-items:center;flex:none}
+.ms-hub-group-count{font-size:10px;font-weight:800;background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--text);padding:4px 6px;border-radius:6px;line-height:1}
+.ms-hub-chevron{font-size:23px;line-height:.7;color:var(--primary);transform-origin:center}
+.ms-hub-toggle[aria-expanded="true"] .ms-hub-chevron{transform:rotate(90deg)}
+.ms-hub-panel{padding:3px 0 5px}
+.ms-hub-free-head{margin-top:9px}
+.ms-catalog-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.ms-catalog-rows .ms-guide-tile{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:3px 8px;min-height:74px;padding:10px 11px;text-align:left;border-radius:13px;background:var(--surface)}
+.ms-catalog-rows .ms-guide-tile.ms-pass-tile{border-color:color-mix(in srgb,var(--primary) 31%,var(--border));background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.ms-catalog-rows .ms-guide-mark{grid-column:1;grid-row:1/3;min-width:0;width:40px;height:40px;font-size:15px;padding:3px}
+.ms-catalog-rows .ms-guide-tile strong{grid-column:2;grid-row:1;font-size:13px;line-height:1.25;min-width:0}
+.ms-catalog-rows .ms-guide-tile small{grid-column:2/4;grid-row:2;font-size:11px;line-height:1.3}
+.ms-catalog-rows .ms-access-badge{position:static;grid-column:3;grid-row:1;justify-self:end;background:color-mix(in srgb,var(--primary) 23%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));color:var(--text);font-size:9px;padding:4px 6px;white-space:nowrap}
+.ms-catalog-rows .ms-access-free{background:transparent;color:var(--text-muted);border:0;font-size:9px;padding:2px 0}
+@container math-ui (max-width:720px){
+ .ms-catalog-rows,.ms-hub-labs{grid-template-columns:minmax(0,1fr)}
+ .ms-hub-toggle{min-height:71px;padding:10px 11px}
+ .ms-hub-group:has(.ms-hub-toggle[aria-expanded="true"]){grid-column:1}
+}
+@container math-ui (max-width:420px){
+ .ms-pass-hero{grid-template-columns:minmax(0,1.35fr) minmax(76px,.65fr);padding:13px;min-height:133px;gap:7px}
+ .ms-pass-hero-title{font-size:20px}
+ .ms-pass-hero-description{font-size:11px}
+ .ms-pass-hero-art{max-width:110px}
+ .ms-hub-group-copy strong{font-size:13px}
+ .ms-catalog-rows .ms-guide-tile{min-height:68px;padding:9px 10px}
+}
+
+/* 33.12: remove the duplicate empty page heading and compact Studio's first screen. */
+#swipe-area > .workspace-heading ~ #tab-math-studio > .page-header{display:none!important}
+#swipe-area > .workspace-heading.workspace-heading-math{margin-bottom:9px}
+.workspace-heading-math .workspace-kicker{display:none}
+.workspace-heading-math .workspace-title{margin:0}
+.ms-embedded .ms-nav{padding:0 0 7px}
+.ms-embedded .ms-pane{padding-top:7px}
+.ms-studio-compact,.ms-embedded .ms-studio-compact{padding:3px 0 9px}
+.ms-studio-compact h3{font-size:clamp(18px,2.4vw,25px);margin:0;letter-spacing:-.03em}
+.ms-pass-inline{display:block;width:100%;margin-top:7px;padding:8px 10px;font-size:12px;min-height:40px;color:var(--primary)}
+.ms-pass-note p{margin:0}
+.ms-hub-feature .ms-pass-hero{min-height:130px}
+.ms-hub-feature .ms-pass-hero-title{font-size:clamp(20px,3vw,27px)}
+
+/* The development Pass has a genuine purchase-style full-screen experience. */
+.sp-pass-dialog{width:min(650px,calc(100vw - 28px));max-width:none;max-height:min(94dvh,980px);padding:0;border:1px solid var(--border);border-radius:26px;background:var(--surface);color:var(--text);overscroll-behavior:contain;overflow:auto;box-shadow:0 28px 90px rgba(0,0,0,.4)}
+.sp-pass-dialog::backdrop{background:#070611b8;backdrop-filter:blur(4px)}
+.sp-pass-dialog [hidden]{display:none!important}
+.sp-pass-body{min-width:0;display:flex;flex-direction:column;min-height:0}
+.sp-pass-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 17px;background:var(--surface);border-bottom:1px solid var(--border)}
+.sp-pass-kicker{font-size:10px;font-weight:800;letter-spacing:.13em;color:var(--text-muted)}
+.sp-pass-close{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:23px;cursor:pointer}
+.sp-pass-close:disabled{opacity:.4;cursor:default}
+.sp-pass-main{padding:15px 19px 6px;min-width:0;display:grid;gap:15px}
+.sp-pass-ticket{position:relative;isolation:isolate;overflow:hidden;min-height:205px;border:1px solid color-mix(in srgb,var(--primary) 55%,var(--border));border-radius:20px;background:linear-gradient(125deg,color-mix(in srgb,var(--primary) 27%,var(--surface)),color-mix(in srgb,var(--accent) 12%,var(--surface)));padding:19px}
+.sp-pass-ticket-copy{position:relative;z-index:1;max-width:76%;min-width:0}
+.sp-pass-ticket h2{font-size:clamp(25px,4vw,36px);line-height:1.08;letter-spacing:-.052em;white-space:pre-line;margin:13px 0 8px;color:var(--text)}
+.sp-pass-ticket p{font-size:13px;line-height:1.5;color:var(--text-muted);margin:0 0 12px}
+.sp-pass-badge{display:inline-block;background:color-mix(in srgb,var(--surface) 83%,var(--primary));border:1px solid color-mix(in srgb,var(--primary) 30%,var(--border));padding:5px 8px;border-radius:8px;color:var(--text);font-size:9px;letter-spacing:.07em;font-weight:850;white-space:nowrap}
+.sp-pass-ticket-status{display:inline-block;font-size:11px;font-weight:750;color:var(--text);border-radius:8px;padding:6px 8px;background:color-mix(in srgb,var(--primary) 17%,var(--surface))}
+.sp-pass-orbit-art{position:absolute;inset:auto -12px -11px auto;width:63%;height:auto;max-height:195px;pointer-events:none;opacity:.85}
+.sp-pass-orbit-path{fill:none;stroke:var(--primary);stroke-width:1.75;opacity:.8}
+.sp-pass-alt{stroke:var(--accent);opacity:.85}
+.sp-pass-orbit-core{fill:color-mix(in srgb,var(--primary) 22%,var(--surface));stroke:var(--primary);stroke-width:1.5}
+.sp-pass-orbit-dot{fill:var(--accent,var(--primary))}
+.sp-pass-orbit-cross{stroke:color-mix(in srgb,var(--primary) 70%,var(--text));stroke-width:1.5;stroke-linecap:round}
+.sp-pass-benefits,.sp-pass-methods{display:grid;gap:8px;min-width:0}
+.sp-pass-benefits h3,.sp-pass-methods h3{font-size:15px;margin:0 0 2px;color:var(--text);letter-spacing:-.02em}
+.sp-pass-feature{display:flex;gap:12px;align-items:center;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--primary) 4%,var(--surface))}
+.sp-pass-feature-icon{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:11px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--primary);font-size:20px;font-weight:800}
+.sp-pass-feature div{display:grid;min-width:0;gap:3px}
+.sp-pass-feature strong{font-size:13px;line-height:1.2}
+.sp-pass-feature small{font-size:11px;line-height:1.4;color:var(--text-muted)}
+.sp-pass-compare{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--primary) 10%,var(--surface));font-size:11px}
+.sp-pass-compare span{color:var(--text-muted)}.sp-pass-compare strong{color:var(--primary);text-align:right}
+.sp-pass-method{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;width:100%;min-height:66px;padding:11px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.sp-pass-method.sp-pass-selected{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 18%,transparent)}
+.sp-pass-method:disabled{opacity:.6;cursor:default}
+.sp-pass-radio{color:var(--primary);font-size:20px;line-height:1}
+.sp-pass-method-copy{display:grid;gap:3px;min-width:0}
+.sp-pass-method-copy strong{font-size:13px;line-height:1.25}
+.sp-pass-method-copy small{color:var(--text-muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+.sp-pass-method-price{font-size:15px;color:var(--text);white-space:nowrap;letter-spacing:-.02em}
+.sp-pass-confirm,.sp-pass-info,.sp-pass-error{padding:12px;border-radius:12px;border:1px solid var(--border);margin:0;font-size:12px;line-height:1.5;background:color-mix(in srgb,var(--primary) 6%,var(--surface))}
+.sp-pass-confirm strong{font-size:13px}.sp-pass-confirm p{margin:6px 0}
+.sp-pass-error{color:#e16e7a;border-color:color-mix(in srgb,#e16e7a 45%,var(--border))}
+.sp-pass-muted{font-size:11px;color:var(--text-muted);line-height:1.45}
+.sp-pass-footer{position:sticky;bottom:0;z-index:2;display:grid;justify-items:stretch;gap:7px;padding:11px 19px calc(11px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--border);text-align:center;margin-top:12px}
+.sp-pass-cta,.sp-pass-secondary{width:100%;display:block;border:1px solid var(--border);border-radius:13px;padding:12px;font:inherit;font-weight:750;cursor:pointer;min-height:46px;color:var(--text);background:var(--surface)}
+.sp-pass-cta{color:white;background:linear-gradient(125deg,var(--primary),var(--primary-dark,var(--primary)));border-color:var(--primary)}
+.sp-pass-cta:disabled{opacity:.5;cursor:default}
+.sp-pass-secondary{font-size:12px;margin-top:6px}
+.sp-pass-success{display:grid;justify-items:center;gap:11px;padding:36px 22px;text-align:center;min-height:440px;align-content:center}
+.sp-pass-success-icon{display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--primary) 40%,var(--border));background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--primary);font-size:40px;width:78px;height:78px;border-radius:26px}
+.sp-pass-success h2{font-size:clamp(24px,4vw,34px);line-height:1.12;letter-spacing:-.045em;margin:4px 0}
+.sp-pass-success p{margin:0;color:var(--text-muted);line-height:1.5;font-size:14px}
+.sp-pass-expiry{font-size:15px;color:var(--primary)}
+@media(max-width:720px){
+ .sp-pass-dialog{width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
+ .sp-pass-header{padding:calc(9px + env(safe-area-inset-top,0px)) 14px 9px}
+ .sp-pass-main{padding:12px 13px 6px;gap:12px}
+ .sp-pass-ticket{padding:15px;min-height:187px}
+ .sp-pass-ticket h2{font-size:clamp(24px,7vw,31px)}
+ .sp-pass-ticket-copy{max-width:83%}
+ .sp-pass-orbit-art{width:60%;opacity:.66}
+ .sp-pass-footer{padding:10px 13px calc(10px + env(safe-area-inset-bottom,0px))}
+ .sp-pass-hero{min-height:120px!important}
+}
+@media(max-width:340px){.sp-pass-method{grid-template-columns:18px minmax(0,1fr);gap:6px}.sp-pass-method-price{grid-column:2}.sp-pass-ticket-copy{max-width:95%}}
+@media(prefers-reduced-motion:reduce){.sp-pass-dialog *{animation:none!important;transition:none!important}}

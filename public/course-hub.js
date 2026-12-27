@@ -48,7 +48,8 @@
   identity.className = 'ch-identity';
 
   const emblem = document.createElement('div');
-  emblem.className = 'ch-emblem';
+  emblem.className = 'ch-emblem ov-course-mark';
+  emblem.id = 'ov-course-detail-mark';
   emblem.innerHTML = svg('study');
 
   const meta = document.createElement('div');
@@ -388,6 +389,7 @@
       invalid_weight:['Fiecare categorie obișnuită trebuie să aibă o pondere mai mare de 0%.','Each regular category must have a weight above 0%.'],
       weight_exceeds_total:['Ponderile normale nu pot depăși 100% în total.','Regular weights cannot exceed 100% in total.'],
       category_in_policy:['Elimină întâi pragul sau bonusul categoriei din regulile salvate.','Remove the category threshold or bonus from saved rules first.'],
+      offline_grades_pending:['Sincronizează notele înainte să modifici regulile.','Sync pending grades before changing the rules.'],
       grade_out_of_range:['Nota trebuie să fie între zero și maximul posibil.','Grade must be between zero and its maximum.']
     }[code];
     return pair?tr(...pair):tr('Operațiunea nu a reușit. Verifică datele și conexiunea.','Operation failed. Check the values and connection.');
@@ -501,6 +503,7 @@
               ${grades.length ? grades.map(g => `<div class="chg-grade-row">
                 <span>${escapeGrade(g.label || tr('Notă', 'Grade'))}</span>
                 <strong>${gradeNum(g.value)} <small>/ ${gradeNum(g.maxValue || 10)}</small></strong>
+                <button type="button" class="offline-grade-edit" data-chg-action="edit-grade" data-chg-id="${escapeGrade(g.id)}" aria-label="${tr('Editează nota','Edit grade')}" title="${tr('Editează nota','Edit grade')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1 12-12-5-5L4 14z"/></svg></button>
                 <button type="button" class="chg-remove" data-chg-action="remove-grade"
                   data-chg-id="${escapeGrade(g.id)}"
                   aria-label="${tr('Șterge nota', 'Delete grade')}" title="${tr('Șterge nota', 'Delete grade')}">×</button>
@@ -583,7 +586,7 @@
     if (!$('ch-settings').hidden) renderGradeSetup(c);
   }
 
-  function openGradeForm(c, button, kind, category) {
+  function openGradeForm(c, button, kind, category, grade=null) {
     const root = kind === 'grade' ? button.closest('details') : setup;
     const slot = root?.querySelector('.chg-form-slot');
     if (!slot) return;
@@ -604,18 +607,19 @@
     form.dataset.chgForm = kind;
     form.dataset.chgVersion = String(gradeViewVersion);
     if (category) form.dataset.chgId = category.id;
+    if(grade){form.dataset.gradeId=grade.id;form.gradeBaseline=structuredClone(grade);}
     form.innerHTML = `
-      ${isGrade?`<strong>${tr('Adaugă o notă','Add a grade')}</strong>`:''}
+      ${isGrade?`<strong>${grade?tr('Editează nota','Edit grade'):tr('Adaugă o notă','Add a grade')}</strong>`:''}
       <label>${isGrade ? tr('Denumire (opțional)', 'Label (optional)') : tr('Denumire', 'Name')}
         <input name="name" type="text" ${isGrade ? '' : 'required'} maxlength="120"
-          value="${escapeGrade(isGrade ? '' : category?.name || '')}"
+          value="${escapeGrade(isGrade ? grade?.label||'' : category?.name || '')}"
           placeholder="${isGrade ? tr('Ex. Test 1', 'e.g. Test 1') : tr('Ex. Laborator', 'e.g. Lab')}">
       </label>
       ${isGrade ? `<div class="chg-field-grid">
         <label>${tr('Nota / punctele', 'Grade / points')}
-          <input type="number" name="value" min="0" step="any" inputmode="decimal" required></label>
+          <input type="number" name="value" min="0" step="any" inputmode="decimal" value="${escapeGrade(grade?.value??'')}" required></label>
         <label>${tr('Maxim posibil', 'Maximum possible')}
-          <input type="number" name="maxValue" min="0.000001" step="any" inputmode="decimal" value="${escapeGrade(maxDefault)}" required></label>
+          <input type="number" name="maxValue" min="0.000001" step="any" inputmode="decimal" value="${escapeGrade(grade?.maxValue??maxDefault)}" required></label>
       </div>${isBonus(c,category?.id)?`<p class="chg-hint">${tr('Introdu bonusul direct în unitățile notei finale.','Enter the bonus directly in final-grade units.')}</p>`:''}` : `<label ${p.mode!=='weighted'||kind==='edit'?'hidden':''}>${tr('Pondere (%)', 'Weight (%)')}
         <input type="number" name="weight" min="${minWeight}" max="${maxWeight}"
           step="any" inputmode="decimal" required value="${escapeGrade(category?.weight ?? (minWeight===0?0:''))}">
@@ -640,7 +644,10 @@
     setGradeBusy(c);
     let ok = false;
     try {
-      const response = await api(method, '/courses/' + encodeURIComponent(s.id) + suffix, body);
+      const isCatalog=/^\/grades(?:\/|$)/.test(suffix);
+      const response=isCatalog?await persistCourseGrade(s.id,method,suffix.startsWith('/grades/')?decodeURIComponent(suffix.slice(8)):null,body,form?.gradeBaseline)
+        :await api(method, '/courses/' + encodeURIComponent(s.id) + suffix, body);
+      if(!sameAccount(s))return false;
       const updated = suffix==='/grading-policy' ? response?.course : response;
       if (!updated || updated.id !== s.id || !Array.isArray(updated.grades) ||
           !Array.isArray(updated.gradingCategories)) throw new Error('Invalid grade response');
@@ -680,13 +687,13 @@
                 : (setupExpanded?setup.querySelector('[data-ug-save]:not(:disabled)')||setup.querySelector('[data-chg-action="back-setup"]'):setupToggle);
               target?.focus({preventScroll:true});
             }
-            showToast(tr('Modificare salvată.', 'Changes saved.'));
+            showToast(window.OrbivyxOfflineEdit?.offline()?tr('Salvat local.','Saved locally.'):tr('Modificare salvată.', 'Changes saved.'));
           } else {setGradeBusy(current);showPolicyStatus(setup.querySelector('[data-ug-form]'));}
         }
       }
       // Also refresh the global view if the user left the Hub during the request.
       if (ok && sameAccount(s) && activeGradesCourseId === s.id && $('tab-grades')?.classList.contains('active')) renderGradesBody();
-      if (ok && sameAccount(s) && $('tab-summary')?.classList.contains('active')) void renderSummaryTab();
+      if (ok && sameAccount(s) && $('tab-summary')?.classList.contains('active')) void renderSummaryTab(true);
     }
     return ok;
   }
@@ -720,11 +727,16 @@
         return;
       }
       form?.remove();
+      if(parent){const categoryId=parent.dataset.chgCategory;renderGradebook(c);const fresh=[...gradeList.querySelectorAll("details")].find(x=>x.dataset.chgCategory===categoryId);fresh?.querySelector('[data-chg-action="add-grade"]')?.focus({preventScroll:true});return;}
       (parent?.querySelector('[data-chg-action="add-grade"]') ||
         setupToggle).focus({preventScroll:true});
       return;
     }
     if (action === 'add-grade' && cat) return openGradeForm(c, button, 'grade', cat);
+    if (action === 'edit-grade') {
+      const g=c.grades.find(x=>x.id===id),category=g&&c.gradingCategories.find(x=>x.id===g.categoryId);
+      if(g&&category)return openGradeForm(c,button,'grade',category,g);
+    }
     if (action === 'remove-grade' && (c.grades || []).some(g => g.id === id)) {
       if (confirm(tr('Ștergi această notă?', 'Delete this grade?')))
         void writeGrade(c, 'DELETE', '/grades/' + encodeURIComponent(id));
@@ -764,7 +776,7 @@
         return fail(tr('Nota trebuie să fie între 0 și maximul posibil.',
           'The grade must be between 0 and the maximum possible.'));
       expandedCategories.add(cat.id);
-      void writeGrade(c, 'POST', '/grades', {categoryId:cat.id, label:name, value, maxValue}, form);
+      void writeGrade(c, form.dataset.gradeId?'PATCH':'POST', '/grades'+(form.dataset.gradeId?'/'+encodeURIComponent(form.dataset.gradeId):''), {categoryId:cat.id, label:name, value, maxValue}, form);
     } else if (kind === 'new' || (kind === 'edit' && cat)) {
       if(kind==='edit'){
         if(!name)return fail(tr('Introdu o denumire.','Enter a name.'));
@@ -1055,6 +1067,13 @@
       labels();
 
       select('general');
+    },
+    offlineGradesChanged(id) {
+      const c=course();
+      if(!c||c.id!==id||!sameView(scopeFor(c))||isGradeBusy(c))return;
+      // Do not destroy a form the user is currently typing in.
+      if(gradeList.querySelector('form.chg-form')||setupExpanded&&!settingsPanel.hidden)return;
+      refresh();
     },
     showGrades() { select('grades'); },
     showSettings() { goToGradeSetup(); }

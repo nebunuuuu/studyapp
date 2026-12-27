@@ -1,0 +1,93 @@
+/* Mythic Motion 34.4. This entire layer exists only in Full mode.
+   Canvas is aria-hidden and non-interactive; no layout or task behavior is changed. */
+html[data-mythic-motion="on"] #swipe-area{position:relative;isolation:isolate}
+html[data-mythic-motion="on"] #swipe-area > .tab,
+html[data-mythic-motion="on"] #swipe-area > .workspace-heading{position:relative;z-index:1}
+.mythic-motion-bg,.mythic-motion-feature{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none;user-select:none;touch-action:none}
+html[data-mythic-motion="on"] #swipe-area > .mythic-motion-bg{
+ position:fixed;inset:0;z-index:0;width:100vw;height:100dvh;opacity:.92;
+}
+html[data-theme="light"][data-mythic-motion="on"] #swipe-area > .mythic-motion-bg{opacity:.68}
+html[data-mythic-motion="on"] #tab-home .hero-card,
+html[data-mythic-motion="on"] .ec-hero,
+html[data-mythic-motion="on"] .ms-pass-hero{
+ position:relative;isolation:isolate;overflow:hidden;
+}
+html[data-mythic-motion="on"] #tab-home .hero-card[data-mythic-feature="on"]::before{
+ background:radial-gradient(ellipse at 86% 55%,var(--myth-hero-end),transparent 65%),linear-gradient(125deg,var(--myth-hero),var(--myth-hero-end));
+ opacity:.82;animation:none;transform:none;
+}
+html[data-mythic-motion="on"] .mythic-motion-feature{
+ position:absolute;z-index:0;opacity:1;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.14) 25%,rgba(0,0,0,.78) 53%,#000 100%);
+ mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.14) 25%,rgba(0,0,0,.78) 53%,#000 100%);
+}
+html[data-mythic-motion="on"] #tab-home .hero-text{position:relative;z-index:2}
+html[data-mythic-motion="on"] #tab-home .hero-card::after{
+ height:3px;z-index:1;background:linear-gradient(90deg,transparent,var(--myth-line),var(--myth-glint),transparent);
+ background-size:220% 100%;animation:mythic-radiant-edge 4.8s linear infinite;opacity:.95;
+}
+html[data-mythic-motion="on"] :is(.ec-hero,.ms-pass-hero) > :not(.mythic-motion-feature){position:relative;z-index:1}
+html[data-mythic-motion="on"] :is(.ec-hero,.ms-pass-hero) > .mythic-motion-feature{
+ opacity:.62;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 42%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 42%,#000 100%);
+}
+html[data-theme="light"][data-mythic-motion="on"] :is(.ec-hero,.ms-pass-hero) > .mythic-motion-feature{opacity:.45}
+html[data-mythic-motion="on"] .ec-hero:not(.ec-empty) .ec-orbit{position:relative;z-index:2}
+html[data-mythic-motion="on"] #tab-home .hero-card{min-height:clamp(150px,22vw,205px)}
+/* Allow the living scene to be apparent between cards and gently through glass surfaces. */
+html[data-mythic-motion="on"] :is(.card,.ec-card,.ms-hub-toggle,.ov-course-card,.quick-action,.ec-horizon-card,.category-card){
+ background-color:color-mix(in srgb,var(--surface) 89%,transparent);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--myth-glint) 22%,transparent),var(--shadow);
+}
+html[data-theme="light"][data-mythic-motion="on"] :is(.card,.ec-card,.ms-hub-toggle,.ov-course-card,.quick-action,.ec-horizon-card,.category-card){
+ background-color:color-mix(in srgb,var(--surface) 94%,transparent);
+}
+/* Visible, animated controls add to the sense of a complete visual world. */
+@keyframes mythic-radiant-edge{0%{background-position:0 50%}100%{background-position:220% 50%}}
+@keyframes mythic-control-flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes mythic-halo-pulse{
+ 0%,100%{box-shadow:inset 0 1px 0 #ffffff22,0 0 9px color-mix(in srgb,var(--myth-line) 17%,transparent)}
+ 50%{box-shadow:inset 0 1px 0 #ffffff38,0 0 25px color-mix(in srgb,var(--myth-line) 50%,transparent)}
+}
+@keyframes mythic-crest-shift{0%,100%{background-position:72% 45%}50%{background-position:85% 55%}}
+html[data-mythic-motion="on"] .tabbar.ui-dock-ready::before,
+html[data-mythic-motion="on"] :is(.sidebar-nav .tab-btn.active,.btn-primary:not(:disabled),.sp-pass-cta:not(:disabled),.ec-primary:not(:disabled)){
+ background-image:linear-gradient(110deg,var(--myth-button-start),var(--myth-button-end) 43%,var(--myth-button-start) 68%,var(--myth-button-end));
+ background-size:230% 160%;animation:mythic-control-flow 6.5s ease-in-out infinite;
+}
+html[data-mythic-motion="on"] :is(#wallet-pill,.workspace-heading:not(.workspace-heading-home) .workspace-mark){
+ animation:mythic-halo-pulse 4.3s ease-in-out infinite;
+}
+html[data-mythic-motion="on"] .workspace-heading:not(.workspace-heading-home) .workspace-mark{
+ animation:mythic-halo-pulse 4.3s ease-in-out infinite,mythic-crest-shift 7.5s ease-in-out infinite;
+}
+html[data-mythic-motion="on"] .topbar{border-bottom-color:color-mix(in srgb,var(--myth-line) 43%,var(--border))}
+html[data-mythic-motion="on"] .tabbar{
+ border-color:color-mix(in srgb,var(--myth-line) 36%,var(--border));animation:mythic-halo-pulse 5.2s ease-in-out infinite;
+}
+/* Individual motion signatures in the surrounding shell. */
+html[data-cosmetic-theme="theme-pass-aurora"][data-mythic-motion="on"] .sidebar-nav .tab-btn.active{animation-duration:4.7s}
+html[data-cosmetic-theme="theme-pass-solstice"][data-mythic-motion="on"] .tabbar{animation-duration:3.4s}
+html[data-cosmetic-theme="theme-pass-lucid"][data-mythic-motion="on"] .workspace-mark{animation-duration:3.8s,6.1s}
+html[data-cosmetic-theme="theme-pass-aqua"][data-mythic-motion="on"] .ec-orbit-inner{animation:mythic-halo-pulse 3.2s ease-in-out infinite}
+/* Preview tiles indicate motion without adding another canvas per card. */
+@keyframes mythic-tile-sweep{0%,100%{background-position:45% 48%;background-size:105% auto}50%{background-position:65% 58%;background-size:125% auto}}
+html[data-visual-performance="full"] .mythic-collection .ov-theme-art{
+ animation:mythic-tile-sweep 7s ease-in-out infinite;will-change:background-position;
+}
+html[data-visual-performance="full"] .mythic-collection .ov-pass-theme:nth-child(2) .ov-theme-art{animation-delay:-2.1s}
+html[data-visual-performance="full"] .mythic-collection .ov-pass-theme:nth-child(3) .ov-theme-art{animation-delay:-4s}
+html[data-visual-performance="full"] .mythic-collection .ov-pass-theme:nth-child(4) .ov-theme-art{animation-delay:-5.5s}
+@media(max-width:370px){
+ html[data-mythic-motion="on"] #tab-home .hero-card{min-height:145px}
+ html[data-mythic-motion="on"] #tab-home .hero-text{max-width:71%}
+}
+/* Fail closed: CSS never shows the motion scene when Eco/reduced-motion is selected. */
+html[data-visual-performance="eco"] :is(.mythic-motion-bg,.mythic-motion-feature){display:none!important}
+html[data-visual-performance="eco"] .mythic-collection .ov-theme-art{animation:none!important;will-change:auto}
+html.orbivyx-background[data-mythic-motion="on"] *,
+html.orbivyx-background .mythic-collection .ov-theme-art{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ .mythic-motion-bg,.mythic-motion-feature{display:none!important}
+ html[data-mythic-motion="on"] *,html .mythic-collection .ov-theme-art{animation:none!important}
+}

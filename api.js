@@ -22,6 +22,10 @@ const { authMiddleware, publicUser } = require("./auth");
 
 const router = express.Router();
 router.use(authMiddleware);
+require("./math-notebook-store").attachMathNotebookRoutes(router, db.mathNotebookStore);
+require("./semester-pass-store").attachSemesterPassRoutes(router,db.semesterPassStore);
+require("./exam-center-store").attachExamCenterRoutes(router,db.examCenterStore);
+require("./offline-sync").attachOfflineSyncRoutes(router, db.offlineSync);
 require("./schedule-sharing").attachScheduleSharingRoutes(router, db.scheduleSharing);
 
 const uploadDir = path.join(__dirname, "uploads");
@@ -154,7 +158,8 @@ router.get("/wallet", async (req, res) => {
   res.json(wallet);
 });
 router.get("/wallet/packages", (req, res) => {
-  res.json(db.getSPPackages());
+  res.set("Cache-Control","private, no-store");
+  res.json(db.orbitPointsStore.offers());
 });
 
 router.post("/wallet/daily-bonus", async (req, res) => {
@@ -179,6 +184,7 @@ router.get("/wallet/transactions", async (req, res) => {
 });
 router.post("/wallet/watch-ad", async (req, res) => {
   const result = await db.claimAdWatchPg(req.userId);
+  if(result.error==="simulation_disabled")return res.status(403).json({error:"simulation_disabled"});
   if (result.error === "cooldown") {
     return res.status(429).json({ error: `Mai poți viziona una în ${result.remainingMin} min.`, remainingMin: result.remainingMin });
   }
@@ -209,19 +215,19 @@ router.post("/wallet/onboarding-reward", async (req, res) => {
   }
 });
 router.post("/wallet/redeem-package", async (req, res) => {
-  const { packageId } = req.body;
-  const result = await db.redeemPackagePg(req.userId, packageId);
-  if (result.error) return res.status(400).json({ error: result.error });
-  res.json(result);
+  res.set("Cache-Control","private, no-store");
+  if(typeof req.userId!=="string"||!/^Bearer\s+\S+$/.test(req.headers.authorization||""))return res.status(401).json({error:"unauthorized"});
+  try{const r=await db.redeemPackagePg(req.userId,req.body);return res.status(r.status).json(r.data);}
+  catch(e){return res.status(500).json({error:"package_unavailable"});}
 });
 
 router.post("/wallet/activate-pro", async (req, res) => {
   try {
-    const { planId } = req.body;
+    const { planId, requestId } = req.body;
 
     const result = await db.activateProPg(
       req.userId,
-      planId
+      planId, requestId
     );
 
     if (result.error === "insufficient_funds") {
@@ -231,6 +237,7 @@ router.post("/wallet/activate-pro", async (req, res) => {
       });
     }
 
+    if(result.error==="request_conflict")return res.status(409).json({error:"request_conflict"});
     if (result.error) {
       return res.status(400).json({
         error: result.error
@@ -261,6 +268,7 @@ router.get("/shop/catalog", (req, res) => {
 router.post("/shop/purchase", async (req, res) => {
   const { itemId } = req.body;
   const result = await db.purchaseItemPg(req.userId, itemId);
+  if(result.error==="pass_included")return res.status(403).json({error:"Tema este inclusă în Pass, nu se cumpără cu OP."});
   if (result.error === "already_owned") return res.status(409).json({ error: "Ai deja acest item." });
   if (result.error === "insufficient_funds") {
     return res.status(402).json({ error: `Îți mai sunt necesare ${result.needed} OP.`, needed: result.needed });
@@ -272,6 +280,7 @@ router.post("/shop/purchase", async (req, res) => {
 router.post("/shop/equip", async (req, res) => {
   const { itemId } = req.body;
   const result = await db.equipItemPg(req.userId, itemId);
+  if(result.error==="pass_required")return res.status(403).json({error:"Semester Pass sau Pro activ necesar."});
   if (result.error === "not_owned") return res.status(403).json({ error: "Nu deții acest item." });
   if (result.error) return res.status(404).json({ error: result.error });
   res.json(result);
@@ -291,7 +300,7 @@ router.get("/courses", async (req, res) => {
 
 router.post("/courses", async (req, res) => {
   try {
-    const { name, professor, color, period } = req.body;
+    const { name, professor, color, period, iconKey } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -299,12 +308,10 @@ router.post("/courses", async (req, res) => {
       });
     }
 
-    const course = await db.insertCoursePg(req.userId, {
-      name,
-      professor,
-      color,
-      period
+    const course = await db.courseCustomization.create(req.userId, {
+      name, professor, color, period, iconKey
     });
+    if(course?.error)return res.status(course.error==="invalid_icon"?400:403).json({error:course.error});
 
     res.status(201).json(course);
   } catch (err) {
@@ -326,20 +333,22 @@ router.patch("/courses/:id", async (req, res) => {
       });
     }
 
-    const { name, professor, color, period } = req.body;
+    const { name, professor, color, period, iconKey } = req.body;
     const patch = {};
 
     if (name !== undefined) patch.name = name;
     if (professor !== undefined) patch.professor = professor;
     if (color !== undefined) patch.color = color;
     if (period !== undefined) patch.period = period;
+    if (iconKey !== undefined) patch.iconKey = iconKey;
 
-    const updatedCourse = await db.updateCoursePg(
+    const updatedCourse = await db.courseCustomization.update(
       req.params.id,
       req.userId,
       patch
     );
 
+    if(!updatedCourse||updatedCourse.error)return res.status(updatedCourse?.error==="invalid_icon"?400:updatedCourse?.error==="pass_required"?403:404).json({error:updatedCourse?.error||"course_not_found"});
     res.json(updatedCourse);
   } catch (err) {
     console.error("PATCH /courses/:id error:", err);
@@ -397,7 +406,10 @@ router.get("/notes", async (req, res) => {
 
 router.post("/notes", async (req, res) => {
   try {
-    const note = await db.insertNotePg(req.userId);
+    const title = req.body?.title ?? "", content = req.body?.content ?? "";
+    if (typeof title !== "string" || title.length > 512 || typeof content !== "string" || content.length > 128000)
+      return res.status(400).json({ error: "Notiță invalidă." });
+    const note = await db.insertNotePg(req.userId, { title, content });
     res.status(201).json(note);
   } catch (err) {
     console.error("POST note error:", err);

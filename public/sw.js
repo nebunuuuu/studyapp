@@ -1,37 +1,64 @@
-/* Orbivyx Performance 31.4: versioned public app shell only. */
+/* Orbivyx Offline 32.1: versioned public app shell only. */
 "use strict";
-const CACHE_NAME = "orbivyx-shell-performance-31.4";
+const CACHE_NAME = "orbivyx-shell-market-35.2.1";
 const SHELL_FILES = [
   "/",
   "/index.html",
   "/manifest.json",
   "/icons/favicon-32.png",
   "/icons/apple-touch-icon.png?v=2",
-  "/style.css?v=performance-31.4",
-  "/themes.css?v=performance-31.4",
-  "/shop.css?v=performance-31.4",
-  "/smart-schedule.css?v=performance-31.4",
-  "/attendance-v2.css?v=performance-31.4",
-  "/course-hub.css?v=performance-31.4",
-  "/grade-planner.css?v=performance-31.4",
-  "/pwa-install.js?v=performance-31.4",
-  "/schedule-sharing-ui.css?v=performance-31.4",
-  "/campus-release.css?v=performance-31.4",
-  "/performance-mode.css?v=performance-31.4",
-  "/i18n.js?v=performance-31.4",
-  "/performance-mode.js?v=performance-31.4",
-  "/themes.js?v=performance-31.4",
-  "/grading-engine.js?v=performance-31.4",
-  "/performance-loader.js?v=performance-31.4",
-  "/app.js?v=performance-31.4",
-  "/ui-rebuild.js?v=performance-31.4",
-  "/smart-schedule.js?v=performance-31.4",
-  "/schedule-sharing-ui.js?v=performance-31.4",
-  "/attendance-v2.js?v=performance-31.4",
-  "/grade-planner.js?v=performance-31.4",
-  "/grade-planner-ui.js?v=performance-31.4",
-  "/course-hub.js?v=performance-31.4",
-  "/campus-release.js?v=performance-31.4",
+  "/style.css?v=market-35.2.1",
+  "/themes.css?v=market-35.2.1",
+  "/shop.css?v=market-35.2.1",
+  "/smart-schedule.css?v=market-35.2.1",
+  "/attendance-v2.css?v=market-35.2.1",
+  "/course-hub.css?v=market-35.2.1",
+  "/grade-planner.css?v=market-35.2.1",
+  "/pwa-install.js?v=market-35.2.1",
+  "/schedule-sharing-ui.css?v=market-35.2.1",
+  "/campus-release.css?v=market-35.2.1",
+  "/performance-mode.css?v=market-35.2.1",
+  "/offline-mode.css?v=market-35.2.1",
+  "/math-studio.css?v=market-35.2.1",
+  "/exam-center.css?v=market-35.2.1",
+  "/orbivyx-polish.css?v=market-35.2.1",
+  "/mythic-themes.css?v=market-35.2.1",
+  "/mythic-motion.css?v=market-35.2.1",
+  "/orbit-market.css?v=market-35.2.1",
+  "/icons/mythic-aurora.svg?v=market-35.2.1",
+  "/icons/mythic-solstice.svg?v=market-35.2.1",
+  "/icons/mythic-lucid.svg?v=market-35.2.1",
+  "/icons/mythic-aqua.svg?v=market-35.2.1",
+  "/i18n.js?v=market-35.2.1",
+  "/performance-mode.js?v=market-35.2.1",
+  "/mythic-motion.js?v=market-35.2.1",
+  "/themes.js?v=market-35.2.1",
+  "/grading-engine.js?v=market-35.2.1",
+  "/performance-loader.js?v=market-35.2.1",
+  "/offline-campus-model.js?v=market-35.2.1",
+  "/offline-store.js?v=market-35.2.1",
+  "/offline-outbox.js?v=market-35.2.1",
+  "/offline-edit.js?v=market-35.2.1",
+  "/offline-mode.js?v=market-35.2.1",
+  "/offline-campus.js?v=market-35.2.1",
+  "/course-customization.js?v=market-35.2.1",
+  "/app.js?v=market-35.2.1",
+  "/ui-rebuild.js?v=market-35.2.1",
+  "/smart-schedule.js?v=market-35.2.1",
+  "/schedule-sharing-ui.js?v=market-35.2.1",
+  "/attendance-v2.js?v=market-35.2.1",
+  "/grade-planner.js?v=market-35.2.1",
+  "/grade-planner-ui.js?v=market-35.2.1",
+  "/course-hub.js?v=market-35.2.1",
+  "/math-studio-engine.js?v=market-35.2.1",
+  "/math-notebook-cloud.js?v=market-35.2.1",
+  "/semester-pass-ui.js?v=market-35.2.1",
+  "/math-studio.js?v=market-35.2.1",
+  "/exam-center-model.js?v=market-35.2.1",
+  "/exam-center.js?v=market-35.2.1",
+  "/orbivyx-polish.js?v=market-35.2.1",
+  "/orbit-market-purchase.js?v=market-35.2.1",
+  "/campus-release.js?v=market-35.2.1",
   "/icons/icon-192.png",
   "/icons/icon-512.png"
 ];
@@ -64,7 +91,7 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request, { cache: "no-store" }).catch(() =>
       new Response(JSON.stringify({ error: "Fără conexiune la server. Reconectează-te la rețea." }), {
         status: 503,
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Orbivyx-Offline": "1" }
       })
     ));
     return;
@@ -88,6 +115,6 @@ self.addEventListener("fetch", event => {
 
 self.addEventListener("message", event => {
   if (event.data?.type === "ORBIVYX_SHELL_VERSION") {
-    event.source?.postMessage({ type: "ORBIVYX_SHELL_VERSION", release: "performance-31.4" });
+    event.source?.postMessage({ type: "ORBIVYX_SHELL_VERSION", release: "market-35.2.1" });
   }
 });

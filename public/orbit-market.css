@@ -1,0 +1,164 @@
+/* Orbit Market 35.1 — native full-screen shell and a single rarity vocabulary. */
+#modal-overlay:has(>#modal-shop.orbit-market:not(.hidden)){padding:0;align-items:stretch;overflow:hidden;overscroll-behavior:none}
+html:has(#modal-overlay:not(.hidden)>#modal-shop.orbit-market:not(.hidden)),
+body:has(#modal-overlay:not(.hidden)>#modal-shop.orbit-market:not(.hidden)){overflow:hidden;overscroll-behavior:none}
+#modal-shop.orbit-market{
+ position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:100dvh;min-height:0;
+ margin:0;padding:0;gap:0;border:0;border-radius:0!important;overflow:hidden;overflow:clip;
+ background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);isolation:isolate;box-shadow:none;
+ animation:market-open .22s var(--ease);
+}
+#modal-shop.orbit-market::before{display:none!important}
+@keyframes market-open{from{opacity:.5;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#modal-shop.orbit-market .market-header{
+ position:relative;z-index:10;grid-row:1;align-self:start;min-width:0;
+ padding:max(8px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));
+ background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 3px 16px #0000000c;
+}
+.market-header-inner{width:min(1120px,100%);margin:0 auto;display:grid;gap:9px;min-width:0}
+.market-topline{display:flex;align-items:center;gap:8px;min-width:0}
+.market-identity{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.market-brand{display:grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid color-mix(in srgb,var(--primary) 36%,var(--border));background:color-mix(in srgb,var(--primary) 12%,var(--surface));border-radius:12px;color:var(--primary)}
+.market-brand svg{width:24px;height:24px}
+.market-identity>div{min-width:0}
+.market-identity small{display:block;color:var(--primary);font-size:8px;letter-spacing:.13em;font-weight:850;line-height:1.2}
+#modal-shop.orbit-market .market-identity h3{margin:2px 0 0;font-size:clamp(17px,4.7vw,23px);line-height:1.1;letter-spacing:-.045em;white-space:normal}
+.market-wallet-pill{display:flex;align-items:center;gap:5px;flex:none;min-height:39px;border-radius:12px;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));padding:7px 8px;background:color-mix(in srgb,var(--primary) 8%,var(--surface));font:inherit;color:var(--text);cursor:pointer}
+.market-wallet-pill strong{font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:-.035em;white-space:nowrap;line-height:1}
+.market-wallet-pill small{font-size:9px;font-weight:750;color:var(--text-muted);line-height:1}
+.market-wallet-pill .market-wallet-plus{display:grid;place-items:center;flex:0 0 15px;width:15px;height:15px;padding:0;margin:0;line-height:0;color:var(--primary)}
+.market-wallet-plus svg{display:block;width:15px;height:15px;flex:none}
+.market-wallet-orbit{color:var(--primary);font-size:17px;line-height:1}
+#modal-shop.orbit-market .market-close{position:static;flex:none;margin:0;width:39px;height:39px;min-width:39px;min-height:39px;box-shadow:none;backdrop-filter:none}
+#modal-shop.orbit-market .market-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;margin:0;border-radius:14px;background:var(--bg-soft);border:1px solid var(--border)}
+#modal-shop.orbit-market .market-tabs .shop-tab-btn{min-height:39px;min-width:0;padding:6px 4px;line-height:1.15;font-size:clamp(10px,2.9vw,13px);white-space:normal;border-radius:10px;font-weight:750}
+#modal-shop.orbit-market .market-tabs .shop-tab-btn.active{background:var(--surface);color:var(--text);border:1px solid color-mix(in srgb,var(--primary) 40%,var(--border));box-shadow:0 1px 5px #0001}
+#modal-shop.orbit-market .market-scroll{grid-row:2;min-height:0;min-width:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:14px max(14px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.market-content{width:min(1120px,100%);min-width:0;margin:0 auto}
+#modal-shop.orbit-market .shop-panel{min-width:0;max-width:100%;padding:0;background:transparent;border:0;box-shadow:none;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#modal-shop.orbit-market .shop-panel.hidden{display:none!important}
+/* The legacy .shop-items-grid defined 2/3 columns. Reset the tracks themselves,
+   not only display:grid, so each rarity always consumes the entire content width. */
+#modal-shop.orbit-market #shop-items-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:20px;width:100%;min-width:0}
+#modal-shop.orbit-market #shop-items-grid>.market-rarity-section{grid-column:1/-1;width:100%;min-width:0;max-width:100%}
+.market-pass-banner{
+ width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 35px;align-items:center;gap:9px;text-align:left;
+ border:1px solid color-mix(in srgb,#df5278 36%,var(--border));background:linear-gradient(130deg,color-mix(in srgb,#df5278 11%,var(--surface)),color-mix(in srgb,var(--primary) 8%,var(--surface)));
+ border-radius:17px;padding:13px;color:var(--text);cursor:pointer;font:inherit;overflow:hidden;
+}
+.market-pass-banner>div{display:grid;gap:3px;min-width:0}
+.market-pass-banner small{font-size:9px;letter-spacing:.10em;font-weight:850;color:#b43e5e}
+html[data-theme="dark"] .market-pass-banner small{color:#ff9ab3}
+.market-pass-banner strong{font-size:clamp(16px,4.5vw,20px);line-height:1.18;letter-spacing:-.035em}
+.market-pass-banner div>span{font-size:11px;line-height:1.35;color:var(--text-muted)}
+.market-pass-arrow{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-size:24px;color:var(--primary);line-height:1}
+.market-tools{display:grid;gap:8px;min-width:0}
+.market-search{position:relative;min-width:0;display:flex;align-items:center}
+.market-search svg{position:absolute;left:12px;width:19px;height:19px;color:var(--text-muted);pointer-events:none}
+#modal-shop.orbit-market .market-search input{width:100%;min-width:0;min-height:44px;font-size:16px;padding:9px 10px 9px 38px;border-radius:13px;background:var(--surface);margin:0}
+.market-filters{display:flex;gap:6px;flex-wrap:wrap}
+.market-filters button{min-height:36px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-muted);font:inherit;font-size:11px;font-weight:750;padding:7px 13px;cursor:pointer}
+.market-filters button[aria-pressed=true]{color:var(--primary);border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+#modal-shop.orbit-market .market-rarity-section{min-width:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#modal-shop.orbit-market .market-rarity-header{margin:0;display:flex;align-items:center;gap:8px}
+#modal-shop.orbit-market .market-rarity-header h4{margin:0;color:var(--rarity-color);font-size:12px;font-weight:850;letter-spacing:.12em}
+#modal-shop.orbit-market .market-rarity-section[data-rarity=mythic]{--rarity-color:#b52f57}
+html[data-theme=dark] #modal-shop.orbit-market .market-rarity-section[data-rarity=mythic]{--rarity-color:#ff7798}
+#modal-shop.orbit-market .market-rarity-section[data-rarity=mythic] .shop-rarity-dot{width:11px;height:11px;border-radius:0;clip-path:polygon(50% 0,100% 34%,82% 79%,50% 100%,18% 79%,0 34%);background:linear-gradient(125deg,#ffc0d0,#f4537c 42%,#9f1642);filter:drop-shadow(0 0 4px #f4537c)}
+html[data-theme=light] #modal-shop.orbit-market .market-rarity-section[data-rarity=legendary]{--rarity-color:#986007}
+html[data-theme=light] #modal-shop.orbit-market .market-rarity-section[data-rarity=epic]{--rarity-color:#7846a7}
+html[data-theme=light] #modal-shop.orbit-market .market-rarity-section[data-rarity=rare]{--rarity-color:#315f9d}
+html[data-theme=light] #modal-shop.orbit-market .market-rarity-section[data-rarity=common]{--rarity-color:#626b7d}
+.market-rarity-caption{margin:0;color:var(--text-muted);font-size:11px;line-height:1.4}
+#modal-shop.orbit-market .market-rarity-grid{
+ display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(145px,44%,224px);gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;align-items:stretch;padding:1px 1px 7px;min-width:0;overscroll-behavior-x:contain
+}
+#modal-shop.orbit-market .market-rarity-grid::-webkit-scrollbar{display:block;height:4px}
+#modal-shop.orbit-market .market-item-card{scroll-snap-align:start;min-width:0;padding:8px;gap:5px;border:1px solid color-mix(in srgb,var(--rarity-color) 45%,var(--border));border-radius:15px;background:var(--surface);box-shadow:none}
+#modal-shop.orbit-market .market-item-card[data-rarity=mythic]{border-color:color-mix(in srgb,var(--rarity-color) 52%,var(--border));background:linear-gradient(150deg,color-mix(in srgb,var(--rarity-color) 5%,var(--surface)),var(--surface));}
+#modal-shop.orbit-market .market-item-card .shop-art{position:relative;width:100%;aspect-ratio:16/11;min-height:0;height:auto;max-height:none;border-radius:10px;margin:0;overflow:hidden}
+#modal-shop.orbit-market .market-mythic-art{background:#261326}
+#modal-shop.orbit-market .market-mythic-art img{width:100%;height:100%;object-fit:cover;display:block}
+.market-ruby-badge{position:absolute;top:6px;left:6px;z-index:2;background:#210d20d9;color:#ffdce6;border:1px solid #ec8097a0;border-radius:6px;padding:3px 5px;font-weight:850;font-size:8px;line-height:1.25;letter-spacing:.06em}
+html[data-visual-performance=full] #modal-shop.orbit-market .market-mythic-art.artwork-visible img{animation:market-mythic-art 7s ease-in-out infinite}
+@keyframes market-mythic-art{0%,100%{transform:scale(1)}50%{transform:scale(1.11) translateX(-1%)}}
+#modal-shop.orbit-market .market-card-copy{display:grid;gap:4px;align-content:start;flex:1;min-width:0;padding:0 2px}
+#modal-shop.orbit-market .market-item-card .shop-item-name{margin:4px 0 0;min-height:0;font-size:13px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.market-card-cost{font-size:13px;font-weight:800;color:var(--text);line-height:1.25}
+.market-card-cost.market-included{font-size:11px;color:var(--rarity-color)}
+.market-card-edition{font-size:10px;color:var(--text-muted);line-height:1.3;min-height:2.6em}
+#modal-shop.orbit-market .market-item-card .shop-collection-actions{display:grid;gap:5px;margin:3px 0 0}
+#modal-shop.orbit-market .market-item-card .shop-collection-actions .btn{width:100%;min-height:40px;padding:6px 5px;font-size:11px;white-space:normal;border-radius:10px;line-height:1.22}
+#modal-shop.orbit-market .market-item-card[data-rarity=mythic] .btn-primary{background:linear-gradient(120deg,#a62c55,#78325a);color:white;border-color:#cf5678}
+#modal-shop.orbit-market .market-item-card .shop-preview-btn svg{width:15px;height:15px}
+.market-section-head{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;margin:0}
+.market-section-head>div{min-width:0}
+.market-section-head small{font-size:9px;letter-spacing:.10em;font-weight:850;color:var(--primary);line-height:1.3}
+#modal-shop.orbit-market .market-section-head h4{margin:3px 0 0;font-size:19px;line-height:1.2;letter-spacing:-.03em}
+.market-section-copy{font-size:12px;line-height:1.45;color:var(--text-muted);margin:0}
+.market-free-chip,.market-demo-chip{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:5px 8px;border-radius:8px;border:1px solid color-mix(in srgb,var(--success) 35%,var(--border));font-size:9px;letter-spacing:.05em;font-weight:850;color:var(--success);background:color-mix(in srgb,var(--success) 8%,var(--surface));white-space:nowrap}
+.market-demo-chip{color:var(--primary);border-color:color-mix(in srgb,var(--primary) 35%,var(--border));background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.market-wallet-card{display:grid;gap:13px;padding:14px;border:1px solid var(--border);border-radius:17px;background:var(--surface);min-width:0}
+.market-earn-grid{display:grid;gap:7px;min-width:0}
+.market-earn-action{display:flex;align-items:center;gap:9px;min-width:0;text-align:left;padding:9px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--primary) 4%,var(--surface));color:var(--text);font:inherit;min-height:54px}
+.market-earn-action:disabled{opacity:.65;cursor:default}
+.market-earn-static{cursor:default}
+.market-earn-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-size:18px;color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.market-earn-action>div{flex:1;min-width:0;display:grid;line-height:1.25;gap:3px}
+.market-earn-action strong{font-size:13px}
+.market-earn-action small{font-size:11px;color:var(--text-muted)}
+.market-earn-cta{flex:none;font-size:11px;font-weight:750;color:var(--primary)}
+.market-packages-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.market-pack-card{position:relative;isolation:isolate;display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:17px;background:var(--surface);overflow:hidden}
+.market-pack-card[data-tier=popular],.market-pack-value{border-color:color-mix(in srgb,var(--primary) 52%,var(--border));background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface))}
+.market-pack-label{font-size:10px;font-weight:800;color:var(--primary);min-height:1.2em;line-height:1.2}
+.market-pack-visual{position:relative;display:grid;place-items:center;height:56px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--primary) 17%,transparent),transparent 65%)}
+.market-pack-visual>span{font-size:35px;color:var(--primary);font-weight:850;line-height:1;z-index:1}
+.market-pack-visual i,.market-pack-visual b{position:absolute;left:calc(50% - 27px);top:calc(50% - 13px);width:54px;height:26px;border:1px solid var(--accent);border-radius:50%;transform:rotate(-28deg);opacity:.7}
+.market-pack-visual b{transform:rotate(28deg);border-color:var(--primary)}
+.market-pack-value .market-pack-visual>span{color:var(--accent)}
+.market-pack-count{display:flex;align-items:baseline;gap:4px;min-width:0}
+.market-pack-count strong{font-size:clamp(22px,6.8vw,30px);line-height:1;font-weight:850;letter-spacing:-.05em;word-break:normal;font-variant-numeric:tabular-nums}
+.market-pack-count small{font-size:11px;font-weight:800;color:var(--text-muted)}
+.market-pack-price{font-size:18px;line-height:1.15;font-weight:800;color:var(--text)}
+.market-pack-rate{font-size:10px;color:var(--text-muted);line-height:1.3;min-height:2.5em}
+.market-pack-card .btn{min-height:42px;padding:7px 5px;font-size:12px;border-radius:11px;white-space:normal}
+.market-pack-card .btn:disabled{opacity:.5}
+.market-pro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#modal-shop.orbit-market .market-pro-grid .shop-package-card{display:grid;gap:8px;min-width:0;padding:10px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--border);text-align:left}
+#modal-shop.orbit-market .market-pro-grid .shop-package-sp{font-size:13px;font-weight:800;overflow-wrap:anywhere}
+#modal-shop.orbit-market .market-pro-grid .shop-package-price{font-size:12px;font-weight:750;color:var(--text)}
+#modal-shop.orbit-market .market-pro-grid .btn{padding:7px 3px;min-height:41px;font-size:11px;border-radius:10px;white-space:normal}
+.market-pass-small{padding:12px}
+#modal-shop.orbit-market .market-history{display:grid;gap:8px;margin:0;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+#modal-shop.orbit-market #shop-collection-themes{display:grid;gap:14px}
+#modal-shop.orbit-market .collection-progress-card{margin:0}
+.market-package-dialog{width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 20px 70px #0006}
+.market-package-dialog::backdrop{background:#0b0c18c7}
+.market-purchase-head{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:9px;padding:12px 16px}
+.market-purchase-head>span{font-size:10px;font-weight:850;letter-spacing:.09em;color:var(--primary)}
+.market-purchase-head .market-purchase-x{min-height:38px;width:38px;padding:0;background:var(--surface);border-color:var(--border);font-size:23px;border-radius:11px}
+.market-purchase-body{display:grid;gap:11px;padding:17px;text-align:center;min-width:0}
+.market-purchase-emblem{display:grid;place-items:center;justify-self:center;width:65px;height:65px;border-radius:20px;color:var(--primary);font-size:43px;background:color-mix(in srgb,var(--primary) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 34%,var(--border))}
+.market-purchase-body .market-demo-chip{justify-self:center}
+.market-purchase-body h2{margin:0;font-size:clamp(28px,8vw,38px);line-height:1.15}
+.market-purchase-intro,.market-purchase-note{margin:0;color:var(--text-muted);font-size:12px;line-height:1.45}
+.market-purchase-breakdown{display:grid;gap:8px;text-align:left;border:1px solid var(--border);border-radius:13px;background:var(--bg-soft);padding:12px}
+.market-purchase-breakdown>div{display:flex;justify-content:space-between;gap:12px;min-width:0;font-size:13px;align-items:baseline}
+.market-purchase-breakdown>div>span{color:var(--text-muted)}
+.market-purchase-breakdown>div>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.market-purchase-breakdown .market-no-charge{padding-top:8px;border-top:1px solid var(--border);color:var(--success)}
+.market-purchase-error{margin:0;text-align:left;color:var(--danger);font-size:12px;line-height:1.4}
+.market-purchase-actions{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+.market-purchase-actions .btn{min-height:46px;padding:9px 8px;white-space:normal;line-height:1.25}
+.market-purchase-success{display:grid;gap:9px;justify-items:center}
+.market-success-mark{display:grid;place-items:center;width:65px;height:65px;border-radius:50%;color:var(--success);font-size:35px;background:color-mix(in srgb,var(--success) 11%,var(--surface));border:1px solid var(--success)}
+.market-purchase-success small{font-size:10px;font-weight:850;color:var(--success);letter-spacing:.08em}
+.market-purchase-success strong{font-size:23px}
+.market-purchase-success p{margin:0;color:var(--text-muted);font-size:12px}
+@media(min-width:800px){#modal-shop.orbit-market .market-rarity-grid{grid-auto-columns:clamp(170px,23%,240px)}.market-tools{grid-template-columns:minmax(240px,1fr) auto;align-items:center}.market-packages-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.market-earn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-wallet-card{padding:19px}.market-pass-banner{padding:17px}}
+@media(max-width:460px){#modal-shop.orbit-market .market-scroll{padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px))}.market-brand{width:33px;height:33px}.market-brand svg{width:20px;height:20px}.market-identity{gap:6px}.market-wallet-pill{gap:4px;padding:7px 6px}.market-topline{gap:6px}.market-pro-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-package-dialog{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 10px);border-radius:23px 23px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}}
+@media(max-width:350px){.market-wallet-orbit{display:none}.market-brand{display:none}.market-wallet-pill strong{font-size:12px}.market-pro-grid{grid-template-columns:1fr}.market-pack-count strong{font-size:22px}.market-purchase-body{padding:13px}.market-purchase-actions{grid-template-columns:1fr}.market-ruby-badge{font-size:7px}}
+@media(prefers-reduced-motion:reduce){#modal-shop.orbit-market,.market-mythic-art img{animation:none!important}}
+/* The existing visualViewport keyboard helper keeps search/results above iOS keyboard. */
+.keyboard-open #modal-shop.orbit-market{height:calc(100dvh - var(--kb-height,0px));max-height:calc(100dvh - var(--kb-height,0px))}

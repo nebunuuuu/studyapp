@@ -165,36 +165,13 @@ function claimDailyBonus(userId) {
   return { balance: db.users[idx].sp_balance, gained: DAILY_BONUS_SP };
 }
 
-function claimAdWatch(userId) {
-  const db = loadDB();
-  const idx = db.users.findIndex((u) => u.id === userId);
-  if (idx === -1) return { error: "Utilizator inexistent." };
-  const now = Date.now();
-  const last = db.users[idx].last_ad_watch_at ? new Date(db.users[idx].last_ad_watch_at).getTime() : 0;
-  const cooldownMs = AD_WATCH_COOLDOWN_MIN * 60 * 1000;
-  if (now - last < cooldownMs) {
-    const remainingMin = Math.ceil((cooldownMs - (now - last)) / 60000);
-    return { error: "cooldown", remainingMin };
-  }
-  db.users[idx].sp_balance += AD_WATCH_SP;
-  db.users[idx].last_ad_watch_at = new Date().toISOString();
-  saveDB(db);
-  return { balance: db.users[idx].sp_balance, gained: AD_WATCH_SP };
-}
+function claimAdWatch() { return {error:"authenticated_simulation_required"}; }
 
-function redeemPackage(userId, packageId) {
-  const pkg = SP_PACKAGES.find((p) => p.id === packageId);
-  if (!pkg) return { error: "Pachet inexistent." };
-  const db = loadDB();
-  const idx = db.users.findIndex((u) => u.id === userId);
-  if (idx === -1) return { error: "Utilizator inexistent." };
-  db.users[idx].sp_balance += pkg.sp;
-  saveDB(db);
-  return { balance: db.users[idx].sp_balance, gained: pkg.sp, package: pkg };
-}
+function redeemPackage() { return {error:"authenticated_simulation_required"}; }
 
 function purchaseItem(userId, itemId) {
   const item = SHOP_CATALOG.find((i) => i.id === itemId);
+  if(item?.passIncluded)return {error:"pass_required"};
   if (!item) return { error: "Item inexistent." };
   const db = loadDB();
   const idx = db.users.findIndex((u) => u.id === userId);
@@ -211,6 +188,7 @@ function purchaseItem(userId, itemId) {
 
 function equipItem(userId, itemId) {
   const item = SHOP_CATALOG.find((i) => i.id === itemId);
+  if(item?.passIncluded)return {error:"pass_required"};
   if (!item) return { error: "Item inexistent." };
   const db = loadDB();
   const idx = db.users.findIndex((u) => u.id === userId);
@@ -877,6 +855,7 @@ function mapCourseRow(row) {
     name: row.name,
     professor: row.professor || "",
     color: row.color || "#5b5bf0",
+    iconKey: row.icon_key || "book",
     period: row.period || null,
     gradingCategories: row.grading_categories || [],
     grades: row.grades || [],
@@ -914,14 +893,14 @@ async function findCoursePg(id, userId) {
 
 async function insertCoursePg(
   userId,
-  { name, professor, color, period },
+  { name, professor, color, period, iconKey },
   executor = pool
 ) {
   const { rows } = await executor.query(
     `INSERT INTO courses (
-       id, user_id, name, professor, color, period
+       id, user_id, name, professor, color, period${iconKey === undefined ? "" : ", icon_key"}
      )
-     VALUES ($1, $2, $3, $4, $5, $6)
+     VALUES ($1, $2, $3, $4, $5, $6${iconKey === undefined ? "" : ", $7"})
      RETURNING *`,
     [
       uid(),
@@ -929,20 +908,22 @@ async function insertCoursePg(
       name,
       professor || "",
       color || "#5b5bf0",
-      period || null
+      period || null,
+      ...(iconKey === undefined ? [] : [iconKey])
     ]
   );
 
   return mapCourseRow(rows[0]);
 }
 
-async function updateCoursePg(id, userId, patch) {
+async function updateCoursePg(id, userId, patch, executor = pool) {
   // Update only explicitly changed fields. A period/flashcard/attendance update
   // must never overwrite a grade or grading configuration read earlier.
   const columns = {
     name: ["name", v=>v],
     professor: ["professor", v=>v||""],
     color: ["color", v=>v||"#5b5bf0"],
+    iconKey: ["icon_key", v=>v],
     period: ["period", v=>v||null],
     attendance: ["attendance", v=>JSON.stringify(v||{present:0,absent:0}),"::jsonb"],
     flashcardDecks: ["flashcard_decks", v=>JSON.stringify(v||[]),"::jsonb"]
@@ -955,7 +936,7 @@ async function updateCoursePg(id, userId, patch) {
     assignments.push(column+"=$"+values.length+cast);
   }
   if (!assignments.length) return findCoursePg(id,userId);
-  const {rows} = await pool.query(
+  const {rows} = await executor.query(
     "UPDATE public.courses SET "+assignments.join(",")+" WHERE id=$1 AND user_id=$2 RETURNING *",values
   );
   return mapCourseRow(rows[0]);
@@ -1193,6 +1174,7 @@ async function getWalletPg(userId) {
 
   if (!user) return null;
 
+  const semesterPass = await semesterPassStore.entitlement(userId);
   const now = new Date();
 
   const isProActive =
@@ -1203,10 +1185,13 @@ async function getWalletPg(userId) {
   return {
     balance: user.sp_balance,
     ownedItems: user.owned_items,
-    activeTheme: user.active_theme,
+    activeTheme: getShopCatalog().some(i=>i.id===user.active_theme&&i.passIncluded)&&!isProActive&&semesterPass?.active!==true ? null : user.active_theme,
     activeFrame: user.active_frame,
     isPro: Boolean(isProActive),
     proExpiresAt: user.pro_expires_at,
+    semesterPassExpiresAt: semesterPass?.expiresAt ?? null,
+    semesterPassActive: semesterPass?.active === true,
+    shopSimulationEnabled: orbitPointsStore.enabled(),
     lastDailyBonusDate: user.last_daily_bonus_date,
     lastAdWatchAt: user.last_ad_watch_at
   };
@@ -1326,6 +1311,7 @@ async function claimDailyBonusPg(userId) {
   );
 }
 async function claimAdWatchPg(userId) {
+  if(!orbitPointsStore.enabled())return {error:"simulation_disabled"};
   return withWalletTransaction(
     userId,
     async (client, user) => {
@@ -1386,6 +1372,7 @@ async function purchaseItemPg(userId, itemId) {
   if (!item) {
     return { error: "Item inexistent." };
   }
+  if(item.passIncluded)return {error:"pass_included"};
 
   return withWalletTransaction(
     userId,
@@ -1453,7 +1440,9 @@ async function equipItemPg(userId, itemId) {
           return { error: "Item inexistent." };
         }
 
-        if (!(user.owned_items || []).includes(itemId)) {
+        if(item.passIncluded){
+          if(!await courseCustomization.access(client,user))return {error:"pass_required"};
+        }else if (!(user.owned_items || []).includes(itemId)) {
           return { error: "not_owned" };
         }
 
@@ -1484,49 +1473,12 @@ async function equipItemPg(userId, itemId) {
     }
   );
 }
-async function redeemPackagePg(userId, packageId) {
-
-  const pkg = getSPPackages().find(
-    p => p.id === packageId
-  );
-
-  if (!pkg) {
-    return { error: "Pachet inexistent." };
-  }
-
-  return withWalletTransaction(
-    userId,
-    async (client, user) => {
-
-      const updated = await updateUserPg(
-        userId,
-        {
-          sp_balance:
-            Number(user.sp_balance || 0) + pkg.sp
-        },
-        client
-      );
-
-      await addStudyPointsTransactionPg(
-        userId,
-        pkg.sp,
-        updated.sp_balance,
-        "sp_package",
-        `Pachet OrbitPoints: ${pkg.label}`,
-        null,
-        client
-      );
-
-      return {
-        balance: updated.sp_balance,
-        gained: pkg.sp,
-        package: pkg
-      };
-
-    }
-  );
+async function redeemPackagePg(userId, body) {
+  return orbitPointsStore.purchase(userId,body);
 }
-async function activateProPg(userId, planId) {
+async function activateProPg(userId, planId, requestId) {
+  if(typeof requestId!=="string"||!/^[A-Za-z0-9-]{16,80}$/.test(requestId))return {error:"invalid_purchase"};
+  const referenceId=require("node:crypto").createHash("sha256").update("orbit-pro:"+requestId).digest("hex").slice(0,18);
 
   const plan = getProPlans().find(
     item => item.id === planId
@@ -1541,7 +1493,8 @@ async function activateProPg(userId, planId) {
     async (client, user) => {
 
       const balance = Number(user.sp_balance || 0);
-
+      const old=await client.query("SELECT type,amount,description FROM study_points_transactions WHERE user_id=$1 AND reference_id=$2",[userId,referenceId]);
+      if(old.rows.length){const r=old.rows[0];if(r.type!=="pro_purchase"||Number(r.amount)!==-plan.price||r.description!==`Activare Pro: ${plan.name}`)return {error:"request_conflict"};return {balance,isPro:user.is_pro===true&&Date.parse(user.pro_expires_at)>Date.now(),proExpiresAt:user.pro_expires_at,replayed:true};}
       if (balance < plan.price) {
         return {
           error: "insufficient_funds",
@@ -1582,7 +1535,7 @@ async function activateProPg(userId, planId) {
         updated.sp_balance,
         "pro_purchase",
         `Activare Pro: ${plan.name}`,
-        null,
+        referenceId,
         client
       );
 
@@ -1675,14 +1628,14 @@ async function listNotesPg(userId) {
   return rows.map(mapNoteRow);
 }
 
-async function insertNotePg(userId) {
+async function insertNotePg(userId, draft = {}) {
   const { rows } = await pool.query(
     `INSERT INTO notes (
        id, user_id, title, content, course_id, updated_at
      )
-     VALUES ($1, $2, '', '', NULL, NOW())
+     VALUES ($1, $2, $3, $4, NULL, NOW())
      RETURNING *`,
-    [uid(), userId]
+    [uid(), userId, draft.title ?? "", draft.content ?? ""]
   );
 
   return mapNoteRow(rows[0]);
@@ -1871,55 +1824,55 @@ async function deleteTaskPg(id, userId) {
 }
 
 
-async function awardTaskOnTimeIfEligiblePg(taskId, userId) {
+async function awardTaskOnTimeLocked(client, user, taskId, userId) {
 
-  return withWalletTransaction(
-    userId,
-    async (client, user) => {
-
-      const { rows } = await client.query(
-        `UPDATE tasks
-         SET sp_awarded = TRUE
-         WHERE id = $1
-           AND user_id = $2
-           AND sp_awarded = FALSE
-           AND status = 'done'
-           AND due >= CURRENT_DATE
-         RETURNING *`,
-        [taskId, userId]
-      );
-
-      if (rows.length === 0) {
-        return null;
-      }
-
-      const updated = await updateUserPg(
-        userId,
-        {
-          sp_balance:
-            Number(user.sp_balance || 0) + TASK_ON_TIME_SP
-        },
-        client
-      );
-
-      await addStudyPointsTransactionPg(
-        userId,
-        TASK_ON_TIME_SP,
-        updated.sp_balance,
-        "task_reward",
-        "Task finalizat la timp",
-        `task-reward:${taskId}`,
-        client
-      );
-
-      return {
-        gained: TASK_ON_TIME_SP,
-        balance: updated.sp_balance
-      };
-
-    }
+  const { rows } = await client.query(
+    `UPDATE tasks
+     SET sp_awarded = TRUE
+     WHERE id = $1
+       AND user_id = $2
+       AND sp_awarded = FALSE
+       AND status = 'done'
+       AND due >= CURRENT_DATE
+     RETURNING *`,
+    [taskId, userId]
   );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const updated = await updateUserPg(
+    userId,
+    {
+      sp_balance:
+        Number(user.sp_balance || 0) + TASK_ON_TIME_SP
+    },
+    client
+  );
+
+  await addStudyPointsTransactionPg(
+    userId,
+    TASK_ON_TIME_SP,
+    updated.sp_balance,
+    "task_reward",
+    "Task finalizat la timp",
+    `task-reward:${taskId}`,
+    client
+  );
+
+  return {
+    gained: TASK_ON_TIME_SP,
+    balance: updated.sp_balance
+  };
+
 }
+
+async function awardTaskOnTimeIfEligiblePg(taskId, userId) {
+  return withWalletTransaction(userId, (client, user) =>
+    awardTaskOnTimeLocked(client, user, taskId, userId));
+}
+
 const ONBOARDING_REWARDS = {
   profile: { amount: 20, description: "Configurare: profil completat" },
   subjects_first: { amount: 15, description: "Configurare: prima materie" },
@@ -3058,8 +3011,18 @@ async function deleteAttendanceRecoveryPg(
   return result.rowCount > 0;
 }
 const scheduleSharing = require("./schedule-sharing").createScheduleSharing(pool);
+const offlineSync = require("./offline-sync").createOfflineSync({ withWalletTransaction, mapNoteRow, mapTaskRow, awardTaskOnTimeLocked, mapCourseRow, mapScheduleRow, mapAttendanceSessionRow });
 
+const semesterPassStore = require("./semester-pass-store").createSemesterPassStore({pool,withWalletTransaction,updateUserPg,addStudyPointsTransactionPg});
+const orbitPointsStore = require("./orbit-points-store").createOrbitPointsStore({withWalletTransaction,updateUserPg,addStudyPointsTransactionPg});
+const courseCustomization = require("./course-customization-store").createCustomization({withWalletTransaction,hasActivePass:semesterPassStore.hasActivePass,insertCourse:insertCoursePg,updateCourse:updateCoursePg});
 module.exports = {
+  semesterPassStore,
+  orbitPointsStore,
+  courseCustomization,
+  examCenterStore: require("./exam-center-store").createExamCenterStore(pool,{hasActivePass:semesterPassStore.hasActivePass}),
+  mathNotebookStore: require("./math-notebook-store").createMathNotebookStore(pool, {hasActivePass:semesterPassStore.hasActivePass}),
+  offlineSync,
   scheduleSharing,
   gradingStore,
     createAttendanceRecoveryPg,

@@ -227,6 +227,7 @@ function createGenesisStarfield() {
   container.prepend(layer);
 }
   function reset() {
+    window.OrbivyxMythicMotion?.stop?.();
     activeThemeSignature = null;
     activeItem = null;
     document.querySelector(".cyber-circuit-layer")?.remove();
@@ -252,6 +253,7 @@ document.querySelector(".cyber-reactor-core")?.remove();
     id: item.id,
     visualPerformance: root.dataset.visualPerformance || "full",
     rarity: item.rarity || "common",
+    scheme: item.rarity==="mythic" ? root.dataset.theme : null,
     colors: item.colors || {}
   });
 
@@ -280,7 +282,7 @@ if (item.id === "theme-cyber-protocol") {
 }
 
     if (item.colors) {
-      const colors = item.colors;
+      const colors = item.rarity==="mythic"&&root.dataset.theme==="dark"?{...item.colors,...item.colors.dark}:item.colors;
 
       const variables = {
         "--primary": colors.primary,
@@ -295,6 +297,7 @@ if (item.id === "theme-cyber-protocol") {
         }
       });
     }
+    if(item.rarity==="mythic")window.OrbivyxMythicMotion?.apply?.(item.id);
   }
   /* ============================================================
    THEME ENGINE — PAGE VISIBILITY
@@ -316,6 +319,6 @@ updateAnimationVisibility();
 document.addEventListener("orbivyx-visual-change", () => {
   if (activeItem) apply(activeItem);
 });
-  return { apply, reset };
+  return { apply, reset, refresh:()=>{if(activeItem)apply(activeItem);} };
 })();
 

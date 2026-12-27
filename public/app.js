@@ -23,6 +23,7 @@ let state = {
 let token = localStorage.getItem("studyapp_token") || null;
 let activeGradesCourseId = null;
 let activeCategoryIdForGrade = null;
+let gradeModalScope=null;
 let activeScheduleView = "dynamic";
 let activeScheduleCarouselOffset = 0;
 let gradesChartInstance = null;
@@ -30,6 +31,7 @@ let gradesChartRequest = 0;
 let previewThemeId = null;
 let previewPurchaseBusy = false;
 const PREVIEW_DURATION = 30;
+function themePreviewDuration(){return state.shopCatalog.find(i=>i.id===previewThemeId)?.rarity==="mythic"?60:PREVIEW_DURATION;}
 
 let previewTimer = null;
 let previewDeadline = 0;
@@ -41,15 +43,52 @@ function authHeaders(json = true) {
 }
 
 async function api(method, path, body, isForm = false, signal) {
-  const opts = { method, headers: isForm ? authHeaders(false) : authHeaders(), ...(signal ? { signal } : {}) };
+  const requestToken = token;
+  if(window.OrbivyxOfflineCampus&&state.user){
+    const user=state.user,local=await window.OrbivyxOfflineCampus.handle(method,path,body,{token:requestToken,user,courses:state.courses,schedule:state.scheduleEntries,current:()=>token===requestToken&&state.user?.id===user.id});
+    if(local)return local.data;
+    if(token!==requestToken)throw Error("Session changed");
+  }
+  const gradeCoursePath=path.match(/^\/courses\/([^/?]+)(?:\/(grading-policy|grading-categories|grades)(?:\/[^?]*)?)?(?:\?.*)?$/);
+  const write=String(method).toUpperCase()!=="GET";
+  if(write&&gradeCoursePath&&window.OrbivyxOfflineEdit?.pendingGradesFor?.(decodeURIComponent(gradeCoursePath[1]))&&
+    (["grading-policy","grading-categories","grades"].includes(gradeCoursePath[2])||String(method).toUpperCase()==="DELETE")){
+    throw Object.assign(new Error(window.currentLang==="en"?"Sync pending grades before changing grading rules or deleting a course.":"Sincronizează notele înainte de modificarea regulilor sau ștergerea materiei."),{code:"offline_grades_pending"});
+  }
+  if(write&&path==="/schedule/shares/import"&&window.OrbivyxOfflineEdit?.pendingGradesFor?.())
+    throw new Error(window.currentLang==="en"?"Sync pending grades before importing.":"Sincronizează notele înainte de import.");
+  if (state.user && String(method).toUpperCase() !== "GET" &&
+      (!navigator.onLine || window.OrbivyxOfflineEdit?.offline())) {
+    const message = window.currentLang === "en" ? "This action needs a connection." : "Pentru această acțiune este necesară conexiunea.";
+    showToast(message);
+    throw Object.assign(new Error(message), {offlineNetwork:true});
+  }
+  const opts = { method, headers: isForm ? authHeaders(false) : authHeaders(), cache: "no-store", ...(signal ? { signal } : {}) };
   if (body) opts.body = isForm ? body : JSON.stringify(body);
-  const res = await fetch(API + path, opts);
+  let res;
+  try {
+    res = await fetch(API + path, opts);
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+    if (requestToken === token) window.OrbivyxOffline?.disconnected();
+    throw Object.assign(new Error(window.currentLang === "en" ? "Connection unavailable." : "Conexiune indisponibilă."), { offlineNetwork: true });
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || "Server error.");
     err.data = data;
+    err.status = res.status;
+    if (requestToken === token) {
+      if (res.status === 401) {
+        window.OrbivyxOffline?.revoke(requestToken);
+        window.OrbivyxOfflineEdit?.detach();
+        if(state.user)logout(true);
+      }
+      if ([502,503,504].includes(res.status) || res.headers?.get("X-Orbivyx-Offline") === "1") window.OrbivyxOffline?.disconnected();
+    }
     throw err;
   }
+  if (requestToken === token) window.OrbivyxOffline?.changed(method, path, requestToken);
   return data;
 }
 
@@ -157,11 +196,13 @@ function setLang(lang) {
   window.currentLang = lang;
   localStorage.setItem("studyapp_lang", lang);
   applyTranslations();
+  window.OrbivyxMathStudio?.refresh?.();
+  window.OrbivyxPolish?.refresh?.();
   populatePeriodOptions();
   if (state.user) renderAll();
   renderThemePreviewBar();
   if (state.wallet) {
-  renderShopItems();
+  renderShopItems();if(shopPanelVisible("packages")){renderShopPackages();renderProPlans();checkDailyBonusAvailable();updateMarketEarn();}
 }
 }
 
@@ -260,6 +301,7 @@ function populatePeriodOptions() {
 /* ================= THEME (dark/light + culoare din shop) ================= */
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
+  window.OrbivyxThemes?.refresh?.();
   localStorage.setItem("studyapp_theme", theme);
   const icon = theme === "dark" ? "☀️" : "🌙";
   ["theme-toggle", "theme-toggle-sb"].forEach((id) => {
@@ -285,7 +327,9 @@ document.getElementById("theme-toggle-sb").addEventListener("click", toggleTheme
 
 /* Aplică o temă de culoare cumpărată din shop (schimbă --primary/--accent).
    activeTheme=null → revine la culorile implicite ale aplicației. */
+let cosmeticExpiryTimer=null;
 function applyColorTheme(activeThemeId) {
+  clearTimeout(cosmeticExpiryTimer);
   const effectiveThemeId =
     previewThemeId || activeThemeId;
 
@@ -295,7 +339,16 @@ function applyColorTheme(activeThemeId) {
       i.type === "theme"
   );
 
-  window.OrbivyxThemes.apply(item || null);
+  const paid=!!item?.passIncluded,pass=!!window.OrbivyxCourseCustomization?.active?.(state.wallet);
+  if(paid&&!previewThemeId&&!pass&&state.wallet?.activeTheme===item.id)state.wallet.activeTheme=null;
+  window.OrbivyxThemes.apply(paid&&!previewThemeId&&!pass ? null : item || null);
+  if(pass){
+    const expiries=[state.wallet?.semesterPassExpiresAt,state.wallet?.proExpiresAt].map(Date.parse).filter(n=>Number.isFinite(n)&&n>Date.now());
+    if(expiries.length)cosmeticExpiryTimer=setTimeout(()=>{
+      if(!state.user)return;applyColorTheme(state.wallet?.activeTheme);
+      renderAll();renderHome();renderShopItems();window.OrbivyxPolish?.refresh?.();
+    },Math.min(2147483647,Math.max(20,Math.max(...expiries)-Date.now()+25)));
+  }
 }
 
 function applyAvatarFrame(activeFrameId) {
@@ -399,8 +452,17 @@ document.getElementById("apple-login-btn").addEventListener("click", () => {
   showToast(t("toast_apple_soon"));
 });
 
-function logout() {
-  if (shopPurchaseBusy) return;
+function logout(force = false) {
+  if (force !== true && (shopPurchaseBusy||marketProBusy)) return;
+  if(window.OrbivyxMarketPurchase?.guardLogout?.(force===true)===false)return;
+  if (!window.OrbivyxOfflineEdit?.beforeLogout(force) && window.OrbivyxOfflineEdit) return;
+  if(window.OrbivyxMathStudio?.close?.(force===true)===false)return;
+  if(window.OrbivyxExamCenter?.guardLogout?.(force===true)===false)return;
+  window.OrbivyxPolish?.clear?.();
+  closeModal();
+  marketProPending=null;marketFilter="all";marketSearch="";const search=document.getElementById("market-search");if(search)search.value="";document.querySelectorAll("[data-market-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.marketFilter==="all")));
+  window.OrbivyxOfflineEdit?.detach();
+  offlineNoteDrafts.clear();
 
 closePurchaseDialog();
   previewThemeId = null;
@@ -412,6 +474,9 @@ stopPreviewTimer();
   document.getElementById("summary-body").replaceChildren();
   document.getElementById("summary-empty-state").classList.remove("hidden");
   window.OrbivyxCloseScheduleSharing?.();
+  window.OrbivyxOffline?.revoke(token);
+  clearTimeout(saveTimer);
+  activeNoteId = null;
   token = null;
   shopOffersCache = null;
   shopHistoryRequest?.controller.abort();
@@ -441,10 +506,36 @@ function consumeGoogleRedirectToken() {
 }
 
 /* ================= BOOTSTRAP ================= */
+async function bootstrapFailure(error, bootstrapToken, verifiedUserId) {
+  if (token !== bootstrapToken) return;
+  if (error.status === 401 || error.status === 403) {
+    window.OrbivyxOffline?.revoke(bootstrapToken);
+    token = null;
+    localStorage.removeItem("studyapp_token");
+  }
+  state.user = null;
+  loginScreen.classList.remove("hidden");
+  appScreen.classList.add("hidden");
+  if (token === bootstrapToken && window.OrbivyxOffline?.unavailable(error)) {
+    if (await window.OrbivyxOffline.openFallback(bootstrapToken, verifiedUserId)) return;
+    if (token !== bootstrapToken) return;
+  }
+  if (error.status !== 401 && error.status !== 403) {
+    showToast(window.currentLang === "en" ? "Server unavailable. Reload to try again." : "Server indisponibil. Reîncarcă pagina pentru a încerca din nou.");
+  }
+}
+
 async function bootstrapApp() {
   const bootstrapToken = token;
   try {
-    const response = await fetch(AUTH + "/me", { headers: authHeaders(), cache: "no-store" });
+    let response;
+    const authController = new AbortController();
+    const authTimeout = setTimeout(() => authController.abort(), 9000);
+    try {
+      response = await fetch(AUTH + "/me", { headers: authHeaders(), cache: "no-store", signal: authController.signal });
+    } catch (error) {
+      throw Object.assign(new Error("Session connection failed"), { offlineNetwork: true });
+    } finally { clearTimeout(authTimeout); }
     if (token !== bootstrapToken) return;
     if (!response.ok) {
       const error = new Error("Session validation failed");
@@ -460,19 +551,12 @@ async function bootstrapApp() {
       localStorage.setItem("studyapp_lang", window.currentLang);
     }
   } catch (error) {
-    if (token !== bootstrapToken) return;
-    if (error.status === 401 || error.status === 403) {
-      token = null;
-      localStorage.removeItem("studyapp_token");
-    } else {
-      showToast(window.currentLang === "en" ? "Server unavailable. Reload to try again." : "Server indisponibil. Reîncarcă pagina pentru a încerca din nou.");
-    }
-    state.user = null;
-    loginScreen.classList.remove("hidden");
-    appScreen.classList.add("hidden");
+    await bootstrapFailure(error, bootstrapToken);
     return;
   }
 
+  const coreController = new AbortController();
+  const coreTimeout = setTimeout(() => coreController.abort(), 12000);
   const [
     courses,
     notes,
@@ -481,14 +565,21 @@ async function bootstrapApp() {
     shopCatalog,
     scheduleEntries
   ] = await Promise.all([
-    api("GET", "/courses"),
-    api("GET", "/notes"),
-    api("GET", "/tasks"),
-    api("GET", "/wallet"),
-    api("GET", "/shop/catalog"),
-    api("GET", "/schedule")
-  ]);
-  if (token !== bootstrapToken) return;
+    api("GET", "/courses", undefined, false, coreController.signal),
+    api("GET", "/notes", undefined, false, coreController.signal),
+    api("GET", "/tasks", undefined, false, coreController.signal),
+    api("GET", "/wallet", undefined, false, coreController.signal),
+    api("GET", "/shop/catalog", undefined, false, coreController.signal),
+    api("GET", "/schedule", undefined, false, coreController.signal)
+  ]).catch(async error => {
+    if (error?.name === "AbortError" && coreController.signal.aborted)
+      error = Object.assign(new Error("Connection timeout"), { offlineNetwork: true });
+    await bootstrapFailure(error, bootstrapToken, state.user?.id);
+    return [];
+  }).finally(() => { clearTimeout(coreTimeout); coreController.abort(); });
+  if (token !== bootstrapToken || !state.user || !Array.isArray(courses) ||
+      !Array.isArray(notes) || !Array.isArray(tasks) || !Array.isArray(scheduleEntries) ||
+      !wallet || !Array.isArray(shopCatalog)) return;
 
   state.courses = courses;
   state.notes = notes;
@@ -498,6 +589,9 @@ async function bootstrapApp() {
   state.spPackages = [];
   state.proPlans = [];
   state.scheduleEntries = scheduleEntries;
+  const confirmedOfflineInitial = window.OrbivyxOffline ? structuredClone({courses,notes,tasks,scheduleEntries}) : undefined;
+  if (window.OrbivyxOfflineEdit) await window.OrbivyxOfflineEdit.attach(bootstrapToken,state.user.id);
+  if(token !== bootstrapToken || !state.user) return;
 
   loginScreen.classList.add("hidden");
   appScreen.classList.remove("hidden");
@@ -536,6 +630,7 @@ async function bootstrapApp() {
   updateScheduleScanAvailability();
   renderAll();
   requestNotificationPermission();
+  void window.OrbivyxOffline?.authenticated(bootstrapToken, state.user, confirmedOfflineInitial);
 }
 document
   .getElementById("complete-onboarding-btn")
@@ -628,10 +723,12 @@ function getStudyPointsTransactionDescription(transaction) {
   }
 
   if (type === "sp_package") {
+    if(rawDescription.startsWith("OrbitPoints demo:")){const match=rawDescription.match(/\((\d+) bani RON\)$/);return marketText("Pachet simulat","Simulated package")+(match?" · "+formatMarketRon(Number(match[1]))+" ("+formatMarketRon(0)+" "+marketText("încasați","charged")+")":"");}
     return t("shop_history_sp_package", { n: amount });
   }
 
   if (type === "pro_purchase") {
+    if (rawDescription.startsWith("Semester Pass")) return window.currentLang === "en" ? "Semester Pass (simulation)" : "Semester Pass (simulare)";
     const names = {
       "Pro 1 zi": t("pro_day_name"),
       "Pro 7 zile": t("pro_week_name"),
@@ -762,6 +859,12 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 });
 
 function switchTab(name) {
+  // A notebook may have unsaved local changes. Keep the current tab if the user declines to leave.
+  if (name !== "math-studio" && window.OrbivyxMathStudio?.isEmbeddedOpen?.() &&
+      window.OrbivyxMathStudio.close() === false) {
+    closeMobileMenu();
+    return;
+  }
   if (name !== "grades") releaseGradesChart();
   closeMobileMenu();
   document.querySelectorAll(".tab").forEach((tEl) => tEl.classList.remove("active"));
@@ -774,6 +877,14 @@ function switchTab(name) {
   if (name === "tasks") renderTasks();
   if (name === "grades") renderGradesTab();
   if (name === "summary") renderSummaryTab();
+  if (name === "exam-center") {
+    window.OrbivyxExamCenter?.open?.();
+    document.querySelector(".content")?.scrollTo?.({ top: 0 });
+  }
+  if (name === "math-studio") {
+    window.OrbivyxMathStudio?.open?.({ embedded: true });
+    document.querySelector(".content")?.scrollTo?.({ top: 0 });
+  }
   if (name === "schedule") {
     activeScheduleView = "dynamic";
     dynamicScheduleDay = new Date().getDay();
@@ -812,7 +923,7 @@ function swipeToTab(direction) {
   const area = document.getElementById("swipe-area");
   if (!area) return;
   area.addEventListener("touchstart", (e) => {
-    if (!isMobileNav() || !state.user) { swipeTracking = false; return; }
+    if (!isMobileNav() || !state.user || ["math-studio","exam-center"].includes(currentTabName())) { swipeTracking = false; return; }
     if (e.target.closest(".carousel") || e.target.closest("textarea") || e.target.closest("select") || e.target.closest(".scrollable")) {
       swipeTracking = false;
       return;
@@ -835,13 +946,16 @@ function swipeToTab(direction) {
 /* ================= MODALS ================= */
 const overlay = document.getElementById("modal-overlay");
 function openModal(id) {
+  const appNode=document.getElementById("app");if(appNode)appNode.inert=id==="modal-shop";
   if (id !== "modal-shop") disconnectShopArtwork();
   overlay.classList.remove("hidden");
   document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
+  window.OrbivyxPolish?.opened?.(id);
 }
 function closeModal() {
   disconnectShopArtwork();
+  const appNode=document.getElementById("app");if(appNode)appNode.inert=false;
   overlay.classList.add("hidden");
 }
 document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", closeModal));
@@ -2088,90 +2202,35 @@ function updateWalletPill() {
   // În Shop afișăm numărul complet
   const shopBalanceEl = document.getElementById("shop-balance-value");
   if (shopBalanceEl && state.wallet) {
-    shopBalanceEl.textContent = state.wallet.balance;
+    shopBalanceEl.textContent = Number(state.wallet.balance).toLocaleString(window.currentLang==="en"?"en-GB":"ro-RO");
   }
 }
 document.getElementById("wallet-pill").addEventListener("click", () => openShop());
 
+let dailyBonusBusy=false;
 function checkDailyBonusAvailable() {
-  const card = document.getElementById("daily-bonus-card");
-  const shopButton = document.getElementById("shop-claim-daily-bonus-btn");
-
-  if (!state.wallet) {
-    if (card) card.classList.add("hidden");
-    if (shopButton) shopButton.classList.add("hidden");
-    return;
-  }
-
-  const alreadyClaimed = state.wallet.lastDailyBonusDate === todayISO();
-
-  if (alreadyClaimed) {
-    if (card) card.classList.add("hidden");
-    if (shopButton) shopButton.classList.add("hidden");
-  } else {
-    if (card) card.classList.remove("hidden");
-    if (shopButton) shopButton.classList.remove("hidden");
-  }
+  const card=document.getElementById("daily-bonus-card"),button=document.getElementById("shop-claim-daily-bonus-btn"),status=document.getElementById("market-daily-status");
+  const claimed=!!state.wallet&&state.wallet.lastDailyBonusDate===todayISO();
+  if(card)card.classList.toggle("hidden",!state.wallet||claimed);
+  if(button){button.classList.toggle("hidden",!state.wallet);button.disabled=!state.wallet||claimed||dailyBonusBusy;}
+  if(status)status.textContent=claimed?marketText("Revendicat","Claimed"):marketText("Revendică","Claim");
 }
-
-
-async function claimDailyBonusFromAnyPlace() {
-  try {
-    const result = await api("POST", "/wallet/daily-bonus", {});
-
-    state.wallet.balance = result.balance;
-    state.wallet.lastDailyBonusDate = todayISO();
-
-    updateWalletPill();
-    checkDailyBonusAvailable();
-
-    showToast(t("toast_daily_bonus_claimed", { n: result.gained }));
-    loadStudyPointsHistory(true);
-  } catch (err) {
-    if (err.data && err.data.balance !== undefined) {
-      state.wallet.balance = err.data.balance;
-    }
-
-    state.wallet.lastDailyBonusDate = todayISO();
-
-    updateWalletPill();
-    checkDailyBonusAvailable();
-
-    showToast(t("toast_daily_bonus_already"));
-  }
+function updateMarketEarn(){
+ const b=document.getElementById("shop-watch-ad-btn");
+ if(!b)return;
+ const enabled=state.wallet?.shopSimulationEnabled===true;
+ const cooldown=state.wallet?.lastAdWatchAt?Date.now()-Date.parse(state.wallet.lastAdWatchAt)<30*60000:false;
+ b.disabled=!enabled||cooldown;
+ const label=b.querySelector(".market-earn-cta");if(label) label.textContent=!enabled?marketText("Demo oprit","Demo off"):cooldown?marketText("Mai târziu","Later"):"›";
 }
-
-
-document
-  .getElementById("claim-daily-bonus-btn")
-  .addEventListener("click", claimDailyBonusFromAnyPlace);
-
-
-const shopDailyBonusButton = document.getElementById(
-  "shop-claim-daily-bonus-btn"
-);
-
-if (shopDailyBonusButton) {
-  shopDailyBonusButton.addEventListener(
-    "click",
-    claimDailyBonusFromAnyPlace
-  );
+async function claimDailyBonusFromAnyPlace(){
+ if(dailyBonusBusy||!state.user||!state.wallet)return;const owner=token;dailyBonusBusy=true;checkDailyBonusAvailable();
+ try{const r=await api("POST","/wallet/daily-bonus",{});if(owner!==token||!state.wallet)return;state.wallet.balance=r.balance;state.wallet.lastDailyBonusDate=todayISO();updateWalletPill();showToast(t("toast_daily_bonus_claimed",{n:r.gained}));loadStudyPointsHistory(true);}
+ catch(e){if(owner!==token||!state.wallet)return;if(e.status===409||e.data?.balance!==undefined){if(e.data?.balance!==undefined)state.wallet.balance=e.data.balance;state.wallet.lastDailyBonusDate=todayISO();showToast(t("toast_daily_bonus_already"));}else showToast(e.message);updateWalletPill();}
+ finally{dailyBonusBusy=false;if(owner===token)checkDailyBonusAvailable();}
 }
-
-document.getElementById("claim-daily-bonus-btn").addEventListener("click", async () => {
-  try {
-    const result = await api("POST", "/wallet/daily-bonus", {});
-    state.wallet.balance = result.balance;
-    state.wallet.lastDailyBonusDate = todayISO();
-    updateWalletPill();
-    checkDailyBonusAvailable();
-    showToast(t("toast_daily_bonus_claimed", { n: result.gained }));
-  } catch (err) {
-    if (err.data && err.data.balance !== undefined) state.wallet.balance = err.data.balance;
-    showToast(t("toast_daily_bonus_already"));
-  }
-});
-
+document.getElementById("claim-daily-bonus-btn").addEventListener("click",claimDailyBonusFromAnyPlace);
+document.getElementById("shop-claim-daily-bonus-btn").addEventListener("click",claimDailyBonusFromAnyPlace);
 /* ================= SHOP ================= */
 /* ================= THEME PREVIEW ================= */
 /* ================= PREVIEW COUNTDOWN ================= */
@@ -2215,12 +2274,12 @@ function updatePreviewCountdown() {
 
   if (timer) {
     timer.textContent =
-      `00:${String(remainingSeconds).padStart(2, "0")}`;
+      `${String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:${String(remainingSeconds%60).padStart(2, "0")}`;
   }
 
   if (progress) {
     progress.style.width =
-      `${remainingMs / (PREVIEW_DURATION * 1000) * 100}%`;
+      `${Math.min(100,remainingMs / (themePreviewDuration() * 1000) * 100)}%`;
   }
 
   if (bar) {
@@ -2250,7 +2309,7 @@ function startPreviewTimer() {
   stopPreviewTimer();
 
   previewDeadline =
-    Date.now() + PREVIEW_DURATION * 1000;
+    Date.now() + themePreviewDuration() * 1000;
 
   previewTimer = setInterval(
     updatePreviewCountdown,
@@ -2292,11 +2351,13 @@ function renderThemePreviewBar() {
 
   name.textContent = getShopItemDisplayName(item);
 
-  buy.textContent = t("shop_preview_buy", {
-    n: price
-  });
-
-  buy.classList.toggle("hidden", owned);
+  if(item.passIncluded){
+    const en=window.currentLang==="en",pass=passCosmeticsActive();
+    buy.textContent=pass?(en?"Apply · 0 OP":"Aplică · 0 OP"):(en?"View Pass":"Vezi Pass");
+    buy.classList.remove("hidden");
+  }else{
+    buy.textContent=t("shop_preview_buy",{n:price});buy.classList.toggle("hidden",owned);
+  }
 
   buy.disabled = previewPurchaseBusy;
   close.disabled = previewPurchaseBusy;
@@ -2374,6 +2435,12 @@ function buyPreviewTheme() {
     return;
   }
 
+  const item=state.shopCatalog.find(i=>i.id===previewThemeId);
+  if(item?.passIncluded){
+    if(passCosmeticsActive())equipShopItem(item.id);
+    else{endThemePreview(true);switchTab("math-studio");window.OrbivyxMathStudio?.openPass?.();}
+    return;
+  }
   openPurchaseDialog(previewThemeId);
 }
 
@@ -2463,18 +2530,23 @@ function loadShopOffers() {
 
 document.getElementById("shop-offers-retry").addEventListener("click", () => loadShopOffers());
 
-function openShop() {
+function openShop(target) {
   if (!state.user || !state.wallet) return;
   updateWalletPill();
-  const selected = document.querySelector(".shop-tab-btn.active")?.dataset.shopTab || "items";
+  const selected = ["items","collection","packages"].includes(target)?target:document.querySelector(".shop-tab-btn.active")?.dataset.shopTab || "items";
   openModal("modal-shop");
+  checkDailyBonusAvailable();
+  updateMarketEarn();
   switchShopTab(selected);
+  document.querySelector("#modal-shop .market-close")?.focus?.({preventScroll:true});
 }
 
 function switchShopTab(target) {
   const tabs = ["items", "collection", "packages"];
 
   if (!tabs.includes(target)) return;
+  const previous=document.querySelector(".shop-tab-btn.active")?.dataset.shopTab;
+  if(previous!==target)document.getElementById("shop-scroll")?.scrollTo?.({top:0});
 
   document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
     const active = btn.dataset.shopTab === target;
@@ -2492,6 +2564,7 @@ function switchShopTab(target) {
   if (target === "items") renderShopItems();
   else if (target === "collection") renderMyCollection();
   else if (target === "packages") {
+    checkDailyBonusAvailable();updateMarketEarn();
     loadShopOffers();
     loadStudyPointsHistory();
   }
@@ -2964,6 +3037,44 @@ function observeShopArtwork() {
 
   });
 }
+function passCosmeticsActive(){return !!window.OrbivyxCourseCustomization?.active?.(state.wallet);}
+const MARKET_RARITIES=["mythic","legendary","epic","rare","common"];
+let marketFilter="all",marketSearch="";
+const marketText=(ro,en)=>window.currentLang==="en"?en:ro;
+function openPassFromMarket(){closeModal();switchTab("math-studio");window.OrbivyxMathStudio?.openPass?.();}
+function marketArtwork(item){
+ if(item.passIncluded){
+  const files={"theme-pass-aurora":"aurora","theme-pass-solstice":"solstice","theme-pass-lucid":"lucid","theme-pass-aqua":"aqua"},name=files[item.id];
+  if(name)return `<div class="shop-art market-mythic-art" data-rarity="mythic" data-item="${escapeHtml(item.id)}" aria-hidden="true"><img src="icons/mythic-${name}.svg?v=market-35.2.1" alt="" loading="lazy"><span class="market-ruby-badge">♦ MYTHIC</span></div>`;
+ }
+ return getShopArtwork(item);
+}
+function marketCard(item){
+ const pass=passCosmeticsActive(),owned=(state.wallet.ownedItems||[]).includes(item.id),included=!!item.passIncluded;
+ const equipped=(item.type==="theme"&&state.wallet.activeTheme===item.id)||(item.type==="frame"&&state.wallet.activeFrame===item.id);
+ const id=escapeHtml(item.id),rarity=MARKET_RARITIES.includes(item.rarity)?item.rarity:"common";
+ const active=equipped&&(!included||pass),canEquip=included?pass:owned;
+ const cost=included?marketText("Inclus în Pass / Pro","Included with Pass / Pro"):owned?marketText("Deținut","Owned"):Number(item.price).toLocaleString(window.currentLang==="en"?"en-GB":"ro-RO")+" OP";
+ let action;
+ if(active&&item.type!=="frame")action=`<button type="button" class="btn shop-item-btn equipped" disabled>${t("shop_equipped_btn")}</button>`;
+ else if(canEquip)action=`<button type="button" class="btn btn-primary shop-item-btn" data-equip="${id}">${active?t("shop_unequip_btn"):t("shop_equip_btn")}</button>`;
+ else if(included)action=`<button type="button" class="btn btn-primary shop-item-btn" data-pass-open>${marketText("Vezi Pass","View Pass")}</button>`;
+ else action=`<button type="button" class="btn btn-secondary shop-item-btn" data-buy="${id}">${t("shop_buy_btn")}</button>`;
+ const preview=item.type==="theme"?`<button type="button" class="btn btn-secondary shop-preview-btn" data-preview="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>${included?marketText("Încearcă · 60s","Preview · 60s"):t("shop_preview_btn")}</button>`:"";
+ return `<article class="shop-item-card shop-collection-card market-item-card" data-rarity="${rarity}">${marketArtwork(item)}<div class="shop-collection-info market-card-copy"><div class="shop-item-name">${escapeHtml(getShopItemDisplayName(item))}</div><div class="market-card-cost ${included?"market-included":""}">${escapeHtml(cost)}</div>${included?`<small class="market-card-edition">${escapeHtml((window.currentLang==="en"?item.edition?.en:item.edition?.ro)||"MYTHIC")}</small>`:""}</div><div class="shop-collection-actions">${preview}${action}</div></article>`;
+}
+function marketRaritySection(rarity,items){
+ if(!items.length)return "";
+ const title=rarity.toUpperCase();
+ return `<section class="shop-rarity-section market-rarity-section" data-rarity="${rarity}"><div class="shop-rarity-header market-rarity-header"><span class="shop-rarity-dot" aria-hidden="true"></span><h4 class="shop-rarity-title">${title}</h4><span class="shop-rarity-line"></span><span class="shop-rarity-count">${items.length}</span></div>${rarity==="mythic"?`<p class="market-rarity-caption">${marketText("Universuri animate · incluse cât timp Pass sau Pro este activ.","Animated worlds · included while Pass or Pro is active.")}</p>`:""}<div class="shop-rarity-grid market-rarity-grid" aria-label="${title}">${items.map(marketCard).join("")}</div></section>`;
+}
+function renderPassThemes(){return marketRaritySection("mythic",state.shopCatalog.filter(i=>i.type==="theme"&&i.passIncluded));}
+function bindPassThemes(container){
+ container.querySelectorAll("[data-pass-open]").forEach(b=>b.onclick=openPassFromMarket);
+ container.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>startThemePreview(b.dataset.preview));
+ container.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>equipShopItem(b.dataset.equip));
+ container.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>purchaseShopItem(b.dataset.buy));
+}
 function renderMyCollection() {
   const progress = document.getElementById(
     "shop-collection-progress"
@@ -2996,7 +3107,7 @@ function renderMyCollection() {
   );
 
   const allThemes = state.shopCatalog.filter(
-    item => item.type === "theme"
+    item => item.type === "theme" && !item.passIncluded
   );
 
   const ownedThemes = allThemes.filter(
@@ -3140,6 +3251,7 @@ function renderMyCollection() {
   );
 
   themesGrid.innerHTML = `
+    ${renderPassThemes()}
     <div class="collection-section-heading">
 
       <h4>${t("shop_collection_themes")}</h4>
@@ -3227,6 +3339,7 @@ function renderMyCollection() {
 
   });
 
+bindPassThemes(themesGrid);
 themesGrid.querySelector("[data-collection-explore]")
   ?.addEventListener("click", () => {
     switchShopTab("items");
@@ -3235,213 +3348,32 @@ themesGrid.querySelector("[data-collection-explore]")
 observeShopArtwork();
 }
 function renderShopItems() {
-  if (shopPanelVisible("collection")) {
-    renderMyCollection();
-    return;
-  }
+  if (shopPanelVisible("collection")) {renderMyCollection();return;}
   if (!shopPanelVisible("items")) return;
-  const grid = document.getElementById("shop-items-grid");
-
-  if (!grid || !state.wallet) return;
-
-  const rarityOrder = [
-    "legendary",
-    "epic",
-    "rare",
-    "common"
-  ];
-
-  const ownedItems = state.wallet.ownedItems || [];
-
-  function renderItem(item) {
-    const owned = ownedItems.includes(item.id);
-
-    const isActiveTheme =
-      item.type === "theme" &&
-      state.wallet.activeTheme === item.id;
-
-    const isActiveFrame =
-      item.type === "frame" &&
-      state.wallet.activeFrame === item.id;
-
-    const isEquipped = isActiveTheme || isActiveFrame;
-
-    const id = escapeHtml(item.id);
-    const rarity = escapeHtml(item.rarity || "common");
-
-    const price = Number(item.price).toLocaleString(
-      window.currentLang === "en" ? "en-GB" : "ro-RO"
-    );
-
-    let btnHtml;
-
-    if (!owned) {
-
-      btnHtml = `
-        <button
-          class="btn btn-secondary shop-item-btn"
-          data-buy="${id}">
-          ${t("shop_buy_btn")}
-        </button>
-      `;
-
-    } else if (isEquipped) {
-
-      btnHtml = item.type === "frame"
-        ? `
-          <button
-            class="btn shop-item-btn equipped"
-            data-equip="${id}">
-            ${t("shop_unequip_btn")}
-          </button>
-        `
-        : `
-          <button
-            class="btn shop-item-btn equipped"
-            disabled>
-            ${t("shop_equipped_btn")}
-          </button>
-        `;
-
-    } else {
-
-      btnHtml = `
-        <button
-          class="btn btn-secondary shop-item-btn"
-          data-equip="${id}">
-          ${t("shop_equip_btn")}
-        </button>
-      `;
-
-    }
-
-    return `
-      <article
-        class="shop-item-card shop-collection-card"
-        data-rarity="${rarity}">
-
-        ${getShopArtwork(item)}
-
-        <div class="shop-collection-info">
-
-          <div class="shop-collection-rarity">
-            ${rarity}
-          </div>
-
-          <div class="shop-item-name">
-            ${escapeHtml(getShopItemDisplayName(item))}
-          </div>
-
-          ${
-            owned
-              ? `
-                <div class="shop-owned-label">
-                  ${t("shop_owned_btn")}
-                </div>
-              `
-              : `
-                <div class="shop-item-price">
-                  ${price} OP
-                </div>
-              `
-          }
-
-        </div>
-
-      <div class="shop-collection-actions">
-
-  ${
-    item.type === "theme"
-      ? `
-        <button
-          type="button"
-          class="btn btn-secondary shop-preview-btn"
-          data-preview="${id}">
-
-          <svg viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true">
-
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
-            <circle cx="12" cy="12" r="3"/>
-
-          </svg>
-
-          ${t("shop_preview_btn")}
-
-        </button>
-      `
-      : ""
-  }
-
-  ${btnHtml}
-
-</div>
-
-</article>
-    `;
-  }
-
-  grid.innerHTML = rarityOrder.map((rarity) => {
-
-    const items = state.shopCatalog
-      .filter(item => (item.rarity || "common") === rarity)
-      .sort((a, b) => a.price - b.price);
-
-    if (!items.length) return "";
-
-    return `
-      <section
-        class="shop-rarity-section"
-        data-rarity="${rarity}">
-
-        <div class="shop-rarity-header">
-
-          <span class="shop-rarity-dot"></span>
-
-          <span class="shop-rarity-title">
-            ${rarity}
-          </span>
-
-          <span class="shop-rarity-line"></span>
-
-          <span class="shop-rarity-count">
-            ${items.length}
-          </span>
-
-        </div>
-
-        <div class="shop-rarity-grid">
-          ${items.map(renderItem).join("")}
-        </div>
-
-      </section>
-    `;
-  }).join("");
-
-  grid.querySelectorAll("[data-buy]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      purchaseShopItem(btn.dataset.buy);
-    });
-  });
-
-  grid.querySelectorAll("[data-equip]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      equipShopItem(btn.dataset.equip);
-    });
-  });
-grid.querySelectorAll("[data-preview]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    startThemePreview(btn.dataset.preview);
-  });
-});
-
-observeShopArtwork();
+  const grid=document.getElementById("shop-items-grid");if(!grid||!state.wallet)return;
+  const query=marketSearch.trim().toLocaleLowerCase();
+  const items=state.shopCatalog.filter(i=>(marketFilter==="all"||i.type===marketFilter)&&(!query||[i.name,getShopItemDisplayName(i),i.rarity,i.edition?.ro,i.edition?.en].some(x=>String(x||"").toLocaleLowerCase().includes(query))));
+  grid.innerHTML=MARKET_RARITIES.map(r=>marketRaritySection(r,items.filter(i=>(i.rarity||"common")===r).sort((a,b)=>a.price-b.price))).join("")||`<div class="empty-state">${marketText("Nicio potrivire.","No matches.")}</div>`;
+  bindPassThemes(grid);observeShopArtwork();
 }
+document.getElementById("market-search")?.addEventListener("input",e=>{marketSearch=e.target.value;renderShopItems();});
+document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{
+ marketFilter=b.dataset.marketFilter;
+ document.querySelectorAll("[data-market-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+ renderShopItems();
+}));
+document.getElementById("market-pass-banner")?.addEventListener("click",openPassFromMarket);
+document.getElementById("market-pass-wallet")?.addEventListener("click",openPassFromMarket);
+document.getElementById("market-wallet-button")?.addEventListener("click",()=>switchShopTab("packages"));
+document.getElementById("modal-shop")?.addEventListener("keydown",event=>{
+ if(document.querySelector("dialog[open]"))return;
+ if(event.key==="Escape"){event.preventDefault();closeModal();document.getElementById("wallet-pill")?.focus?.({preventScroll:true});return;}
+ if(event.key!=="Tab")return;
+ const items=[...event.currentTarget.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href]")].filter(x=>x.getClientRects().length);
+ if(!items.length)return;const first=items[0],last=items.at(-1),active=document.activeElement;
+ if(event.shiftKey&&active===first){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&active===last){event.preventDefault();first.focus();}
+});
 /* ============================================================
    SHOP — COSMETIC DESCRIPTIONS
    ============================================================ */
@@ -3613,7 +3545,7 @@ function openPurchaseDialog(itemId) {
     i => i.id === itemId
   );
 
-  if (!item) return;
+  if (!item||item.passIncluded) return;
 
   if ((state.wallet.ownedItems || []).includes(item.id)) {
     showToast(t("shop_purchase_already_owned"));
@@ -4008,7 +3940,7 @@ async function confirmShopPurchase() {
     i => i.id === purchaseDialogItemId
   );
 
-  if (!item) return;
+  if (!item||item.passIncluded) return;
 
   const dialog = getPurchaseDialog();
 
@@ -4123,8 +4055,10 @@ async function confirmShopPurchase() {
 }
 
 async function equipShopItem(itemId) {
+  const owner=token,ownerId=state.user?.id;if(!ownerId||!state.wallet)return;
   try {
     const result = await api("POST", "/shop/equip", { itemId });
+    if(owner!==token||state.user?.id!==ownerId||!state.wallet)return;
     state.wallet.activeTheme = result.activeTheme;
 state.wallet.activeFrame = result.activeFrame;
 
@@ -4148,49 +4082,22 @@ renderThemePreviewBar();
   }
 }
 
+function formatMarketRon(bani){return (bani/100).toLocaleString(window.currentLang==="en"?"en-GB":"ro-RO",{minimumFractionDigits:2,maximumFractionDigits:2})+(window.currentLang==="en"?" RON":" lei");}
 function renderShopPackages() {
-  const grid = document.getElementById("shop-packages-grid");
-
-  grid.innerHTML = state.spPackages
-    .map(
-      (pkg) => `
-        <div class="shop-package-card">
-          <div class="shop-package-sp shop-package-sp-value">
-            <span class="shop-package-orbit shop-sp-orbit" aria-hidden="true">
-              <span class="shop-sp-orbit-core"></span>
-              <span class="shop-sp-orbit-ring"></span>
-            </span>
-
-            <span>${pkg.sp}</span>
-          </div>
-
-          <div class="shop-package-price">${pkg.label}</div>
-
-          <button
-            class="btn btn-secondary shop-item-btn"
-            data-redeem="${pkg.id}"
-          >
-            ${t("shop_buy_btn")}
-          </button>
-        </div>
-      `
-    )
-    .join("");
-
-  grid.querySelectorAll("[data-redeem]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const result = await api("POST", "/wallet/redeem-package", {
-        packageId: btn.dataset.redeem
-      });
-
-      state.wallet.balance = result.balance;
-      updateWalletPill();
-      loadStudyPointsHistory(true);
-      showToast(t("toast_ad_watched", { n: result.gained }));
-    });
-  });
+  const grid=document.getElementById("shop-packages-grid");if(!grid)return;
+  const packages=state.spPackages||[],base=packages[0];
+  grid.innerHTML=packages.map(pkg=>{
+    if(!Number.isSafeInteger(pkg.sp)||!Number.isSafeInteger(pkg.priceBani)||pkg.priceBani<=0)return "";
+    const extra=base?.priceBani?Math.round((pkg.sp/pkg.priceBani/(base.sp/base.priceBani)-1)*100):0;
+    const label=({starter:marketText("Start","Starter"),popular:marketText("Recomandat","Recommended"),boost:"Boost",value:marketText("Cel mai bun raport","Best value")})[pkg.tier]||"Orbit Points";
+    const canBuy=pkg.simulationEnabled===true;
+    return `<article class="market-pack-card ${pkg.tier==="value"?"market-pack-value":""}" data-tier="${escapeHtml(pkg.tier)}"><div class="market-pack-label">${escapeHtml(label)}</div><div class="market-pack-visual" aria-hidden="true"><span>◉</span><i></i><b></b></div><div class="market-pack-count"><strong>${pkg.sp.toLocaleString(window.currentLang==="en"?"en-GB":"ro-RO")}</strong><small>OP</small></div><div class="market-pack-price">${formatMarketRon(pkg.priceBani)}</div><small class="market-pack-rate">${extra>0?marketText("+"+extra+"% OP/leu vs. Start","+"+extra+"% OP/RON vs. Starter"):marketText("Pachet de bază","Base pack")}</small><button type="button" class="btn btn-primary" data-redeem="${escapeHtml(pkg.id)}" ${canBuy?"":"disabled"}>${canBuy?marketText("Simulează","Simulate"):marketText("Indisponibil","Unavailable")}</button></article>`;
+  }).join("")||`<div class="empty-state">${marketText("Pachete indisponibile.","No packages available.")}</div>`;
+  grid.querySelectorAll("[data-redeem]").forEach(btn=>btn.onclick=()=>window.OrbivyxMarketPurchase?.open?.(btn.dataset.redeem));
+  updateMarketEarn();
 }
 function renderProPlans() {
+  if(state.user?.id&&!marketProPending)marketProPending=readMarketPro(state.user.id);
   const grid = document.getElementById("shop-pro-plans-grid");
 
   if (!grid) return;
@@ -4218,9 +4125,10 @@ function renderProPlans() {
 
           <button
             class="btn btn-primary shop-item-btn"
-            data-activate-pro="${plan.id}"
+            data-activate-pro="${escapeHtml(plan.id)}"
+            ${marketProBusy?"disabled":""}
           >
-           ${t("shop_activate_pro_btn")}
+           ${marketProPending?.userId===state.user?.id&&marketProPending?.planId===plan.id?marketText("Reîncearcă","Retry"):t("shop_activate_pro_btn")}
           </button>
         </div>
       `;
@@ -4233,74 +4141,52 @@ function renderProPlans() {
     });
   });
 }
+let marketProBusy=false,marketProPending=null;
+function marketRequestId(){return typeof crypto.randomUUID==="function"?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");}
+function readMarketPro(userId){try{const p=JSON.parse(sessionStorage.getItem("orbivyx.pro.pending.v1:"+encodeURIComponent(userId)));return p?.userId===userId&&typeof p.planId==="string"&&/^[A-Za-z0-9-]{16,80}$/.test(p.requestId)?p:null;}catch{return null;}}
+function writeMarketPro(userId,p){try{const k="orbivyx.pro.pending.v1:"+encodeURIComponent(userId);if(p)sessionStorage.setItem(k,JSON.stringify(p));else sessionStorage.removeItem(k);}catch{}}
 async function activateProPlan(planId) {
+  const plan=state.proPlans.find(p=>p.id===planId),owner=token,userId=state.user?.id;
+  if(!plan||!userId||marketProBusy)return;
+  if(marketProPending&&marketProPending.userId!==userId)marketProPending=null;
+  marketProPending=marketProPending||readMarketPro(userId);
+  if(marketProPending&&marketProPending.planId!==planId){showToast(marketText("Verifică mai întâi activarea Pro anterioară.","Resolve the previous Pro activation first."));return;}
+  if(!marketProPending&&!confirm(marketText("Activezi "+getProPlanDisplayName(plan)+" pentru "+plan.price+" OP?","Activate "+getProPlanDisplayName(plan)+" for "+plan.price+" OP?")))return;
+  marketProPending=marketProPending||{planId,requestId:marketRequestId(),userId};writeMarketPro(userId,marketProPending);
+  marketProBusy=true;renderProPlans();
   try {
-    const result = await api(
-      "POST",
-      "/wallet/activate-pro",
-      { planId }
-    );
-
-    state.wallet.balance = result.balance;
-    state.wallet.isPro = result.isPro;
-    state.wallet.proExpiresAt = result.proExpiresAt;
-
-    updateWalletPill();
-    renderProPlans();
-    loadStudyPointsHistory(true);
-
-    showToast(
-      `Pro activ până la ${new Date(result.proExpiresAt).toLocaleDateString()}`
-    );
-  } catch (err) {
-    if (err.data && err.data.needed !== undefined) {
-      showToast(
-        `Nu ai suficiente OrbitPoints. Îți mai trebuie ${err.data.needed} OP.`
-      );
-    } else {
-      showToast(err.message || "Activarea Pro a eșuat.");
-    }
-  }
+    const result = await api("POST","/wallet/activate-pro",{planId,requestId:marketProPending.requestId});
+    if(owner!==token||state.user?.id!==userId||!state.wallet)return;
+    state.wallet.balance=result.balance;state.wallet.isPro=result.isPro;state.wallet.proExpiresAt=result.proExpiresAt;
+    marketProPending=null;writeMarketPro(userId,null);applyColorTheme(state.wallet.activeTheme);window.OrbivyxPolish?.refresh?.();
+    updateWalletPill();renderProPlans();loadStudyPointsHistory(true);
+    showToast(result.isPro?marketText("Pro activ până la ","Pro active until ")+new Date(result.proExpiresAt).toLocaleDateString():marketText("Activarea anterioară a fost confirmată.","Previous activation was confirmed."));
+  }catch(err){
+    if(owner!==token)return;
+    if([400,401,402,403,409].includes(err.status)){marketProPending=null;writeMarketPro(userId,null);}
+    showToast(err.data?.needed!==undefined?marketText("Îți mai trebuie "+err.data.needed+" OP.","You need "+err.data.needed+" more OP."):marketProPending?marketText("Activare neconfirmată. Reîncearcă același plan.","Activation unconfirmed. Retry the same plan."):err.message);
+  }finally{marketProBusy=false;if(owner===token)renderProPlans();}
 }
 
 /* ================= AD WATCH SIMULATION ================= */
-document.getElementById("shop-watch-ad-btn").addEventListener("click", () => {
-  openModal("modal-ad-watch");
-  startAdSimulation();
+let marketAdTimer=null,marketAdBusy=false;
+document.getElementById("shop-watch-ad-btn").addEventListener("click",()=>{
+ if(state.wallet?.shopSimulationEnabled!==true||marketAdBusy)return;
+ openModal("modal-ad-watch");startAdSimulation();
 });
-
-function startAdSimulation() {
-  const fill = document.getElementById("ad-progress-fill");
-  const countdown = document.getElementById("ad-countdown");
-  let secondsLeft = 5;
-  fill.style.width = "0%";
-  countdown.textContent = secondsLeft;
-
-  const interval = setInterval(async () => {
-    secondsLeft -= 1;
-    const pct = ((5 - secondsLeft) / 5) * 100;
-    fill.style.width = `${pct}%`;
-    countdown.textContent = secondsLeft > 0 ? secondsLeft : "✓";
-    if (secondsLeft <= 0) {
-      clearInterval(interval);
-      try {
-        const result = await api("POST", "/wallet/watch-ad", {});
-        state.wallet.balance = result.balance;
-        state.wallet.lastAdWatchAt = new Date().toISOString();
-        updateWalletPill();
-        renderShopItems();
-        closeModal();
-        showToast(t("toast_ad_watched", { n: result.gained }));
-      } catch (err) {
-        closeModal();
-        if (err.data && err.data.remainingMin !== undefined) {
-          showToast(t("toast_ad_cooldown", { n: err.data.remainingMin }));
-        } else {
-          showToast(err.message);
-        }
-      }
-    }
-  }, 1000);
+function startAdSimulation(){
+ if(marketAdTimer)clearInterval(marketAdTimer);
+ const owner=token,fill=document.getElementById("ad-progress-fill"),countdown=document.getElementById("ad-countdown");
+ let left=5;fill.style.width="0%";countdown.textContent=left;
+ const visible=()=>owner===token&&state.user&&!document.getElementById("modal-overlay").classList.contains("hidden")&&!document.getElementById("modal-ad-watch").classList.contains("hidden");
+ marketAdTimer=setInterval(async()=>{
+  if(!visible()){clearInterval(marketAdTimer);marketAdTimer=null;return;}
+  left--;fill.style.width=((5-left)/5*100)+"%";countdown.textContent=left>0?left:"✓";
+  if(left>0)return;clearInterval(marketAdTimer);marketAdTimer=null;marketAdBusy=true;
+  try{const r=await api("POST","/wallet/watch-ad",{});if(owner!==token||!state.wallet)return;state.wallet.balance=r.balance;state.wallet.lastAdWatchAt=new Date().toISOString();updateWalletPill();if(visible())openShop("packages");showToast(t("toast_ad_watched",{n:r.gained}));}
+  catch(e){if(owner!==token)return;if(visible())openShop("packages");showToast(e.data?.remainingMin!==undefined?t("toast_ad_cooldown",{n:e.data.remainingMin}):e.message);}
+  finally{marketAdBusy=false;}
+ },1000);
 }
 function updateScheduleScanAvailability() {
   const headerScanButton = document.getElementById("scan-schedule-btn");
@@ -4839,7 +4725,7 @@ document.getElementById("delete-schedule-entry-btn").addEventListener("click", a
 function courseOptionsHTML(selectedId) {
   return (
     `<option value="">— </option>` +
-    state.courses.map((c) => `<option value="${c.id}" ${c.id === selectedId ? "selected" : ""}>${c.name}</option>`).join("")
+    state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === selectedId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("")
   );
 }
 
@@ -4849,25 +4735,30 @@ document.getElementById("new-course-btn").addEventListener("click", () => {
   document.getElementById("course-color").value = "#5b5bf0";
   populatePeriodOptions();
   document.getElementById("course-period").value = "";
+  window.OrbivyxPolish?.resetCourse?.();
   openModal("modal-course");
 });
 
-document.getElementById("save-course-btn").addEventListener("click", async () => {
+document.getElementById("save-course-btn").addEventListener("click", async (event) => {
+  const btn=event.currentTarget,ownerToken=token,ownerId=state.user?.id;if(btn.disabled||!ownerId)return;
   const name = document.getElementById("course-name").value.trim();
   if (!name) return showToast(t("toast_enter_course_name"));
+  btn.disabled=true;
   try {
     const course = await api("POST", "/courses", {
       name,
       professor: document.getElementById("course-professor").value.trim(),
       color: document.getElementById("course-color").value,
-      period: document.getElementById("course-period").value || null
+      period: document.getElementById("course-period").value || null,
+      ...(window.OrbivyxPolish?.selectedIcon?.() && window.OrbivyxPolish.selectedIcon()!=="book"?{iconKey:window.OrbivyxPolish.selectedIcon()}:{})
     });
+    if(token!==ownerToken||state.user?.id!==ownerId)return;
     state.courses.unshift(course);
     closeModal();
     renderCourses();
     renderHome();
     showToast(t("toast_course_created"));
-  } catch (err) { showToast(err.message); }
+  } catch (err) { if(token===ownerToken)showToast(err.message); } finally { btn.disabled=false; }
 });
 
 let activeCourseDetailId = null;
@@ -5025,14 +4916,10 @@ async function renderCourses() {
       const noteCount = noteCounts.get(c.id) || 0;
       const taskCount = taskCounts.get(c.id) || 0;
       return `
-      <div class="card course-card" data-id="${c.id}" style="cursor:pointer">
-        <h3 style="display:flex;align-items:center;gap:8px;">
-          <span style="width:10px;height:10px;border-radius:50%;background:${c.color};display:inline-block;"></span>
-          ${c.name}
-        </h3>
-        <p class="muted">${c.professor || t("no_professor")}${c.period ? " · " + c.period : ""}</p>
-        <p class="muted">${noteCount} ${t("notes_count")} · ${taskCount} ${t("active_tasks_count")}</p>
-      </div>`;
+      <button type="button" class="card course-card ov-course-card" data-id="${escapeHtml(c.id)}">
+        <span class="ov-course-card-top">${window.OrbivyxPolish?.mark?.(c) || ""}<span class="ov-course-card-info"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.professor || t("no_professor"))}${c.period ? " · " + escapeHtml(c.period) : ""}</small></span><span class="ov-card-arrow" aria-hidden="true">›</span></span>
+        <span class="ov-course-meta"><span>${noteCount} ${t("notes_count")}</span><span>${taskCount} ${t("active_tasks_count")}</span></span>
+      </button>`;
     })
     .join("");
 
@@ -5047,6 +4934,7 @@ async function openCourseDetail(id) {
   activeCourseDetailId = id;
   document.getElementById("course-detail-name").textContent = c.name;
   document.getElementById("course-detail-professor").textContent = c.professor || t("no_professor");
+  window.OrbivyxPolish?.detail?.(c);
   populatePeriodOptions();
   document.getElementById("course-detail-period").value = c.period || "";
   renderFlashcardDecks(c);
@@ -5059,7 +4947,7 @@ document.getElementById("course-detail-period").addEventListener("change", async
   if (!activeCourseDetailId) return;
   const updated = await api("PATCH", `/courses/${activeCourseDetailId}`, { period: e.target.value || null });
   const idx = state.courses.findIndex((c) => c.id === activeCourseDetailId);
-  if (idx !== -1) state.courses[idx] = updated;
+  if (idx !== -1) updateCourseInState(updated);
   renderCourses();
   renderHome();
 });
@@ -5310,11 +5198,33 @@ document.getElementById("delete-course-btn").addEventListener("click", async () 
 
 /* ================= NOTES (notebook) ================= */
 let activeNoteId = null;
+const offlineNoteDrafts = new Map();
 
-document.getElementById("new-note-btn").addEventListener("click", async () => {
-  const note = await api("POST", "/notes");
-  state.notes.unshift(note);
-  renderNotes(note.id);
+ // Single explicit Math Studio action. The existing offline queue persists
+ // the full note atomically; online-only devices use one authenticated POST.
+ window.OrbivyxMathSaveNote = async function(data, expectedToken, expectedUser) {
+   if (token !== expectedToken || state.user?.id !== expectedUser) throw Error("Session changed");
+   if (typeof data?.title !== "string" || data.title.length > 512 || typeof data?.content !== "string" || data.content.length > 128000)
+     throw Error("Invalid note");
+   const edit = window.OrbivyxOfflineEdit, queued = !!edit?.canQueue();
+   const note = queued ? await edit.create("note", data, expectedToken) : await api("POST", "/notes", data);
+   if (token !== expectedToken || state.user?.id !== expectedUser || !note) throw Error("Session changed");
+   if (!queued && !state.notes.some(n => n.id === note.id)) state.notes.unshift(note);
+   return { id: note.id, queued };
+ };
+
+document.getElementById("new-note-btn").addEventListener("click", async (e) => {
+  const btn=e.currentTarget,ownerToken=token,edit=window.OrbivyxOfflineEdit;
+  if(btn.disabled)return;
+  btn.disabled=true;
+  try {
+    const local=edit?.canQueue();
+    const note=local?await edit.create("note",{},ownerToken):await api("POST","/notes");
+    if(token!==ownerToken||!note)return;
+    if(!local)state.notes.unshift(note);
+    renderNotes(note.id);
+  } catch(error){if(token===ownerToken)showToast(error.message);}
+  finally{btn.disabled=false;}
 });
 
 function renderNotes(selectId) {
@@ -5338,9 +5248,14 @@ function renderNotes(selectId) {
 
   const active = state.notes.find((n) => n.id === activeNoteId);
   if (active) {
-    document.getElementById("note-title").value = active.title;
-    document.getElementById("note-content").value = active.content;
-    courseSelect.value = active.course_id || "";
+    const draft = offlineNoteDrafts.get(active.id);
+    document.getElementById("note-title").value = draft?.title ?? active.title;
+    document.getElementById("note-content").value = draft?.content ?? active.content;
+    courseSelect.value = draft?.course_id ?? active.course_id ?? "";
+    document.getElementById("save-indicator").textContent = draft
+      ? (window.currentLang === "en" ? "Saving locally…" : "Se salvează local…")
+      : window.OrbivyxOfflineEdit?.pendingFor("note",active.id)
+        ? (window.currentLang === "en" ? "Saved locally" : "Salvat local") : "";
   }
 }
 
@@ -5352,8 +5267,8 @@ function renderNotesListOnly() {
       const course = state.courses.find((c) => c.id === n.course_id);
       return `<div class="list-item ${n.id === activeNoteId ? "selected" : ""}" data-id="${n.id}">
         <div class="li-main">
-          <span class="li-title">${n.title || "—"}</span>
-          <span class="li-sub">${course ? course.name : t("no_course")}</span>
+          <span class="li-title">${escapeHtml(n.title || "—")}</span>
+          <span class="li-sub">${course ? escapeHtml(course.name) : t("no_course")}</span>
         </div>
       </div>`;
     })
@@ -5368,17 +5283,50 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   const indicator = document.getElementById("save-indicator");
   indicator.textContent = t("note_save_saving");
+  const noteId = activeNoteId, ownerToken = token;
+  const title = document.getElementById("note-title").value;
+  const content = document.getElementById("note-content").value;
+  const courseId = document.getElementById("note-course").value;
+  const edit = window.OrbivyxOfflineEdit;
+  const row = state.notes.find(n=>n.id===noteId);
+  if (!row) return;
+  if (edit?.canQueue()) {
+    const draft={title,content,course_id:courseId||null};
+    offlineNoteDrafts.set(noteId,draft);
+    void edit.save("note",row,draft,ownerToken).then(()=>{
+      if(token!==ownerToken||offlineNoteDrafts.get(noteId)!==draft)return;
+      offlineNoteDrafts.delete(noteId);
+      if(activeNoteId===noteId)indicator.textContent=edit.pendingFor("note",noteId)
+        ? (window.currentLang==="en"?"Saved locally · sync pending":"Salvat local · în așteptare")
+        : t("note_save_done");
+    }).catch(error=>{
+      if(token===ownerToken&&activeNoteId===noteId&&offlineNoteDrafts.get(noteId)===draft) {
+        indicator.textContent=window.currentLang==="en"?"Not saved locally":"Nesalvat local";
+        showToast(error.message);
+      }
+    });
+    return;
+  }
+  if(edit?.pendingFor("note",noteId)){
+    indicator.textContent=window.currentLang==="en"?"Resolve the pending change first":"Sincronizează mai întâi modificarea locală";
+    return;
+  }
   saveTimer = setTimeout(async () => {
-    if (!activeNoteId) return;
-    const title = document.getElementById("note-title").value;
-    const content = document.getElementById("note-content").value;
-    const courseId = document.getElementById("note-course").value;
-    const updated = await api("PUT", `/notes/${activeNoteId}`, { title, content, courseId });
-    const idx = state.notes.findIndex((n) => n.id === activeNoteId);
-    if (idx !== -1) state.notes[idx] = updated;
-    indicator.textContent = t("note_save_done");
-    renderNotesListOnly();
-    renderHome();
+    if (!noteId || token !== ownerToken) return;
+    try {
+      const updated = await api("PUT", `/notes/${noteId}`, { title, content, courseId });
+      if (token !== ownerToken) return;
+      const idx = state.notes.findIndex((n) => n.id === noteId);
+      if (idx !== -1) state.notes[idx] = updated;
+      if (activeNoteId === noteId && document.getElementById("note-title").value === title &&
+          document.getElementById("note-content").value === content &&
+          document.getElementById("note-course").value === courseId) indicator.textContent = t("note_save_done");
+      renderNotesListOnly();
+      renderHome();
+    } catch {
+      if (token === ownerToken && activeNoteId === noteId) indicator.textContent = window.currentLang === "en"
+        ? "Not saved — try again when online." : "Nesalvat — încearcă din nou online.";
+    }
   }, 600);
 }
 
@@ -5386,14 +5334,25 @@ document.getElementById("note-title").addEventListener("input", scheduleSave);
 document.getElementById("note-content").addEventListener("input", scheduleSave);
 document.getElementById("note-course").addEventListener("change", scheduleSave);
 
-document.getElementById("delete-note-btn").addEventListener("click", async () => {
-  if (!activeNoteId) return;
-  if (!confirm(t("delete_note_confirm"))) return;
-  await api("DELETE", `/notes/${activeNoteId}`);
-  state.notes = state.notes.filter((n) => n.id !== activeNoteId);
-  activeNoteId = null;
-  renderNotes();
-  renderHome();
+document.getElementById("delete-note-btn").addEventListener("click", async (e) => {
+  const id=activeNoteId,row=state.notes.find(n=>n.id===id),ownerToken=token,edit=window.OrbivyxOfflineEdit,btn=e.currentTarget;
+  if(!row||btn.disabled)return;
+  if(offlineNoteDrafts.has(id)||(!edit?.canQueue()&&edit?.pendingFor("note",id))){
+    showToast(window.currentLang==="en"?"Save this note first.":"Așteaptă salvarea notiței.");return;
+  }
+  if(!confirm(t("delete_note_confirm")))return;
+  btn.disabled=true;
+  try{
+    if(edit?.canQueue())await edit.remove("note",row,ownerToken);
+    else{
+      await api("DELETE","/notes/"+id);
+      if(token!==ownerToken)return;
+      state.notes=state.notes.filter(n=>n.id!==id);
+      if(activeNoteId===id)activeNoteId=null;
+      renderNotes();renderHome();
+    }
+  }catch(error){if(token===ownerToken)showToast(error.message);}
+  finally{btn.disabled=false;}
 });
 
 /* ================= TASKS ================= */
@@ -5401,27 +5360,28 @@ document.getElementById("new-task-btn").addEventListener("click", () => {
   document.getElementById("task-title").value = "";
   document.getElementById("task-course").innerHTML = courseOptionsHTML();
   document.getElementById("task-type").value = "tema";
-  document.getElementById("task-due-date").value = todayISO();
+  document.getElementById("task-due-date").value = window.OrbivyxPolish?.localDate?.() || todayISO();
   openModal("modal-task");
 });
 
-document.getElementById("save-task-btn").addEventListener("click", async () => {
-  const title = document.getElementById("task-title").value.trim();
-  const due = document.getElementById("task-due-date").value;
-  if (!title || !due) return showToast(t("toast_fill_title_date"));
-  try {
-    const task = await api("POST", "/tasks", {
-      title,
-      courseId: document.getElementById("task-course").value,
-      type: document.getElementById("task-type").value,
-      due
-    });
-    state.tasks.push(task);
-    closeModal();
-    renderTasks();
-    renderHome();
-    showToast(t("toast_task_added"));
-  } catch (err) { showToast(err.message); }
+document.getElementById("save-task-btn").addEventListener("click", async (e) => {
+  const btn=e.currentTarget,ownerToken=token,edit=window.OrbivyxOfflineEdit;
+  if(btn.disabled)return;
+  const title=document.getElementById("task-title").value.trim();
+  const due=document.getElementById("task-due-date").value;
+  if(!title||!due)return showToast(t("toast_fill_title_date"));
+  const courseId=document.getElementById("task-course").value,type=document.getElementById("task-type").value;
+  btn.disabled=true;
+  try{
+    const local=edit?.canQueue();
+    const task=local?await edit.create("task",{title,due,course_id:courseId||null,type},ownerToken)
+      :await api("POST","/tasks",{title,courseId,type,due});
+    if(token!==ownerToken||!task)return;
+    if(!local)state.tasks.push(task);
+    closeModal();renderTasks();renderHome();window.OrbivyxExamCenter?.refresh?.();
+    showToast(local&&edit.offline()?(window.currentLang==="en"?"Task saved locally":"Task salvat local"):t("toast_task_added"));
+  }catch(error){if(token===ownerToken)showToast(error.message);}
+  finally{btn.disabled=false;}
 });
 
 function urgencyBadge(due, status) {
@@ -5466,8 +5426,10 @@ function renderTasks() {
         <div class="task-type-strip type-${typeClass}"></div>
         <div class="task-checkbox ${t2.status === "done" ? "checked" : ""}" data-check="${t2.id}">${t2.status === "done" ? "✓" : ""}</div>
         <div class="li-main" style="flex:1">
-          <span class="li-title" style="${t2.status === "done" ? "text-decoration:line-through;opacity:0.5;" : ""}">${t2.title}</span>
-          <span class="li-sub">${course ? course.name : t("no_course")}${t2.source === "moodle" ? " · Moodle" : ""}</span>
+          <div class="task-title-row"><span class="li-title" style="${t2.status === "done" ? "text-decoration:line-through;opacity:0.5;" : ""}">${escapeHtml(t2.title)}</span>
+            <button type="button" class="task-delete" data-task-delete="${escapeHtml(t2.id)}" aria-label="${window.currentLang==="en"?"Delete task":"Șterge taskul"}" title="${window.currentLang==="en"?"Delete task":"Șterge taskul"}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></svg></button>
+          </div>
+          <span class="li-sub">${course ? escapeHtml(course.name) : t("no_course")}${t2.source === "moodle" ? " · Moodle" : ""}</span>
         </div>
         <span class="type-tag type-${typeClass}">${typeLabel(t2.type)}</span>
         ${urgencyBadge(t2.due, t2.status)}
@@ -5475,12 +5437,46 @@ function renderTasks() {
     })
     .join("");
 
+  box.querySelectorAll("[data-task-delete]").forEach(btn=>btn.addEventListener("click",async e=>{
+    e.stopPropagation();
+    const row=state.tasks.find(task=>task.id===btn.dataset.taskDelete),ownerToken=token,edit=window.OrbivyxOfflineEdit;
+    if(!row||btn.disabled)return;
+    if(!edit?.canQueue()&&edit?.pendingFor("task",row.id)){
+      showToast(window.currentLang==="en"?"Sync the pending change first.":"Sincronizează mai întâi modificarea locală.");return;
+    }
+    if(!confirm(window.currentLang==="en"?"Delete this task?":"Ștergi acest task?"))return;
+    btn.disabled=true;
+    try{
+      if(edit?.canQueue())await edit.remove("task",row,ownerToken);
+      else{
+        await api("DELETE","/tasks/"+row.id);
+        if(token!==ownerToken)return;
+        state.tasks=state.tasks.filter(task=>task.id!==row.id);renderTasks();renderHome();
+      }
+    }catch(error){if(token===ownerToken)showToast(error.message);}
+    finally{btn.disabled=false;}
+  }));
+
   box.querySelectorAll("[data-check]").forEach((el) => {
     el.addEventListener("click", async (e) => {
       e.stopPropagation();
       const task = state.tasks.find((t2) => t2.id === el.dataset.check);
+      if(!task)return;
+      const ownerToken=token, edit=window.OrbivyxOfflineEdit;
       const newStatus = task.status === "done" ? "todo" : "done";
-      const updated = await api("PATCH", `/tasks/${task.id}`, { status: newStatus });
+      if(edit?.canQueue()) {
+        if(el.dataset.saving==="1")return;
+        el.dataset.saving="1";
+        try{await edit.save("task",task,{status:newStatus},ownerToken);}
+        catch(error){if(token===ownerToken)showToast(error.message);}
+        finally{delete el.dataset.saving;}
+        return;
+      }
+      if(edit?.pendingFor("task",task.id)){showToast(window.currentLang==="en"?"Sync the pending change first.":"Sincronizează mai întâi modificarea locală.");return;}
+      let updated;
+      try{updated = await api("PATCH", `/tasks/${task.id}`, { status: newStatus });}
+      catch(error){showToast(error.message);return;}
+      if(token!==ownerToken)return;
       const idx = state.tasks.findIndex((t2) => t2.id === task.id);
       state.tasks[idx] = updated;
       renderTasks();
@@ -5494,11 +5490,95 @@ function renderTasks() {
   });
 }
 
+// Keep the normal workspace; the outbox is the source of pending local edits.
+window.OrbivyxOfflineBridge = {
+  hasUnsaved(){return offlineNoteDrafts.size>0;},
+  async retryDrafts(){
+    const edit=window.OrbivyxOfflineEdit,ownerToken=token;
+    for(const [id,draft] of [...offlineNoteDrafts]){
+      if(token!==ownerToken||!edit?.canQueue())return;
+      const row=state.notes.find(n=>n.id===id);
+      if(!row)continue;
+      try{
+        await edit.save("note",row,draft,ownerToken);
+        if(token!==ownerToken)return;
+        if(offlineNoteDrafts.get(id)===draft)offlineNoteDrafts.delete(id);
+        if(activeNoteId===id&&!offlineNoteDrafts.has(id))document.getElementById("save-indicator").textContent=
+          edit.pendingFor("note",id)?(window.currentLang==="en"?"Saved locally":"Salvat local"):t("note_save_done");
+      }catch(error){showToast(error.message);}
+    }
+  },
+  overlay(record) {
+    if(record.kind==="schedule"||record.kind==="attendance"){this.apply(record.kind,null,record,null,record.id);return;}
+    if(record.kind==="grade"){
+      const c=state.courses.find(x=>x.id===record.courseId),g=c?.grades?.find(g=>g.id===record.id);
+      if(c)this.apply("grade",g?{...g,user_id:state.user?.id,course_id:c.id}:null,record,null,record.id,false,c.id);
+      return;
+    }
+    const rows=record.kind==="note"?state.notes:state.tasks;
+    const row=rows.find(x=>x.id===record.id);
+    this.apply(record.kind,row,record);
+  },
+  apply(kind,row,record,reward,id,reviewed=false,courseId) {
+    if(!state.user)return;
+    if(kind==="schedule"){
+      const display=record?window.OrbivyxOutbox.displayRow(record,row):row;
+      if(display?.entries){state.scheduleEntries=display.entries.map(e=>({...e,user_id:state.user.id}));renderAll();}
+      return;
+    }
+    if(kind==="attendance"){
+      window.invalidateHomeAttendance?.();
+      if(!record&&document.getElementById("attendance-widget")?.offsetParent){
+        const course=state.courses.find(c=>c.id===activeCourseDetailId);
+        if(course)void window.OrbivyxAttendance?.render(course);
+      }
+      return;
+    }
+    if(kind==="grade"){
+      id=id||record?.id||row?.id;
+      const c=state.courses.find(x=>x.id===(courseId||record?.courseId||row?.course_id));
+      if(!c)return;
+      const rows=[...(c.grades||[])],idx=rows.findIndex(g=>g.id===id);
+      const display=record?window.OrbivyxOutbox.displayRow(record,row):row;
+      if(idx>=0)rows.splice(idx,1);
+      if(display)rows.splice(idx<0?rows.length:idx,0,{id:display.id,...window.OrbivyxOutbox.baseline("grade",display)});
+      state.courses[state.courses.indexOf(c)]={...c,grades:rows};
+      window.OrbivyxCourseHub?.offlineGradesChanged?.(c.id);
+      if(activeGradesCourseId===c.id&&document.getElementById("tab-grades")?.classList.contains("active"))renderGradesBody();
+      if(document.getElementById("tab-summary")?.classList.contains("active"))void renderSummaryTab(true);
+      return;
+    }
+    const rows=kind==="note"?state.notes:state.tasks;
+    id=id||row?.id||record?.id;
+    const idx=rows.findIndex(x=>x.id===id);
+    const display=record?window.OrbivyxOutbox.displayRow(record,row):row;
+    if(!display){if(idx>=0)rows.splice(idx,1);}
+    else if(idx>=0)rows[idx]=display;
+    else rows.push(display);
+    if(kind==="note") {
+      if((reviewed||!display)&&activeNoteId===id){offlineNoteDrafts.delete(id);if(!display)activeNoteId=null;renderNotes();}
+      else if(document.getElementById("tab-notes")?.classList.contains("active")) {
+        renderNotesListOnly();
+        if(activeNoteId===id&&!offlineNoteDrafts.has(id))document.getElementById("save-indicator").textContent=
+          record?(window.currentLang==="en"?"Saved locally":"Salvat local"):t("note_save_done");
+      }
+    } else {
+      if(document.getElementById("tab-tasks")?.classList.contains("active"))renderTasks();
+      window.OrbivyxExamCenter?.refresh?.();
+      if(reward?.gained&&state.wallet) {
+        state.wallet.balance=reward.balance;
+        updateWalletPill();showToast(t("toast_task_sp_gained",{n:reward.gained}));
+      }
+    }
+    renderHome();
+  }
+};
 document.getElementById("task-filter-course").addEventListener("change", renderTasks);
 document.getElementById("task-filter-status").addEventListener("change", renderTasks);
 
 /* ================= SYNC AUTOMAT MOODLE ================= */
 document.getElementById("sync-moodle-btn").addEventListener("click", async () => {
+  if(window.OrbivyxOfflineEdit?.hasPending()){showToast(window.currentLang==="en"?"Sync offline changes first.":"Sincronizează mai întâi modificările locale.");return;}
   if (!state.user.moodle_ics_url) {
     showToast(t("toast_save_moodle_first"));
     return;
@@ -5542,6 +5622,7 @@ function parseICS(text) {
 }
 
 document.getElementById("import-ics-confirm-btn").addEventListener("click", async () => {
+  if(window.OrbivyxOfflineEdit?.hasPending()){showToast(window.currentLang==="en"?"Sync offline changes first.":"Sincronizează mai întâi modificările locale.");return;}
   const raw = document.getElementById("ics-paste").value;
   if (!raw.includes("BEGIN:VEVENT")) return showToast(t("toast_invalid_ics"));
   const events = parseICS(raw);
@@ -5570,8 +5651,8 @@ function renderCoursesCarousel() {
       const noteCount = state.notes.filter((n) => n.course_id === c.id).length;
       const taskCount = state.tasks.filter((t2) => t2.course_id === c.id && t2.status !== "done").length;
       return `<div class="carousel-card" style="background:${courseGradient(c, i)}" data-id="${c.id}">
-        <div class="cc-name">${c.name}</div>
-        <div class="cc-prof">${c.professor || t("no_professor")}${c.period ? " · " + c.period : ""}</div>
+        <div class="cc-name">${window.OrbivyxPolish?.mark?.(c) || ""}${escapeHtml(c.name)}</div>
+        <div class="cc-prof">${escapeHtml(c.professor || t("no_professor"))}${c.period ? " · " + escapeHtml(c.period) : ""}</div>
         <div class="cc-meta"><span>📝 ${noteCount}</span><span>✅ ${taskCount}</span></div>
       </div>`;
     })
@@ -5623,8 +5704,8 @@ function renderHome() {
         const course = state.courses.find((c) => c.id === t2.course_id);
         return `<div class="list-item">
             <div class="li-main">
-              <span class="li-title">${t2.title}</span>
-              <span class="li-sub">${course ? course.name : t("no_course")}</span>
+              <span class="li-title">${escapeHtml(t2.title)}</span>
+              <span class="li-sub">${course ? escapeHtml(course.name) : t("no_course")}</span>
             </div>
             ${urgencyBadge(t2.due, t2.status)}
           </div>`;
@@ -5638,7 +5719,7 @@ function renderHome() {
     ? recentNotes
       .map((n) => `<div class="list-item">
           <div class="li-main">
-            <span class="li-title">${n.title || "—"}</span>
+            <span class="li-title">${escapeHtml(n.title || "—")}</span>
             <span class="li-sub">${new Date(n.updated_at).toLocaleDateString(window.currentLang === "en" ? "en-GB" : "ro-RO")}</span>
           </div>
         </div>`)
@@ -5869,6 +5950,7 @@ function renderGradesBody() {
             (g) => `<div class="grade-row">
                 <span>${escapeHtml(g.label || "—")}</span>
                 <span class="gr-value">${g.value}/${g.maxValue}</span>
+                <button type="button" class="offline-grade-edit" data-edit-grade="${escapeHtml(g.id)}" aria-label="${en?"Edit grade":"Editează nota"}" title="${en?"Edit grade":"Editează nota"}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1 12-12-5-5L4 14z"/></svg></button>
                 <span class="gr-remove" data-del-grade="${escapeHtml(g.id)}">✕</span>
               </div>`
           )
@@ -5882,32 +5964,54 @@ function renderGradesBody() {
   list.querySelectorAll("[data-del-cat]").forEach((el) => {
     el.addEventListener("click", async () => {
       if (!confirm(t("delete_category_confirm"))) return;
-      const updated = await api("DELETE", `/courses/${course.id}/grading-categories/${el.dataset.delCat}`);
-      updateCourseInState(updated);
-      renderGradesBody();
+      try{const updated = await api("DELETE", `/courses/${course.id}/grading-categories/${el.dataset.delCat}`);
+      updateCourseInState(updated);renderGradesBody();}catch(error){showToast(error.message);}
     });
   });
   list.querySelectorAll("[data-del-grade]").forEach((el) => {
     el.addEventListener("click", async () => {
-      const updated = await api("DELETE", `/courses/${course.id}/grades/${el.dataset.delGrade}`);
-      updateCourseInState(updated);
-      renderGradesBody();
+      if(el.dataset.saving==="1"||!confirm(en?"Delete this grade?":"Ștergi această notă?"))return;
+      el.dataset.saving="1";
+      try{await persistCourseGrade(course.id,"DELETE",el.dataset.delGrade);renderGradesBody();}
+      catch(error){showToast(error.message);}finally{delete el.dataset.saving;}
     });
   });
-  list.querySelectorAll("[data-add-grade]").forEach((el) => {
-    el.addEventListener("click", () => {
-      activeCategoryIdForGrade = el.dataset.addGrade;
-      document.getElementById("grade-label").value = "";
-      document.getElementById("grade-value").value = "";
-      document.getElementById("grade-max").value = "10";
-      openModal("modal-grade");
-    });
-  });
+  list.querySelectorAll("[data-edit-grade]").forEach(el=>el.addEventListener("click",()=>{
+    const g=state.courses.find(c=>c.id===course.id)?.grades.find(g=>g.id===el.dataset.editGrade);
+    if(g)openLegacyGrade(course.id,g.categoryId,g);
+  }));
+  list.querySelectorAll("[data-add-grade]").forEach(el=>el.addEventListener("click",()=>openLegacyGrade(course.id,el.dataset.addGrade,null)));
 }
 
 function updateCourseInState(updatedCourse) {
   const idx = state.courses.findIndex((c) => c.id === updatedCourse.id);
-  if (idx !== -1) state.courses[idx] = updatedCourse;
+  if (idx !== -1) state.courses[idx] = window.OrbivyxOfflineEdit?.overlayGrades?.(updatedCourse)||updatedCourse;
+}
+function openLegacyGrade(courseId,categoryId,grade){
+  activeCategoryIdForGrade=categoryId;
+  gradeModalScope={courseId,categoryId,grade:grade?structuredClone(grade):null,token};
+  document.getElementById("grade-label").value=grade?.label||"";
+  document.getElementById("grade-value").value=grade?.value??"";
+  document.getElementById("grade-max").value=grade?.maxValue??10;
+  document.querySelector("#modal-grade h3").textContent=grade?(window.currentLang==="en"?"Edit grade":"Editează nota"):t("add_grade_btn");
+  openModal("modal-grade");
+}
+async function persistCourseGrade(courseId,method,gradeId,body,baseGrade){
+  const ownerToken=token,edit=window.OrbivyxOfflineEdit,c=state.courses.find(x=>x.id===courseId);
+  if(!c)throw Error(window.currentLang==="en"?"Course no longer exists.":"Materia nu mai există.");
+  const old=gradeId?c.grades.find(g=>g.id===gradeId):null;
+  if(gradeId&&!old)throw Error(window.currentLang==="en"?"Grade no longer exists.":"Nota nu mai există.");
+  if(edit?.canQueue()){
+    const ok=await edit.changeGrade(c,method==="POST"?"create":method==="PATCH"?"update":"delete",baseGrade||old,body,ownerToken);
+    if(!ok||token!==ownerToken)return null;
+    return state.courses.find(x=>x.id===courseId);
+  }
+  if(edit?.pendingGradesFor?.(courseId))throw Error(window.currentLang==="en"?"Sync pending grades first.":"Sincronizează mai întâi notele.");
+  if(baseGrade&&JSON.stringify(window.OrbivyxOutbox.baseline("grade",old))!==JSON.stringify(window.OrbivyxOutbox.baseline("grade",baseGrade)))
+    throw Error(window.currentLang==="en"?"The grade changed. Reopen the form.":"Nota s-a modificat. Redeschide formularul.");
+  const updated=await api(method,"/courses/"+encodeURIComponent(courseId)+"/grades"+(gradeId?"/"+encodeURIComponent(gradeId):""),body);
+  if(token!==ownerToken)return null;
+  updateCourseInState(updated);return updated;
 }
 
 document.getElementById("grades-course-select").addEventListener("change", (e) => {
@@ -5933,59 +6037,28 @@ document.getElementById("save-category-btn").addEventListener("click", async () 
   } catch (err) { showToast(err.message); }
 });
 
-document
-  .getElementById("save-grade-btn")
-  .addEventListener("click", async () => {
-    const label = document
-      .getElementById("grade-label")
-      .value
-      .trim();
-
-    const value = Number(
-      document.getElementById("grade-value").value
-    );
-
-    const maxValue =
-      Number(document.getElementById("grade-max").value) || 10;
-
-    if (!Number.isFinite(value)) {
-      return showToast(t("toast_fill_title_date"));
-    }
-
-    if (
-      !Number.isFinite(maxValue) ||
-      maxValue <= 0 ||
-      value < 0 ||
-      value > maxValue
-    ) {
-      return showToast(
-        `Nota trebuie să fie între 0 și ${maxValue}.`
-      );
-    }
-
-    try {
-      const updated = await api(
-        "POST",
-        `/courses/${activeGradesCourseId}/grades`,
-        {
-          categoryId: activeCategoryIdForGrade,
-          label,
-          value,
-          maxValue
-        }
-      );
-
-      updateCourseInState(updated);
-      closeModal();
-      renderGradesBody();
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
+document.getElementById("save-grade-btn").addEventListener("click",async e=>{
+  const btn=e.currentTarget,scope=gradeModalScope;
+  if(btn.disabled||!scope||token!==scope.token)return;
+  const label=document.getElementById("grade-label").value.trim();
+  const raw=document.getElementById("grade-value").value,maxRaw=document.getElementById("grade-max").value;
+  const value=Number(raw),maxValue=Number(maxRaw);
+  if(!raw.trim()||!maxRaw.trim()||!Number.isFinite(value)||!Number.isFinite(maxValue)||maxValue<=0||value<0||value>maxValue)
+    return showToast(window.currentLang==="en"?"Grade must be between zero and its maximum.":"Nota trebuie să fie între zero și maximul posibil.");
+  btn.disabled=true;
+  try{
+    const updated=await persistCourseGrade(scope.courseId,scope.grade?"PATCH":"POST",scope.grade?.id,
+      {categoryId:scope.categoryId,label,value,maxValue},scope.grade);
+    if(!updated||token!==scope.token)return;
+    if(gradeModalScope===scope){gradeModalScope=null;closeModal();}
+    renderGradesBody();
+  }catch(error){if(token===scope.token)showToast(error.message);}
+  finally{btn.disabled=false;}
+});
 
 /* ================= SUMMARY (rezumat pe perioadă) ================= */
 let summaryRenderSequence = 0;
-async function renderSummaryTab() {
+async function renderSummaryTab(useLocal=false) {
   const requestVersion = ++summaryRenderSequence;
   const ownerId = state.user?.id, ownerToken = token;
   const current = () => requestVersion === summaryRenderSequence && !!ownerId &&
@@ -5995,7 +6068,15 @@ async function renderSummaryTab() {
   const body = document.getElementById("summary-body");
   let periods;
   try {
-    periods = await api("GET", "/summary/periods");
+    if(useLocal||window.OrbivyxOfflineEdit?.offline()){
+      const grouped=new Map();
+      for(const c of state.courses){
+        const period=c.period||"—";
+        if(!grouped.has(period))grouped.set(period,{period,courses:[]});
+        grouped.get(period).courses.push({id:c.id,name:c.name,color:c.color});
+      }
+      periods=[...grouped.values()];
+    }else periods = await api("GET", "/summary/periods");
   } catch (err) {
     if (current()) showToast(err.message);
     return;
@@ -6062,7 +6143,7 @@ function checkReminders() {
       thresholds.forEach((threshold) => {
         const key = `notified_${t2.id}_${threshold}`;
         if (hoursLeft <= threshold && hoursLeft > threshold - 1 && !sessionStorage.getItem(key)) {
-          new Notification("Deadline", { body: `${t2.title} — ~${threshold}h` });
+          new Notification("Deadline", { body: `${escapeHtml(t2.title)} — ~${threshold}h` });
           sessionStorage.setItem(key, "1");
         }
       });
@@ -6082,6 +6163,7 @@ function renderAll() {
     case "tab-schedule": renderSchedule(); break;
     case "tab-grades": renderGradesTab(); break;
     case "tab-summary": renderSummaryTab(); break;
+    case "tab-exam-center": window.OrbivyxExamCenter?.refresh?.(); break;
   }
 }
 const params = new URLSearchParams(window.location.search);
@@ -6176,6 +6258,7 @@ if (scanBtn && fileInput && previewModal) {
     const payload = collectEditedScanData();
 
     try {
+      const scanOwnerToken = token;
       const res = await fetch("/api/schedule/scan/confirm", {
         method: "POST",
         headers: {
@@ -6193,6 +6276,7 @@ if (scanBtn && fileInput && previewModal) {
       previewModal.classList.add("hidden");
       scanPreviewData = null;
       showToast("Orarul a fost salvat.");
+      if (scanOwnerToken === token) window.OrbivyxOffline?.changed("POST", "/schedule/scan/confirm", scanOwnerToken);
       renderSchedule();
     } catch (err) {
       showToast(err.message || "Eroare la salvare.");
@@ -7549,7 +7633,7 @@ function renderHomeCourseChips() {
     <button type="button" class="home-course-chip"
       data-course-chip="${homeEscape(course.id)}"
       style="--chip-color:${homeEscape(courseAccent(course.color))}">
-      <span class="home-course-chip-dot"></span>
+      ${window.OrbivyxPolish?.mark?.(course,true) || '<span class="home-course-chip-dot"></span>'}
       <span>${homeEscape(course.name)}</span>
     </button>`).join("");
 

@@ -1,0 +1,93 @@
+/* Offline 32.1: a focused, read-only view using the application's palette. */
+#offline-settings .off-settings-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#offline-settings #offline-status { margin:10px 0; font-size:13px; line-height:1.5; }
+#offline-workspace {
+  --off-line:var(--border,rgba(130,130,160,.25));
+  padding:0; border:1px solid var(--off-line); border-radius:24px;
+  color:var(--text); background:var(--surface,#181824);
+  width:min(660px,calc(100% - 28px)); max-width:none;
+  max-height:calc(100% - 28px); margin:auto; overflow:hidden;
+  box-shadow:0 24px 80px #0005;
+  font:inherit; text-align:left;
+}
+#offline-workspace::backdrop { background:rgba(9,9,16,.82); }
+#offline-workspace .off-layout { display:flex; flex-direction:column; max-height:calc(100dvh - 28px); min-height:0; }
+#offline-workspace .off-header { padding:20px 20px 12px; border-bottom:1px solid var(--off-line); }
+#offline-workspace .off-heading-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#offline-workspace h2 { font-size:23px; margin:0; line-height:1.2; letter-spacing:-.02em; }
+#offline-workspace .off-owner { margin:0 0 4px; font-size:13px; color:var(--text-muted); overflow-wrap:anywhere; }
+#offline-workspace .off-badge { border:1px solid var(--off-line); border-radius:100px; padding:6px 10px; white-space:nowrap; font-size:12px; color:var(--text-muted); }
+#offline-workspace .off-meta { margin:8px 0 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
+#offline-workspace .off-connection { font-size:13px; line-height:1.5; margin:12px 0; }
+#offline-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid var(--off-line); border-radius:14px; }
+#offline-tabs[hidden], #offline-refresh[hidden], #offline-draft-hint[hidden] { display:none!important; }
+#offline-tabs button { font:inherit; font-size:13px; background:transparent; color:var(--text-muted); border:0; border-radius:10px; min-height:42px; padding:6px 4px; cursor:pointer; }
+#offline-tabs button[aria-pressed="true"] { color:var(--text); background:var(--surface-2,rgba(130,130,160,.13)); box-shadow:inset 0 -2px var(--primary,#7160ed); font-weight:600; }
+#offline-workspace :focus-visible { outline:2px solid var(--primary,#7160ed); outline-offset:2px; }
+#offline-workspace .off-content { flex:1 1 auto; min-height:96px; padding:12px 20px 18px; overflow:auto; overscroll-behavior:contain; }
+#offline-workspace .off-content h3 { margin:16px 0 9px; font-size:14px; color:var(--text-muted); font-weight:600; }
+#offline-workspace .off-content h3:first-child { margin-top:3px; }
+#offline-workspace .off-item { padding:13px 15px; border:1px solid var(--off-line); border-radius:14px; margin-bottom:8px; overflow-wrap:anywhere; }
+#offline-workspace .off-item strong { display:block; font-size:15px; line-height:1.45; font-weight:600; }
+#offline-workspace .off-item small { display:block; margin-top:5px; font-size:12px; color:var(--text-muted); line-height:1.45; }
+#offline-workspace .off-details summary { cursor:pointer; min-height:36px; }
+#offline-workspace .off-details[open] summary { border-bottom:1px solid var(--off-line); padding-bottom:12px; }
+#offline-workspace .off-note-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; font-size:14px; margin:12px 0 0; }
+#offline-workspace .off-sub-list { margin-top:14px; }
+#offline-workspace .off-sub-list h4 { font-size:14px; margin:0 0 8px; }
+#offline-workspace .off-sub-list .off-item { padding:9px 11px; }
+#offline-workspace .off-empty { text-align:center; color:var(--text-muted); font-size:14px; line-height:1.5; padding:14px 0; }
+#offline-workspace .off-footer { border-top:1px solid var(--off-line); padding:12px 20px 18px; }
+#offline-workspace .off-actions { display:flex; justify-content:space-between; gap:10px; margin-top:8px; }
+#offline-workspace .off-actions button { min-height:44px; }
+@media (max-width:480px) {
+  #offline-workspace { margin:auto 0 0; width:100%; max-height:calc(100% - env(safe-area-inset-top,0px)); border-radius:22px 22px 0 0; }
+  #offline-workspace .off-layout { max-height:calc(100dvh - env(safe-area-inset-top,0px)); min-height:min(480px,75dvh); }
+  #offline-workspace .off-header { padding:16px 14px 10px; }
+  #offline-workspace .off-content { padding:12px 14px; }
+  #offline-workspace .off-footer { padding:10px 14px max(16px,env(safe-area-inset-bottom,0px)); }
+  #offline-workspace h2 { font-size:21px; }
+}
+
+/* 32.2 — no overlay for a dropped connection. Theme-aware and quiet. */
+#offline-sync-bar {
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+  margin:8px 14px 0;padding:9px 12px;border:1px solid var(--border);
+  border-radius:12px;background:var(--surface);color:var(--text);font:inherit;
+  font-size:12px;line-height:1.35;
+}
+#offline-sync-bar[hidden],#offline-sync-review[hidden]{display:none!important}
+#offline-sync-bar .off-sync-dot {flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--primary,#7160ed)}
+#offline-sync-bar[data-state="waiting"] .off-sync-dot,#offline-sync-bar[data-state="attention"] .off-sync-dot {background:#d9a864}
+#offline-sync-bar .off-sync-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#offline-sync-count{font-size:11px;color:var(--text-muted)}
+#offline-sync-count:empty{display:none}
+#offline-sync-bar button {font:inherit;font-weight:600;background:transparent;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer;min-height:36px}
+#offline-sync-bar button:disabled{opacity:.45;cursor:default}
+#offline-conflict-dialog {margin:auto;padding:20px;max-width:min(660px,calc(100% - 24px));max-height:85dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;font:inherit}
+#offline-conflict-dialog::backdrop{background:#0009}
+#offline-conflict-dialog h3{margin:0 0 16px}
+.off-conflict-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.off-conflict-columns section {min-width:0;border:1px solid var(--border);border-radius:12px;padding:12px}
+.off-conflict-columns label{font-size:12px;color:var(--text-muted);font-weight:600}
+.off-conflict-columns pre{font:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:35dvh;overflow:auto}
+.off-conflict-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:480px){
+  #offline-sync-bar{margin:6px 10px 0;padding:7px 9px;gap:7px}
+  #offline-sync-bar button{padding:6px 8px;min-height:40px}
+  .off-conflict-columns{grid-template-columns:1fr}
+  .off-conflict-columns pre{max-height:22dvh}
+}
+
+/* Compact task action, following the active theme. */
+#tasks-list .task-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+#tasks-list .task-title-row .li-title{flex:1;min-width:0;overflow-wrap:anywhere}
+#tasks-list .task-delete{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-muted);cursor:pointer}
+#tasks-list .task-delete:hover,#tasks-list .task-delete:focus-visible{color:var(--text);border-color:var(--border);background:var(--surface)}
+#tasks-list .task-delete:disabled{opacity:.45}
+@media(max-width:600px){#tasks-list .task-delete{flex-basis:40px;width:40px;height:40px}}
+
+/* Small theme-aware edit action for both gradebook views. */
+.offline-grade-edit{flex:0 0 36px;width:36px;height:40px;display:inline-grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--text-muted);border-radius:9px;cursor:pointer}
+.offline-grade-edit:hover,.offline-grade-edit:focus-visible{color:var(--text);border-color:var(--border);background:var(--surface)}
+.offline-grade-edit:disabled{opacity:.5;cursor:default}

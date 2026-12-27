@@ -3,7 +3,7 @@
   "use strict";
   if (!("serviceWorker" in navigator)) return;
   const serviceWorker = navigator.serviceWorker;
-  const pageRelease = "performance-31.4";
+  const pageRelease = "market-35.2.1";
   let registration, lastCheck = 0, checking = false, offeredRelease = "";
   let banner, title, reload, dismiss;
   function localize() {

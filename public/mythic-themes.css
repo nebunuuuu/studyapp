@@ -1,0 +1,246 @@
+/* ORBIVYX MYTHIC COLLECTION | intentionally no full-screen animated layers.
+   Four lightweight local vector scenes, separate light/dark surfaces and UI identities.
+   All selectors are scoped to one of the catalog IDs or its preview card. */
+
+/* AURORA LAB — luminous glass, arctic sky, soft orbital shapes */
+html[data-cosmetic-theme="theme-pass-aurora"],
+.ov-pass-theme[data-theme-id="theme-pass-aurora"]{
+ --myth-art:url("icons/mythic-aurora.svg?v=market-35.2.1");
+ --myth-hero:#122246;--myth-hero-end:#155455;--myth-line:#80dfcf;--myth-glint:#b4edec;
+ --myth-button-start:#425ab8;--myth-button-end:#126b66;--myth-radius:26px;--myth-control:15px;--myth-dock:30px;
+ --myth-label:"AURORA LAB";--myth-shape:50%;
+ --myth-wash:radial-gradient(ellipse at 98% 0%,#56c7c32b,transparent 55%),radial-gradient(ellipse at 6% 35%,#747df718,transparent 55%);
+}
+html[data-cosmetic-theme="theme-pass-aurora"]{
+ --bg:#edf3fa;--bg-soft:#dfeaf4;--surface:#fbfdff;--surface-glass:#f5fbfeee;--border:#c4d5e5;--text:#202e48;--text-muted:#475b73;
+ --danger:#af304e;--success:#076f60;--shadow:0 6px 24px #25527d13;--shadow-lg:0 18px 48px #25527d28;
+}
+html[data-theme="dark"][data-cosmetic-theme="theme-pass-aurora"]{
+ --bg:#0e172c;--bg-soft:#182944;--surface:#16243b;--surface-glass:#16243bf2;--border:#35526b;--text:#edf8ff;--text-muted:#b8cce1;
+ --danger:#ffadb9;--success:#8eeace;--shadow:0 8px 26px #050d1c55;--shadow-lg:0 18px 48px #050d1c88;
+}
+
+/* SOLSTICE — solar instrument, warm metal, finely framed architecture */
+html[data-cosmetic-theme="theme-pass-solstice"],
+.ov-pass-theme[data-theme-id="theme-pass-solstice"]{
+ --myth-art:url("icons/mythic-solstice.svg?v=market-35.2.1");
+ --myth-hero:#301d24;--myth-hero-end:#673c26;--myth-line:#e9b46b;--myth-glint:#ffe1a7;
+ --myth-button-start:#955027;--myth-button-end:#7d3b39;--myth-radius:17px;--myth-control:10px;--myth-dock:19px;
+ --myth-label:"SOLSTICE";--myth-shape:18%;
+ --myth-wash:radial-gradient(ellipse at 96% 0%,#d1a56930,transparent 62%),linear-gradient(155deg,#bd783b0b,transparent 70%);
+}
+html[data-cosmetic-theme="theme-pass-solstice"]{
+ --bg:#f4ede3;--bg-soft:#eae0d2;--surface:#fffaf2;--surface-glass:#fff9f0f2;--border:#d9c4a8;--text:#34261f;--text-muted:#6a5142;
+ --danger:#ad3543;--success:#146f59;--shadow:0 6px 22px #704d2813;--shadow-lg:0 18px 44px #704d282a;
+}
+html[data-theme="dark"][data-cosmetic-theme="theme-pass-solstice"]{
+ --bg:#1a1519;--bg-soft:#34231f;--surface:#281e20;--surface-glass:#281e20f2;--border:#614638;--text:#fff3e0;--text-muted:#d7baa5;
+ --danger:#ffabb2;--success:#9be2be;--shadow:0 8px 26px #100a0c55;--shadow-lg:0 18px 48px #100a0c88;
+}
+
+/* LUCID VIOLET — prism facets, angular typography framing, iridescent accents */
+html[data-cosmetic-theme="theme-pass-lucid"],
+.ov-pass-theme[data-theme-id="theme-pass-lucid"]{
+ --myth-art:url("icons/mythic-lucid.svg?v=market-35.2.1");
+ --myth-hero:#261b4b;--myth-hero-end:#56366e;--myth-line:#d1a6ff;--myth-glint:#f3c7f5;
+ --myth-button-start:#6442b4;--myth-button-end:#8d405f;--myth-radius:24px 12px 24px 12px;--myth-control:13px 7px 13px 7px;--myth-dock:24px 13px 24px 13px;
+ --myth-label:"LUCID VIOLET";--myth-shape:24% 40% 24% 40%;
+ --myth-wash:radial-gradient(ellipse at 98% 3%,#b981ee30,transparent 56%),radial-gradient(ellipse at 2% 55%,#e0a4d31a,transparent 65%);
+}
+html[data-cosmetic-theme="theme-pass-lucid"]{
+ --bg:#f2ecfa;--bg-soft:#eae0f5;--surface:#fefbff;--surface-glass:#fbf6fff2;--border:#d7c6ec;--text:#302347;--text-muted:#655575;
+ --danger:#b1395a;--success:#137564;--shadow:0 6px 22px #65488714;--shadow-lg:0 18px 44px #6548872a;
+}
+html[data-theme="dark"][data-cosmetic-theme="theme-pass-lucid"]{
+ --bg:#1a142c;--bg-soft:#352747;--surface:#281e3d;--surface-glass:#281e3df2;--border:#59446e;--text:#f7ecff;--text-muted:#d4bedf;
+ --danger:#ffabc7;--success:#a2e8c3;--shadow:0 8px 28px #10081955;--shadow-lg:0 18px 48px #10081988;
+}
+
+/* DEEP CURRENT — bathymetric navigation, sonar beacon, technical glass */
+html[data-cosmetic-theme="theme-pass-aqua"],
+.ov-pass-theme[data-theme-id="theme-pass-aqua"]{
+ --myth-art:url("icons/mythic-aqua.svg?v=market-35.2.1");
+ --myth-hero:#102e41;--myth-hero-end:#12616a;--myth-line:#65ddcf;--myth-glint:#b3fff0;
+ --myth-button-start:#12677a;--myth-button-end:#156657;--myth-radius:15px;--myth-control:9px;--myth-dock:17px;
+ --myth-label:"DEEP CURRENT";--myth-shape:30% 30% 15% 15%;
+ --myth-wash:radial-gradient(ellipse at 96% 5%,#46b8ba27,transparent 58%),linear-gradient(165deg,#1789910b,transparent 75%);
+}
+html[data-cosmetic-theme="theme-pass-aqua"]{
+ --bg:#e7f2f1;--bg-soft:#d9eae9;--surface:#f9fdfc;--surface-glass:#f6fcfbf2;--border:#b8d5d2;--text:#19353d;--text-muted:#42636a;
+ --danger:#ad4054;--success:#126f62;--shadow:0 6px 22px #1c6a7113;--shadow-lg:0 18px 44px #1c6a7129;
+}
+html[data-theme="dark"][data-cosmetic-theme="theme-pass-aqua"]{
+ --bg:#0d202b;--bg-soft:#193a45;--surface:#142f3a;--surface-glass:#142f3af2;--border:#345b64;--text:#eafcf9;--text-muted:#b2d8d6;
+ --danger:#ffb0bb;--success:#8cebd7;--shadow:0 8px 26px #07141c55;--shadow-lg:0 18px 48px #07141c88;
+}
+
+/* Shared full-interface theme treatment. Existing layout, hit targets and data never change. */
+html[data-theme-rarity="mythic"] .content{
+ background:var(--myth-wash),var(--bg);
+}
+html[data-theme-rarity="mythic"] .topbar,
+html[data-theme-rarity="mythic"] .sidebar,
+html[data-theme-rarity="mythic"] .tabbar{
+ background:linear-gradient(125deg,color-mix(in srgb,var(--primary) 5%,var(--surface)),var(--surface-glass));
+ border-color:color-mix(in srgb,var(--primary) 30%,var(--border));
+}
+html[data-theme-rarity="mythic"] .topbar{box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 25%,transparent)}
+html[data-theme-rarity="mythic"] .sidebar{
+ border-radius:0 24px 0 0;
+}
+html[data-theme-rarity="mythic"] .sidebar-nav .tab-btn{
+ border-radius:var(--myth-control);min-width:0;
+}
+html[data-theme-rarity="mythic"] .sidebar-nav .tab-btn.active,
+html[data-theme-rarity="mythic"] .tabbar.ui-dock-ready::before{
+ background:linear-gradient(135deg,var(--myth-button-start),var(--myth-button-end));
+ border:1px solid color-mix(in srgb,var(--myth-line) 52%,transparent);
+ box-shadow:inset 0 1px 0 #ffffff30,0 5px 16px color-mix(in srgb,var(--myth-button-start) 30%,transparent);
+}
+html[data-theme-rarity="mythic"] .sidebar-nav .tab-btn.active small,
+html[data-theme-rarity="mythic"] .tabbar.ui-dock-ready .tab-btn.active small,
+html[data-theme-rarity="mythic"] .tabbar.ui-dock-ready .tab-btn.active{color:#fff}
+html[data-theme-rarity="mythic"] .tabbar{border-radius:var(--myth-dock);box-shadow:var(--shadow-lg),inset 0 1px 0 color-mix(in srgb,var(--myth-line) 25%,transparent)}
+html[data-theme-rarity="mythic"] .tabbar.ui-dock-ready::before{border-radius:var(--myth-control)}
+html[data-theme-rarity="mythic"] #wallet-pill{
+ color:var(--text);border-color:color-mix(in srgb,var(--primary) 45%,var(--border));
+ background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),color-mix(in srgb,var(--accent) 10%,var(--surface)));
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--myth-glint) 35%,transparent);
+ animation:none;
+}
+html[data-theme-rarity="mythic"] .workspace-heading:not(.workspace-heading-home){gap:9px}
+html[data-theme-rarity="mythic"] .workspace-heading:not(.workspace-heading-home) .workspace-mark{
+ display:grid!important;place-items:center;flex:none;width:43px;height:43px;
+ border:1px solid color-mix(in srgb,var(--primary) 46%,var(--border));border-radius:var(--myth-shape);
+ background:var(--myth-art) 78% center/240% auto no-repeat,var(--myth-hero);
+ color:transparent;font-size:0;box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 16%,transparent);
+}
+html[data-theme-rarity="mythic"] .workspace-mark>*{visibility:hidden}
+html[data-theme-rarity="mythic"] :is(.card,.category-card,.period-card,.quick-action,.ov-course-card,.notes-canvas-wrap,.schedule-day-card,.grades-summary-card,.ec-card,.ec-exam-row,.ec-horizon-card,.ms-hub-toggle,.ms-guide-tile,.ms-result,.ms-editor-side,.ms-result-side,.ov-course-preview){
+ border-radius:var(--myth-radius);border-color:color-mix(in srgb,var(--primary) 15%,var(--border));
+ background-color:var(--surface);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--myth-glint) 10%,transparent),var(--shadow);
+}
+html[data-theme-rarity="mythic"] .quick-action-icon,
+html[data-theme-rarity="mythic"] .ov-course-mark,
+html[data-theme-rarity="mythic"] .ms-hub-mark{
+ border-radius:var(--myth-control);border-color:color-mix(in srgb,var(--primary) 28%,var(--border));
+ background:linear-gradient(140deg,color-mix(in srgb,var(--primary) 14%,var(--surface)),color-mix(in srgb,var(--accent) 5%,var(--surface)));
+}
+html[data-theme-rarity="mythic"] .quick-action .quick-action-icon{color:var(--primary)}
+html[data-theme-rarity="mythic"] :is(.btn-primary,.ec-primary,.sp-pass-cta){
+ background:linear-gradient(135deg,var(--myth-button-start),var(--myth-button-end));color:white;
+ border-color:color-mix(in srgb,var(--myth-line) 45%,transparent);border-radius:var(--myth-control);
+ box-shadow:0 5px 14px color-mix(in srgb,var(--myth-button-start) 25%,transparent),inset 0 1px 0 #ffffff25;
+}
+html[data-theme-rarity="mythic"] :is(.btn-primary,.ec-primary,.sp-pass-cta):disabled{opacity:.55}
+html[data-theme-rarity="mythic"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea,.ms-select,.ms-tab,.ec-btn,.ov-task-type,.ov-icon-tile){
+ border-radius:var(--myth-control);
+}
+html[data-theme-rarity="mythic"] :is(.modal,.sp-pass-dialog,.ms-dialog){
+ border-color:color-mix(in srgb,var(--primary) 33%,var(--border));
+ background-color:var(--surface);box-shadow:var(--shadow-lg);
+}
+html[data-theme-rarity="mythic"] .ov-sheet-header{
+ background:linear-gradient(100deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface));
+ border-bottom-color:color-mix(in srgb,var(--primary) 28%,var(--border));
+}
+html[data-theme-rarity="mythic"] .ov-sheet-mark{border-radius:var(--myth-control);color:var(--primary);border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}
+html[data-theme-rarity="mythic"] :is(.ec-tabs,.ms-nav,.ms-notebook-top){border-color:color-mix(in srgb,var(--primary) 30%,var(--border))}
+html[data-theme-rarity="mythic"] .ec-countdown{border-radius:var(--myth-control)}
+html[data-theme-rarity="mythic"] .ec-progress i{background:linear-gradient(90deg,var(--myth-button-start),var(--primary))}
+html[data-theme-rarity="mythic"] #tab-home .home-focus-card{
+ background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface) 78%);
+ border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-left:4px solid var(--focus-color);
+}
+html[data-theme-rarity="mythic"] #tab-home .home-course-chip{border-radius:var(--myth-control)}
+/* The home scene is always high-contrast, even with light UI. Art never covers the text or bonus. */
+html[data-theme-rarity="mythic"] #tab-home .hero-card{
+ isolation:isolate;position:relative;min-height:145px;padding:20px;color:#fff;overflow:hidden;
+ border:1px solid color-mix(in srgb,var(--myth-line) 53%,#26323d);
+ border-radius:var(--myth-radius);background:var(--myth-hero);box-shadow:var(--shadow-lg);
+}
+html[data-theme-rarity="mythic"] #tab-home .hero-card::before{
+ content:"";position:absolute;inset:0;z-index:-1;width:auto;height:auto;top:0;right:0;border-radius:0;pointer-events:none;
+ background:linear-gradient(90deg,var(--myth-hero) 0%,color-mix(in srgb,var(--myth-hero) 90%,transparent) 44%,transparent 87%),var(--myth-art) right center/clamp(240px,48%,540px) auto no-repeat;
+ opacity:1;animation:none;transform:none;
+}
+html[data-theme-rarity="mythic"] #tab-home .hero-card::after{
+ content:"";position:absolute;z-index:-1;inset:auto 0 0;height:2px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,var(--myth-line),transparent);opacity:.85;
+}
+html[data-theme-rarity="mythic"] #tab-home .hero-text{max-width:min(70%,490px);padding:0;min-width:0}
+html[data-theme-rarity="mythic"] #tab-home .hero-text::before{
+ content:"✦  " var(--myth-label) "  /  MYTHIC";display:block;color:var(--myth-glint);
+ font-size:9px;font-weight:800;letter-spacing:.11em;line-height:1.35;margin:0 0 9px;
+}
+html[data-theme-rarity="mythic"] #tab-home .hero-title{color:#fff;text-shadow:0 2px 6px #0008;max-width:100%;margin:7px 0 0;overflow-wrap:anywhere}
+html[data-theme-rarity="mythic"] #tab-home .hero-eyebrow{color:#f7fcff;background:#0d142a66;border:1px solid #ffffff3a}
+html[data-theme-rarity="mythic"] #tab-home .daily-bonus-chip{color:#fff;background:#111b2b9c;border-color:#ffffff6b}
+html[data-theme-rarity="mythic"] .ec-hero,
+html[data-theme-rarity="mythic"] .ms-pass-hero,
+html[data-theme-rarity="mythic"] .sp-pass-ticket{
+ border-radius:var(--myth-radius);border-color:color-mix(in srgb,var(--primary) 47%,var(--border));
+ background:linear-gradient(105deg,var(--surface) 0%,var(--surface) 48%,color-mix(in srgb,var(--surface) 87%,transparent) 74%,color-mix(in srgb,var(--surface) 75%,transparent)),var(--myth-art) right center/cover no-repeat,var(--surface);
+ box-shadow:var(--shadow);
+}
+html[data-theme-rarity="mythic"] .ec-orbit{
+ border-color:color-mix(in srgb,var(--primary) 55%,var(--border));
+ background:radial-gradient(circle,color-mix(in srgb,var(--surface) 85%,transparent) 35%,transparent 72%),var(--myth-art) 76% center/240% auto no-repeat;
+}
+html[data-theme-rarity="mythic"] .ec-orbit-inner{background:var(--surface);border-color:var(--primary)}
+/* Unique per-theme accents in the same functional layout. */
+html[data-cosmetic-theme="theme-pass-solstice"] :is(.card,.ec-card,.ov-course-card,.ms-hub-toggle){
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--myth-line) 13%,transparent),var(--shadow);
+}
+html[data-cosmetic-theme="theme-pass-solstice"] .sidebar-nav .tab-btn.active{border-left:3px solid var(--myth-line)}
+html[data-cosmetic-theme="theme-pass-lucid"] :is(.card,.ec-card,.ov-course-card,.quick-action){
+ border-top-color:color-mix(in srgb,var(--primary) 34%,var(--border));
+}
+html[data-cosmetic-theme="theme-pass-aqua"] :is(.card,.ec-card,.ov-course-card,.ms-hub-toggle){
+ border-bottom:2px solid color-mix(in srgb,var(--primary) 28%,var(--border));
+}
+html[data-cosmetic-theme="theme-pass-aurora"] .tabbar{
+ background:linear-gradient(155deg,color-mix(in srgb,var(--primary) 12%,var(--surface)),color-mix(in srgb,var(--accent) 7%,var(--surface)));
+}
+/* Gallery: actual matching art per card, never generic color gradients. */
+.ov-pass-collection.mythic-collection{
+ border-color:color-mix(in srgb,var(--primary) 35%,var(--border));padding:15px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface));
+}
+.mythic-collection .mythic-gallery-caption{font-size:11px;line-height:1.45;color:var(--text-muted)}
+.mythic-collection .ov-pass-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.mythic-collection .ov-pass-theme{
+ position:relative;min-width:0;gap:7px;border-radius:15px;padding:9px;border-color:color-mix(in srgb,var(--pass-primary) 40%,var(--border));
+}
+.mythic-collection .ov-theme-art{
+ min-height:0;aspect-ratio:16/10;width:100%;background:var(--myth-art) center/cover no-repeat,var(--myth-hero);
+ border-radius:11px;isolation:isolate;border:1px solid color-mix(in srgb,var(--myth-line) 55%,transparent);
+}
+.mythic-collection .ov-theme-art span,.mythic-collection .ov-theme-art i,.mythic-collection .ov-theme-art b{display:none}
+.mythic-collection .ov-theme-art::after{
+ content:"✦ MYTHIC";position:absolute;left:6px;top:6px;z-index:1;font-size:8px;font-weight:850;letter-spacing:.07em;color:#fff;
+ border:1px solid #ffffff3f;background:#101421cb;padding:4px 5px;border-radius:6px;
+}
+.mythic-edition{font-size:10px;line-height:1.35;color:var(--text-muted);min-height:2.7em;overflow-wrap:anywhere}
+.mythic-collection .ov-pass-theme>strong{font-size:14px;line-height:1.2}
+.mythic-collection .ov-theme-actions .btn-primary{
+ background:linear-gradient(120deg,var(--myth-button-start),var(--myth-button-end));color:#fff;border-color:color-mix(in srgb,var(--myth-line) 32%,transparent);
+}
+.mythic-collection .ov-pass-status{border:1px solid var(--border);padding:4px 7px;border-radius:8px}
+@media(min-width:920px){.mythic-collection .ov-pass-theme-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:370px){
+ html[data-theme-rarity="mythic"] #tab-home .hero-card{padding:15px;min-height:132px}
+ html[data-theme-rarity="mythic"] #tab-home .hero-text{max-width:73%}
+ html[data-theme-rarity="mythic"] #tab-home .hero-text::before{font-size:8px;letter-spacing:.055em}
+ html[data-theme-rarity="mythic"] .workspace-heading:not(.workspace-heading-home) .workspace-mark{width:36px;height:36px}
+ .mythic-collection .ov-pass-theme-grid{gap:7px}.mythic-collection .ov-pass-theme{padding:7px}.mythic-edition{font-size:9px}
+}
+@media(max-width:320px){.mythic-collection .ov-pass-theme-grid{grid-template-columns:1fr}}
+/* One bounded decorative motion in Full, paused when backgrounded. No canvas, particles or scrolling blur. */
+@keyframes mythic-edge-breathe{0%,100%{opacity:.52}50%{opacity:1}}
+html[data-theme-rarity="mythic"][data-visual-performance="full"] #tab-home .hero-card::after{animation:mythic-edge-breathe 5s ease-in-out infinite}
+html[data-theme-rarity="mythic"][data-visual-performance="eco"] #tab-home .hero-card::after,
+html.orbivyx-background[data-theme-rarity="mythic"] #tab-home .hero-card::after{animation:none!important}
+html[data-theme-rarity="mythic"][data-visual-performance="eco"]{--shadow:0 2px 8px #00000012;--shadow-lg:0 8px 22px #00000026}
+html[data-theme-rarity="mythic"][data-visual-performance="eco"] :is(.topbar,.tabbar,.modal-close-btn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){html[data-theme-rarity="mythic"] #tab-home .hero-card::after{animation:none!important}}
